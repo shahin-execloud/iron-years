@@ -1,0 +1,670 @@
+/* Iron Years app logic. Everything runs on the device; each person has their own profile. */
+'use strict';
+const VERSION='3.0.2';
+/* ============ storage: device list of people + one state per person ============ */
+const DKEY='iy.device';
+function readLS(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function writeLS(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+let D=Object.assign({profiles:[],last:null,lang:null,hideInstall:false},readLS(DKEY)||{});
+let S=null,obOpen=false,OB=null,view='today',libTab='ex',TICK=null,deferredPrompt=null;
+const pkey=id=>'iy.p.'+id;
+function saveDevice(){writeLS(DKEY,D)}
+function save(){if(!S)return;S.updated=Date.now();writeLS(pkey(S.id),S);const m=D.profiles.find(p=>p.id===S.id);if(m&&S.profile){m.name=S.profile.name;m.color=S.color;m.lang=S.lang}D.lang=S.lang;saveDevice()}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function parse(s){const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)}
+function addDays(s,n){return new Date(parse(s)+n*864e5).toISOString().slice(0,10)}
+function blank(id){return{v:3,id,created:Date.now(),updated:0,lang:curLang(),color:AVCOL[Math.floor(Math.random()*AVCOL.length)],ui:Object.assign({},UIDEF),voice:Object.assign({},VOICEDEF),profile:null,start:today(),n:0,log:[],lv:{},load:{},hist:{},prs:[],swings:0,tests:[],acts:[],cur:null,msDone:{},balN:0}}
+function norm(o,id){const s=Object.assign(blank(id),o||{});s.ui=Object.assign({},UIDEF,s.ui||{});s.voice=Object.assign({},VOICEDEF,s.voice||{});['log','prs','tests','acts'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});['lv','load','hist','msDone'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});return s}
+
+/* ============ language helpers: one language at a time ============ */
+function defLang(){return (navigator.language||'').toLowerCase().startsWith('fa')?'fa':'en'}
+function curLang(){return obOpen&&OB?OB.lang:S?S.lang:(D.lang||defLang())}
+const LI=()=>curLang()==='fa'?1:0;
+const isFa=()=>LI()===1;
+const tr=p=>Array.isArray(p)?p[LI()]:p;
+const FD='۰۱۲۳۴۵۶۷۸۹';
+const fa=s=>String(s==null?'':s).replace(/\d/g,d=>FD[d]);
+const nf=n=>isFa()?fa(n):String(n);
+const sep=()=>isFa()?'، ':', ';
+function digitize(root){if(!root||!isFa())return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest('script,style,textarea,input,[data-raw]')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n;while(n=w.nextNode()){if(/\d/.test(n.nodeValue))n.nodeValue=fa(n.nodeValue)}}
+function fdate(s){try{return new Intl.DateTimeFormat(isFa()?'fa-IR':'en-GB',{timeZone:'UTC',year:'numeric',month:isFa()?'long':'short',day:'numeric'}).format(new Date(parse(s)))}catch(e){return s}}
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const EQL={bw:['No equipment','بدون وسیله'],band:['Band','کش'],kb:['Weights','وزنه'],trx:['Straps','بند تعلیقی'],bar:['Bar','میله'],barkb:['Bar and weight','میله و وزنه']};
+const EFF={easy:['Easy','آسان'],solid:['Good','خوب'],hard:['Hard','سخت'],limit:['Very hard','خیلی سخت']};
+const KF={A:'الف',B:'ب',C:'ج',P:'توان'};
+
+/* ============ profile and health helpers ============ */
+const prof=()=>(S&&S.profile)||{};
+const ageN=()=>{const a=AGES.find(x=>x[0]===prof().age);return a?a[2]:40};
+const health=()=>prof().health||{q:{},cond:[],other:'',cleared:false};
+function conds(){const h=health();const c=(h.cond||[]).slice();const q=h.q||{};if(q.heart&&!c.includes('bp')&&!c.includes('heart'))c.push('bp');if(q.dizzy&&!c.includes('balance'))c.push('balance');if(q.preg&&!c.includes('preg'))c.push('preg');return c}
+const hasCond=c=>conds().includes(c);
+function curDay(){return S.cur&&S.cur.i===S.n?S.cur:null}
+function mods(){const c=curDay();return (c&&c.mod)||{}}
+function areas(){const s=new Set(prof().lim||[]);conds().forEach(c=>(COND_AREA[c]||[]).forEach(a=>s.add(a)));(mods().sore||[]).forEach(a=>s.add(a));return [...s]}
+function excluded(){const X=new Set();areas().forEach(a=>(LIM[a]||[]).forEach(i=>X.add(i)));conds().forEach(c=>{const k=c==='bp'?'heart':c;(COND_EX[k]||[]).forEach(i=>X.add(i))});return X}
+function has(eq,ignoreToday){if(eq==='bw')return true;if(!ignoreToday&&mods().noEq)return false;const E=prof().eq||{};return eq==='barkb'?!!(E.bar&&E.kb):!!E[eq]}
+function healthLevel(h){h=h||health();const q=h.q||{};const red=q.chest||q.super||q.dizzy||(h.cond||[]).includes('surgery');if(red&&!h.cleared)return 'clearance';const any=Object.values(q).some(Boolean)||(h.cond||[]).length||(h.other||'').trim();return any?'caution':'ok'}
+const needBal=()=>ageN()>=60||hasCond('balance')||['independent','mobility'].includes(prof().goal);
+
+/* ============ exercise ladders ============ */
+function ladderIds(p,ignoreToday){
+  let ids;const H=e=>has(e,ignoreToday);
+  if(p==='pull_v')ids=H('bar')?FULL.pull_v:H('trx')?NOBAR:ALT.pull_v;
+  else{const f=FULL[p];const force=p==='core'&&hasCond('osteo');ids=(!ALT[p]||(!force&&f.every(id=>H(EXD[id][0]))))?f:ALT[p]}
+  const X=excluded();return ids.filter(id=>H(EXD[id][0])&&!X.has(id))}
+function safeIds(p,ig){const L=ladderIds(p,ig);if(L.length)return L;const f=FALLBACK[p];return [f&&!excluded().has(f)?f:'tandem_stand']}
+const avail=p=>ladderIds(p).length>0;
+function exOf(id){const d=EXD[id]||EXD.tandem_stand;return{id,eq:d[0],unit:d[1],n:d[LI()?3:2],en:d[2],fa:d[3],cues:d[LI()?5:4].split('|')}}
+function lvl(p){return Math.min(Math.max(1,S.lv[p]||1),safeIds(p).length)}
+function patOf(id){for(const p in FULL){if(FULL[p].includes(id)||(ALT[p]||[]).includes(id))return p}return NOBAR.includes(id)?'pull_v':'core'}
+function exFor(p,key){
+  const c=curDay();const sw=c&&c.swap&&c.swap[key];const L=safeIds(p);let idx=lvl(p);
+  if(mods().noEq){const N=safeIds(p,true);const r=N.length>1?(Math.min(Math.max(1,S.lv[p]||1),N.length)-1)/(N.length-1):0;idx=Math.round(r*(L.length-1))+1}
+  let id=L[Math.min(L.length,Math.max(1,idx))-1];
+  if(sw&&EXD[sw]&&has(EXD[sw][0])&&!excluded().has(sw))id=sw;
+  const pos=L.indexOf(id);
+  return Object.assign(exOf(id),{pat:p,pos,max:L.length,lv:pos>=0?pos+1:null,next:pos>=0&&L[pos+1]?exOf(L[pos+1]):null,prev:pos>0?exOf(L[pos-1]):null,swapped:!!(sw&&id===sw)})}
+const usesKb=e=>e.eq==='kb'||e.eq==='barkb';
+function effPat(p){const A=areas(),a=ageN();
+  const ok={power:has('kb')&&!hasCond('preg'),jump:!(A.includes('knees')||A.includes('hips')||a>=60||hasCond('osteo')||hasCond('balance')||hasCond('preg')||hasCond('heart')||hasCond('bp')),plyo:!(A.includes('wrists')||A.includes('shoulders')||hasCond('preg'))};
+  const order={power:['power','plyo','jump'],jump:['jump','power','plyo'],plyo:['plyo','power','jump']}[p];if(!order)return p;
+  for(const q of order)if(ok[q])return q;return a>=60?'balance':'carry'}
+
+/* ============ programme ============ */
+function prog(i){i=i==null?S.n:i;const Dd=prof().days||3;const w=Math.floor(i/Dd);const wib=w%4;const block=Math.floor(w/4);
+  return{i,w,wib,block,phase:block%3,season:Math.floor(w/12)+1,tpl:(TPL[Dd]||TPL[3])[i%Dd],deload:wib===3,over:wib===2,test:wib===3&&block%3===2}}
+const BUMP={'1–2':'2–3','1–3':'2–3','2–3':'3–4','3–4':'3–4',crisp:'crisp'};
+function pres(role,pat,P,light,key){
+  const pr=prof();const b=Object.assign({},PHASES[P.phase][role]);let s=b.s,r=b.r.slice(),rir=b.rir,rest=b.rest;const a=ageN();
+  if(role==='pow'&&(pat==='jump'||pat==='plyo'))r=[3,6];
+  if(['core','carry','calves','balance'].includes(pat)&&role!=='acc'){r=[8,15];rir='1–3';rest=Math.min(rest,75)}
+  if(pat==='balance'){r=[8,12];rir='2–3';rest=Math.min(rest,45)}
+  if(pr.goal==='strength'&&(role==='main'||role==='sec')){r=[Math.max(3,r[0]-2),Math.max(5,r[1]-3)];rest+=30}
+  if(pr.goal==='lean')rest=Math.max(30,Math.round(rest*.75/5)*5);
+  if(pr.goal==='power'&&role==='pow')s+=1;
+  if(pr.exp==='new'&&role!=='pow'){s=Math.max(2,s-1);rir=BUMP[rir]||rir}
+  if(['health','mobility','independent'].includes(pr.goal)||a>=60||healthLevel()==='caution')rir=BUMP[rir]||rir;
+  if(a>=60)rest+=15;if(hasCond('lung'))rest+=30;
+  const m=pr.mins||60;if(m<=30){if(role==='main')s=Math.min(s,m<=20?2:3);if(role!=='main')s=Math.min(s,2)}
+  if(P.over&&role==='main'&&pr.exp!=='new'&&a<70)s+=1;
+  if(P.deload){s=Math.max(2,s-1);rir=role==='pow'?'crisp':'3–4'}
+  if(light){s=Math.max(2,s-1);if(role!=='pow')rir='3–4'}
+  if(healthLevel()==='clearance'){s=2;rir='3–4';rest+=30}
+  const c=curDay();const adj=c&&c.adj&&c.adj[key];if(adj){s=Math.max(1,Math.min(8,s+(adj.ds||0)));rest=Math.max(15,rest+(adj.dr||0))}
+  return{s,lo:r[0],hi:r[1],rir,rest}}
+function unitLabel(e){return tr(e.unit==='s'?['seconds','ثانیه']:e.unit==='each'?['reps each side','تکرار برای هر سمت']:['reps','تکرار'])}
+function range(e,p){return e.unit==='s'?[p.lo*3,p.hi*4]:[p.lo,p.hi]}
+function layout(m){const p=prof();const L=Object.assign({},LAY[p.mins||45]||LAY[45]);
+  if(p.goal==='lean'&&!L.fin){L.fin=5;L.A-=2;L.B-=1;L.cool=Math.max(2,L.cool-2)}
+  if(p.goal==='mobility'){L.warm+=2;L.cool+=3;L.A=Math.max(6,L.A-3);L.B=Math.max(5,L.B-2)}
+  if(m&&m.short){L.C=0;L.fin=0;L.pow=0;L.warm=Math.max(4,L.warm-2)}
+  return L}
+function plan(i){
+  i=i==null?S.n:i;const P=prog(i);const T=JSON.parse(JSON.stringify(P.tpl));const c=S.cur&&S.cur.i===i?S.cur:null;
+  const light=!!(c&&c.light);const L=layout((c&&c.mod)||{});const gentle=healthLevel()==='clearance';const bal=needBal();
+  const secs=[];
+  secs.push({id:'warm',name:SN.warm,min:L.warm,list:WARM[T.k],pic:'warm'});
+  if(L.pow&&!gentle)secs.push({id:'pow',name:SN.pow,min:L.pow,ex:[{key:'P',pat:effPat(T.pow),role:'pow'}]});
+  if(gentle){
+    secs.push({id:'A',name:SN.A,min:L.A,ex:[{key:'A1',pat:T.A[0],role:'main'},{key:'A2',pat:T.A[1],role:'main'}]});
+    secs.push({id:'C',name:SN.bal,min:6,ex:[{key:'C1',pat:'balance',role:'acc'}]});
+  }else{
+    if(bal&&!L.C)T.B=[T.B[0],'balance'];
+    if(bal&&L.C)T.C=['balance',T.C[0]];
+    secs.push({id:'A',name:SN.A,min:L.A,ex:[{key:'A1',pat:T.A[0],role:'main'},{key:'A2',pat:T.A[1],role:'main'}]});
+    secs.push({id:'B',name:SN.B,min:L.B,ex:[{key:'B1',pat:T.B[0],role:'sec'},{key:'B2',pat:T.B[1],role:'sec'}]});
+    if(L.C)secs.push({id:'C',name:SN.C,min:L.C,ex:[{key:'C1',pat:T.C[0],role:'acc'},{key:'C2',pat:T.C[1],role:'acc'}]});
+  }
+  if(!gentle&&L.fin&&!P.deload&&!light){const f=(hasCond('bp')||hasCond('heart'))?FIN_BP:prof().goal==='independent'?FIN_LIFE:FIN[T.fin][P.w%3];secs.push({id:'fin',name:SN.fin,min:L.fin,fin:f,pic:'fin'})}
+  secs.push({id:'cool',name:SN.cool,min:L.cool,list:COOL[T.k],pic:'cool'});
+  secs.forEach(s=>{if(s.ex)s.ex.forEach(x=>{x.e=exFor(x.pat,x.key);x.p=pres(x.role,x.pat,P,light,x.key)})});
+  return{P,T,secs,light,gentle}}
+function findX(k){return plan().secs.flatMap(s=>s.ex||[]).find(x=>x.key===k)}
+function cur(){if(!S.cur||S.cur.i!==S.n)S.cur={i:S.n,light:false,sets:{},secDone:{},t0:null,mod:{},swap:{},adj:{},checks:{}};['mod','swap','adj','checks','sets','secDone'].forEach(k=>{if(!S.cur[k])S.cur[k]={}});return S.cur}
+function setEntry(k){const c=cur();const st=c.sets[k]=c.sets[k]||{};st.reps=st.reps||[];st.pend=st.pend||[];st.skip=st.skip||[];return st}
+const hist=id=>S.hist[id]||[];
+const lastOf=id=>{const h=hist(id);return h[h.length-1]};
+function readyToLevel(x){const l=lastOf(x.e.id);if(!l)return false;const [lo,hi]=range(x.e,x.p);return l.reps.length>=2&&l.reps.every(r=>r>=hi)&&l.eff!=='limit'}
+function suggest(x,i){const [lo]=range(x.e,x.p);const l=lastOf(x.e.id);if(l&&l.reps&&l.reps.length){const v=l.reps[Math.min(i,l.reps.length-1)];if(v)return v}return lo}
+
+/* ============ weekly numbers, XP, goals ============ */
+function weekKey(d){const t=new Date(parse(d));const dow=(t.getUTCDay()+6)%7;return addDays(d,-dow)}
+function weekCounts(){const m={};S.log.forEach(l=>{const k=weekKey(l.d);m[k]=(m[k]||0)+1});return m}
+function weekStreak(){if(!S||!S.profile)return 0;const m=weekCounts();const t=prof().days||3;let k=weekKey(today()),s=0;if((m[k]||0)<t)k=addDays(k,-7);while((m[k]||0)>=t){s++;k=addDays(k,-7)}return s}
+function weekActive(){const k=weekKey(today());return S.acts.filter(a=>weekKey(a.d)===k).reduce((x,a)=>x+(a.min||0),0)}
+function weekBalance(){const k=weekKey(today());const days=new Set();S.log.filter(l=>weekKey(l.d)===k&&l.bal).forEach(l=>days.add(l.d));S.acts.filter(a=>weekKey(a.d)===k&&a.type==='balance').forEach(a=>days.add(a.d));return days.size}
+function xp(){return S.n*100+S.log.reduce((a,l)=>a+(l.sets||0)*10,0)+S.prs.length*50+S.acts.reduce((a,x)=>a+(x.min||0),0)+S.tests.length*20+Object.keys(S.msDone).length*300}
+function rank(){const x=xp();let i=0;while(i<RANKS.length-1&&x>=RANKS[i+1][0])i++;const c=RANKS[i],nx=RANKS[i+1];return{x,i,name:c[LI()?2:1],next:nx?nx[LI()?2:1]:null,pct:nx?Math.round(100*(x-c[0])/(nx[0]-c[0])):100,need:nx?nx[0]-x:0}}
+function bestTest(k){const v=S.tests.filter(t=>t.k===k).map(t=>t.v);if(!v.length)return null;return k==='bw'||k==='waist'?v[v.length-1]:Math.max(...v)}
+function chairTarget(){const a=ageN();if(a<60)return 15;let row=CHAIR_NORM[0];CHAIR_NORM.forEach(r=>{if(a>=r[0])row=r});return Math.max(row[1],row[2])}
+function msProg(m){const k=m[2];
+  if(k.kind==='lad'){const L=safeIds(k.p);const ti=L.indexOf(k.id);if(ti<0)return null;const c=lvl(k.p);let v=Math.min(1,c/(ti+1));if(v>=1&&!hist(k.id).length)v=.95;if(k.plus==='active')v=(v+Math.min(1,weekActive()/150))/2;return v}
+  if(k.kind==='ladn'){const L=safeIds(k.p);const n=Math.min(k.n,L.length);return Math.min(1,lvl(k.p)/n)}
+  if(k.kind==='test'){if(k.k==='pullups'&&!has('bar'))return null;const t=k.target==='chairTarget'?chairTarget():k.target;const b=bestTest(k.k);return b==null?0:Math.min(1,b/t)}
+  if(k.kind==='active')return Math.min(1,weekActive()/k.target);
+  if(k.kind==='weeks')return Math.min(1,weekStreak()/k.target);return 0}
+function msAvailable(goal,fresh){return MILESTONES.filter(m=>{const v=msProg(m);return v!==null&&(!fresh||v<.9)}).sort((a,b)=>(b[3].includes(goal)?1:0)-(a[3].includes(goal)?1:0))}
+function msNext(m){const k=m[2];if(k.kind==='lad'){const L=safeIds(k.p);const ti=L.indexOf(k.id);const c=lvl(k.p);if(ti>=0&&c>=ti+1)return tr(['You are there: do it in a workout to tick it off.','به آن رسیده‌اید: در یک تمرین انجامش دهید تا تیک بخورد.']);if(L[c])return tr(['Next step: ','قدم بعدی: '])+exOf(L[c]).n}if(k.kind==='ladn'){const L=safeIds(k.p);const c=lvl(k.p);if(L[c])return tr(['Next step: ','قدم بعدی: '])+exOf(L[c]).n}
+  if(k.kind==='test')return tr(['Do the test on the Progress tab to update this.','برای به‌روزرسانی، آزمون را در زبانه پیشرفت انجام دهید.']);
+  if(k.kind==='active')return tr([`${weekActive()} of ${k.target} minutes this week`,`${weekActive()} از ${k.target} دقیقه در این هفته`]);
+  if(k.kind==='weeks')return tr([`${weekStreak()} of ${k.target} weeks`,`${weekStreak()} از ${k.target} هفته`]);return ''}
+function checkMilestones(){const got=[];(prof().ms||[]).forEach(id=>{const m=MILESTONES.find(x=>x[0]===id);if(m&&!S.msDone[id]&&msProg(m)>=1){S.msDone[id]=today();got.push(m)}});return got}
+
+/* ============ voice coach ============ */
+const VO={voices:[]};
+function loadVoices(){try{VO.voices=window.speechSynthesis?speechSynthesis.getVoices()||[]:[]}catch(e){VO.voices=[]}}
+if('speechSynthesis' in window){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',()=>{loadVoices();if(obOpen)renderOB();else if(S&&view==='plan')render()})}catch(e){}}
+function langVoices(l){l=l||curLang();return VO.voices.filter(v=>(v.lang||'').toLowerCase().replace('_','-').startsWith(l))}
+function pickVoice(vs,l){const L=langVoices(l);return L.find(v=>v.voiceURI===(vs||S.voice).uri)||L[0]||null}
+function speak(text,opt){opt=opt||{};try{const vs=opt.vs||(S&&S.voice);if(!vs||(!vs.on&&!opt.force)||!('speechSynthesis' in window))return false;const v=pickVoice(vs,opt.lang);if(!v)return false;if(opt.queue!==true)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(isFa()?fa(text):text);u.voice=v;u.lang=v.lang;u.rate=vs.rate||.95;speechSynthesis.speak(u);return true}catch(e){return false}}
+
+/* ============ sound, vibration, wake lock ============ */
+let AC=null,WAKE=null;
+function ensureAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+function tone(f,at,len,vol){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,AC.currentTime+at);g.gain.exponentialRampToValueAtTime(vol,AC.currentTime+at+.02);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+at+len);o.connect(g).connect(AC.destination);o.start(AC.currentTime+at);o.stop(AC.currentTime+at+len+.05)}
+function chime(){try{if(S.ui.sound)[660,880,990].forEach((f,i)=>tone(f,i*.18,.6,.3))}catch(e){}try{if(S.ui.vibe&&navigator.vibrate)navigator.vibrate([250,120,250])}catch(e){}}
+function beep(){try{if(S.ui.sound&&S.ui.beeps)tone(880,0,.14,.22)}catch(e){}}
+async function wakeOn(){try{if(navigator.wakeLock&&!WAKE)WAKE=await navigator.wakeLock.request('screen')}catch(e){}}
+function wakeOff(){try{WAKE&&WAKE.release()}catch(e){}WAKE=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&PL.open){WAKE=null;wakeOn()}});
+
+/* ============ look and feel ============ */
+function applyUI(){const src=obOpen&&OB?OB:S;const u=Object.assign({},UIDEF,(src&&src.ui)||{});const h=document.documentElement;const f=curLang()==='fa';
+  h.lang=f?'fa':'en';h.dir=f?'rtl':'ltr';h.dataset.skin=u.skin;
+  h.classList.toggle('fs-l',u.size==='l');h.classList.toggle('fs-xl',u.size==='xl');h.classList.toggle('big',u.tap==='big');h.classList.toggle('simple',!!u.simple);h.classList.toggle('nomotion',!u.motion);h.classList.toggle('gym',!!u.gym);
+  const title=tr(['Iron Years','سال‌های آهنین']);document.title=title;const at=document.querySelector('meta[name=apple-mobile-web-app-title]');if(at)at.content=title;
+  const mf=$('mf');if(mf){const want=f?'manifest-fa.webmanifest':'manifest-en.webmanifest';if(mf.getAttribute('href')!==want)mf.setAttribute('href',want)}
+  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=getComputedStyle(h).getPropertyValue('--bg').trim()||'#0d121b';
+  document.querySelectorAll('.tabs a').forEach(a=>{const L={today:['Today','امروز'],progress:['Progress','پیشرفت'],library:['Learn','آموزش'],plan:['Me','من']}[a.dataset.tab];a.querySelector('span').textContent=tr(L)});
+  const nav=document.querySelector('.tabs');if(nav)nav.setAttribute('aria-label',tr(['Sections','بخش‌ها']))}
+function lookUI(u){
+  return `<div class="opts skins" role="group" aria-label="${tr(['Colour theme','رنگ‌بندی'])}">${SKINS.map(s=>`<button class="opt" data-act="ui" data-k="skin" data-v="${s[0]}" aria-pressed="${u.skin===s[0]}"><span style="display:block;height:34px;border-radius:12px;background:linear-gradient(135deg,${s[2]} 55%,${s[3]} 55%);border:1px solid rgba(127,127,127,.4)"></span><b>${tr(s[1])}</b></button>`).join('')}</div>
+  <div class="spread"><b>${tr(['Text size','اندازه متن'])}</b><div class="seg">${[['m',['Normal','معمولی']],['l',['Large','بزرگ']],['xl',['Extra large','خیلی بزرگ']]].map(o=>`<button data-act="ui" data-k="size" data-v="${o[0]}" aria-pressed="${u.size===o[0]}">${tr(o[1])}</button>`).join('')}</div></div>
+  <div class="spread"><b>${tr(['Buttons','دکمه‌ها'])}</b><div class="seg">${[['std',['Normal','معمولی']],['big',['Big and easy','بزرگ و راحت']]].map(o=>`<button data-act="ui" data-k="tap" data-v="${o[0]}" aria-pressed="${u.tap===o[0]}">${tr(o[1])}</button>`).join('')}</div></div>
+  <div class="stack" style="gap:8px">${[['gym',['Giant gym timer, readable from across the room','تایمر غول‌پیکر، خوانا از آن سر باشگاه']],['sound',['Sounds','صدا']],['vibe',['Vibration','لرزش']],['beeps',['Beeps in the last 3 seconds of rest','بوق در ۳ ثانیه آخر استراحت']],['motion',['Animations and confetti','انیمیشن و جشن']],['simple',['Simple view: fewer details','نمای ساده: جزئیات کمتر']]].map(t=>`<button class="tog" data-act="ui" data-k="${t[0]}" aria-pressed="${!!u[t[0]]}"><span>${tr(t[1])}</span><i></i></button>`).join('')}</div>`}
+function voiceUI(vs,lang){const L=langVoices(lang);const ok=('speechSynthesis' in window)&&L.length>0;
+  return `<button class="tog" data-act="vo" data-k="on" aria-pressed="${!!vs.on}"><span>${ic('speaker')} ${tr(['Voice coach reads tips and counts down','مربی صوتی نکات را می‌خواند و شمارش معکوس می‌کند'])}</span><i></i></button>
+  ${!ok?`<p class="small muted">${tr(['This device has no English voice installed, so tips will show as text.','روی این دستگاه صدای فارسی نصب نیست، پس نکات به‌صورت متن نمایش داده می‌شوند.'])}</p>`:vs.on?`
+  <label for="vosel">${tr(['Voice','صدا'])}</label><select id="vosel" data-act-change="voice">${L.map(v=>`<option value="${esc(v.voiceURI)}" ${pickVoice(vs,lang)===v?'selected':''} data-raw>${esc(v.name)}</option>`).join('')}</select>
+  <div class="spread"><b>${tr(['Speed','سرعت'])}</b><div class="seg">${[[.8,['Slow','آهسته']],[.95,['Normal','معمولی']],[1.1,['Fast','تند']]].map(o=>`<button data-act="vo" data-k="rate" data-v="${o[0]}" aria-pressed="${Math.abs((vs.rate||.95)-o[0])<.01}">${tr(o[1])}</button>`).join('')}</div></div>
+  <button class="tog" data-act="vo" data-k="count" aria-pressed="${!!vs.count}"><span>${tr(['Count the last seconds out loud','شمردن ثانیه‌های آخر با صدا'])}</span><i></i></button>
+  <button class="tog" data-act="vo" data-k="tips" aria-pressed="${!!vs.tips}"><span>${tr(['Read a form tip at the start of each exercise','خواندن یک نکته فنی در شروع هر حرکت'])}</span><i></i></button>
+  <button class="btn" data-act="votest">${ic('speaker')} ${tr(['Test the voice','امتحان صدا'])}</button>`:''}`}
+
+/* ============ small UI helpers ============ */
+function ringSvg(v,max,col){const r=26,c=2*Math.PI*r,p=Math.min(1,max?v/max:0);return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--panel2)" stroke-width="8"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(c*p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/></svg>`}
+function avatar(name,color,cls){const ch=(String(name||'').trim()[0]||'?').toUpperCase();return `<span class="av ${cls||''}" style="background:${esc(color||AVCOL[0])}" aria-hidden="true">${esc(ch)}</span>`}
+function link(n,u){return `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`}
+function demo(e){return 'https://www.youtube.com/results?search_query='+encodeURIComponent(isFa()?'آموزش حرکت '+e.fa:e.en+' exercise how to')}
+function toast(msg,btn,fn){const t=$('toast');t.innerHTML=`<span>${esc(msg)}</span>${btn?`<button id="toastbtn">${esc(btn)}</button>`:''}`;t.hidden=false;digitize(t);if(btn)$('toastbtn').onclick=()=>{t.hidden=true;fn&&fn()};clearTimeout(t._h);if(!btn)t._h=setTimeout(()=>{t.hidden=true},2600)}
+function confetti(){if(!S||!S.ui.motion||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=document.createElement('div');c.className='confetti';c.innerHTML=Array.from({length:50},(_,i)=>`<i style="left:${(Math.random()*100).toFixed(1)}%;background:${['var(--accent)','var(--gold)','var(--good)','var(--accent2)'][i%4]};animation-delay:${(Math.random()*.6).toFixed(2)}s;animation-duration:${(1.8+Math.random()*1.6).toFixed(2)}s"></i>`).join('');document.body.appendChild(c);setTimeout(()=>c.remove(),4000)}
+function greetWord(){const h=new Date().getHours();return tr(h<12?['Good morning','صبح بخیر']:h<18?['Good afternoon','عصر بخیر']:['Good evening','شب بخیر'])}
+function coachLine(kind){const c=COACHES[prof().coach]||COACHES.calm;const L=c[kind][LI()];const d=Math.floor(Date.now()/864e5);return L[(d+S.n)%L.length].replace('{0}',esc(prof().name||tr(['friend','دوست من'])))}
+function encour(){const c=COACHES[prof().coach]||COACHES.calm;const L=c.set[LI()];return L[Math.floor(Math.random()*L.length)]}
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function iosSteps(){return `<ol class="small" style="margin:0;padding-inline-start:1.2em;display:grid;gap:4px"><li>${tr(['In Safari, tap the Share button. On newer iPhones, tap ⋯ next to the address bar first, then Share.','در سافاری دکمه اشتراک‌گذاری را بزنید. در آیفون‌های جدیدتر، اول ⋯ کنار نوار نشانی را بزنید و بعد «اشتراک‌گذاری» را.'])}</li><li>${tr(['Choose “Add to Home Screen”, keep “Open as Web App” on, and tap “Add”.','«افزودن به صفحه اصلی» را انتخاب کنید، «باز شدن به‌صورت برنامه وب» را روشن نگه دارید و «افزودن» را بزنید.'])}</li><li>${tr(['Open the app from its new icon and use it from there. iPhone keeps Home Screen apps separate from Safari, so set up inside the app.','برنامه را از آیکون تازه‌اش باز کنید و از همان‌جا استفاده کنید. آیفون برنامه‌های صفحه اصلی را از سافاری جدا نگه می‌دارد، پس تنظیمات را داخل برنامه انجام دهید.'])}</li></ol>`}
+function installCard(force){if(isStandalone())return force?`<p class="small muted">${tr(['The app is installed on this device.','برنامه روی این دستگاه نصب است.'])}</p>`:'';if(!force&&D.hideInstall)return '';
+  const steps=isIOS()?iosSteps()
+   :deferredPrompt?`<button class="btn primary" data-act="install">${ic('download')} ${tr(['Install the app','نصب برنامه'])}</button>`
+   :`<p class="small">${tr(['Open your browser menu (⋮) and choose “Install app” or “Add to Home screen”.','منوی مرورگر (⋮) را باز کنید و «نصب برنامه» یا «افزودن به صفحه اصلی» را انتخاب کنید.'])}</p>`;
+  return `<div class="card"><div class="spread"><h3>${ic('phone')} ${tr(['Put the app on your home screen','برنامه را روی صفحه اصلی بگذارید'])}</h3>${force?'':`<button class="btn sm ghost" data-act="hideinstall" aria-label="${tr(['Hide','پنهان کردن'])}">${ic('close')}</button>`}</div>${steps}</div>`}
+
+/* ============ views ============ */
+function topbar(){const R=rank();return `<button class="who" data-act="switch" aria-label="${tr(['Switch person','تغییر فرد'])}">${avatar(prof().name,S.color)}<span style="display:grid;text-align:start;line-height:1.25"><b>${esc(prof().name||tr(['Iron Years','سال‌های آهنین']))}</b><span class="tiny muted">${esc(R.name)}</span></span></button><span style="flex:1"></span><span class="chipstat" title="${tr(['Week streak','هفته پیاپی'])}">${ic('flame')}${weekStreak()}</span><span class="chipstat">${ic('star')}${R.x.toLocaleString(isFa()?'fa-IR':'en-GB')}</span>`}
+function renderToday(){
+  const c=cur();const pl=plan();const P=pl.P;const m=c.mod||{};const tot=pl.secs.reduce((a,s)=>a+s.min,0);
+  const wk=weekCounts()[weekKey(today())]||0;const act=weekActive();const bal=needBal();
+  const exs=pl.secs.flatMap(s=>s.ex||[]);const steps=buildSteps(pl);const done=steps.filter(s=>stepDone(s,c)).length;
+  const lessonIx=P.w%LESSONS.length;const Ls=LESSONS[lessonIx];const Lt=Ls[LI()+1];
+  let h='';
+  if(healthLevel()==='clearance')h+=`<div class="warn"><h3>${ic('shield')} ${tr(['Please check with your doctor first','لطفاً اول با پزشک خود مشورت کنید'])}</h3><p class="small">${tr(['Some of your answers mean a doctor should check you before you exercise harder. Until then the app keeps sessions gentle: light strength, balance and walking.','بعضی از پاسخ‌هایتان یعنی پیش از ورزش سخت‌تر، بهتر است پزشک شما را معاینه کند. تا آن زمان برنامه جلسه‌ها را ملایم نگه می‌دارد: قدرتی سبک، تعادل و پیاده‌روی.'])}</p><button class="btn sm" data-act="cleared">${ic('check')} ${tr(['My doctor has cleared me','پزشکم اجازه داده است'])}</button></div>`;
+  h+=`<section class="hero"><div class="eyebrow">${ic('sparkle')} ${greetWord()}${prof().name?(isFa()?'، ':', ')+'<span data-raw>'+esc(prof().name)+'</span>':''}</div>
+   <h1>${tr(["Today's workout","تمرین امروز"])}: ${esc(tr(pl.T.n))}</h1><p class="small muted">${coachLine('hi')}</p>
+   <div class="pics">${exs.slice(0,6).map(x=>`<span title="${esc(x.e.n)}">${picto(x.pat)}</span>`).join('')}</div>
+   <div class="spread small"><span>${ic('clock')} ${tr([`About ${tot} minutes`,`حدود ${tot} دقیقه`])}</span><span>${tr([`Session ${S.n+1}`,`جلسه ${S.n+1}`])} · ${tr(PHASES[P.phase].n)} · ${tr(['week','هفته'])} ${P.wib+1}/4${P.deload?' · '+tr(['lighter week','هفته سبک']):''}</span></div>
+   ${done?`<div class="bar"><i style="width:${Math.round(100*done/steps.length)}%"></i></div>`:''}
+   <button class="btn white" data-act="play">${ic('play')} ${tr(done?['Continue workout','ادامه تمرین']:['Start workout','شروع تمرین'])}</button></section>`;
+  h+=installCard();
+  h+=`<div class="card"><b>${tr(['Adjust today','تنظیم امروز'])}</b><div class="chips">
+   <button class="chip" data-act="mod" data-k="short" aria-pressed="${!!m.short}">${ic('clock')} ${tr(['Short on time','وقت کم دارم'])}</button>
+   <button class="chip" data-act="light" aria-pressed="${!!c.light}">${ic('tired')} ${tr(['Feeling tired','خسته‌ام'])}</button>
+   <button class="chip" data-act="mod" data-k="noEq" aria-pressed="${!!m.noEq}">${ic('noeq')} ${tr(['No equipment today','امروز وسیله ندارم'])}</button>
+   <button class="chip" data-act="sore" aria-pressed="${!!(m.sore&&m.sore.length)}">${ic('hurt')} ${tr(['Something hurts','جایی درد می‌کند'])}</button></div></div>`;
+  h+=`<div class="card"><div class="spread"><h2>${tr(['This week','این هفته'])}</h2><button class="btn sm" data-act="activity">${ic('plus')} ${tr(['Log a walk or activity','ثبت پیاده‌روی یا فعالیت'])}</button></div>
+   <div class="rings"><div class="ring">${ringSvg(wk,prof().days||3,'var(--accent)')}<div><b>${wk}/${prof().days||3}</b><span>${tr(['strength sessions','جلسه قدرتی'])}</span></div></div>
+   <div class="ring">${ringSvg(act,150,'var(--good)')}<div><b>${act}/150</b><span>${tr(['active minutes','دقیقه تحرک'])}</span></div></div>
+   ${bal?`<div class="ring">${ringSvg(weekBalance(),3,'var(--gold)')}<div><b>${weekBalance()}/3</b><span>${tr(['balance days','روز تعادل'])}</span></div></div>`:''}</div></div>`;
+  const ms=(prof().ms||[]).map(id=>MILESTONES.find(x=>x[0]===id)).filter(Boolean);
+  if(ms.length)h+=`<div class="card"><h2>${ic('mountain')} ${tr(['Your goals','اهداف شما'])}</h2>${ms.map(mm=>{const v=msProg(mm);const pc=Math.round(100*(v||0));return `<div class="stack" style="gap:6px"><div class="spread"><b>${tr(mm[1])}</b><span class="tag ${S.msDone[mm[0]]?'good':'gold'}">${S.msDone[mm[0]]?ic('check')+' '+tr(['Done','انجام شد']):pc+'%'}</span></div><div class="bar"><i style="width:${pc}%"></i></div><span class="small muted">${esc(msNext(mm))}</span></div>`}).join('')}</div>`;
+  h+=`<div class="card adv"><div class="eyebrow">${ic('book')} ${tr(["Coach's note","نکته مربی"])}</div><h3>${esc(Lt[0])}</h3><p class="small">${esc(Lt[1])}</p><div class="row"><button class="btn sm" data-act="say" data-t="${esc(Lt[0]+'. '+Lt[1])}">${ic('speaker')} ${tr(['Listen','گوش دادن'])}</button><span class="small muted">${link(tr(SOURCES[Ls[0]][0]),SOURCES[Ls[0]][1])}</span></div></div>`;
+  h+=`<div class="secs">${pl.secs.map(s=>{const sd=s.ex?s.ex.every(x=>{const st=c.sets[x.key];return st&&Array.from({length:x.p.s},(_,i)=>(st.reps||[])[i]!=null||(st.skip||[])[i]).every(Boolean)}):!!c.secDone[s.id];
+    return `<section class="sec${sd?' done':''}"><div class="sh"><h3>${tr(s.name)}</h3><span class="tag">${s.min} ${tr(['min','دقیقه'])}</span></div>${
+     s.ex?s.ex.map(x=>{const [lo,hi]=range(x.e,x.p);return `<div class="exrow"><button class="picbox" data-act="playkey" data-k="${x.key}" aria-label="${esc(x.e.n)}">${picto(x.pat)}</button><div class="grow"><h3>${esc(x.e.n)}</h3><span class="small muted">${x.p.s} × ${lo}–${hi} ${unitLabel(x.e)}${x.e.swapped?' · '+tr(['swapped today','امروز عوض شده']):''}</span></div><button class="btn sm" data-act="swap" data-k="${x.key}" aria-label="${tr(['Swap exercise','عوض کردن حرکت'])}">${ic('swap')}</button></div>`}).join('')
+     :s.fin?`<p class="small">${esc(tr(s.fin.t))}</p>`:`<p class="small muted">${s.list.slice(0,3).map(tr).map(esc).join(' · ')}</p>`}</section>`}).join('')}</div>`;
+  return h}
+function renderProgress(){
+  const R=rank();const t=today();const days={},acts={};S.log.forEach(l=>days[l.d]=1);S.acts.forEach(a=>acts[a.d]=1);
+  const cells=[];for(let i=83;i>=0;i--){const d=addDays(t,-i);cells.push(`<i class="${days[d]?'s':acts[d]?'a':''}" title="${esc(fdate(d))}"></i>`)}
+  const sets=S.log.reduce((a,l)=>a+(l.sets||0),0);const ms=(prof().ms||[]).map(id=>MILESTONES.find(x=>x[0]===id)).filter(Boolean);
+  const cb=bestTest('chair30');const ct=chairTarget();
+  let h=`<section class="hero"><div class="eyebrow">${ic('trophy')} ${tr(['Your level','سطح شما'])}</div><h1>${esc(R.name)}</h1><div class="bar"><i style="width:${R.pct}%"></i></div><span class="small">${R.next?tr([`${R.need} points to ${R.next}`,`${R.need} امتیاز تا ${R.next}`]):tr(['Top level reached','بالاترین سطح'])}</span></section>
+  <div class="statrow"><div class="stat">${ic('flame')}<b>${weekStreak()}</b><span>${tr(['week streak','هفته پیاپی'])}</span></div><div class="stat">${ic('kb')}<b>${S.n}</b><span>${tr(['sessions','جلسه'])}</span></div><div class="stat">${ic('bolt')}<b>${sets}</b><span>${tr(['sets done','ست انجام‌شده'])}</span></div></div>`;
+  if(ms.length)h+=`<div class="card"><h2>${ic('mountain')} ${tr(['Goals','اهداف'])}</h2>${ms.map(m=>{const pc=Math.round(100*(msProg(m)||0));return `<div class="stack" style="gap:6px"><div class="spread"><b>${tr(m[1])}</b><span class="tag gold">${pc}%</span></div><div class="bar"><i style="width:${pc}%"></i></div><span class="small muted">${esc(msNext(m))}</span></div>`}).join('')}<button class="btn sm" data-act="obedit" data-step="ms">${ic('edit')} ${tr(['Change goals','تغییر اهداف'])}</button></div>`;
+  h+=`<div class="card"><h2>${ic('target')} ${tr(['Quick fitness checks','سنجش‌های سریع آمادگی'])}</h2>
+   <div class="opts"><button class="opt" data-act="test" data-k="chair30">${picto('squat')}<b>${tr(['30-second chair test','آزمون ۳۰ ثانیه‌ای صندلی'])}</b><span>${cb!=null?tr([`Best: ${cb}`,`بهترین: ${cb}`]):tr(['Leg strength','قدرت پاها'])}</span></button>
+   <button class="opt" data-act="test" data-k="oneleg">${picto('balance')}<b>${tr(['One-leg stand','ایستادن روی یک پا'])}</b><span>${bestTest('oneleg')!=null?tr([`Best: ${bestTest('oneleg')} s`,`بهترین: ${bestTest('oneleg')} ثانیه`]):tr(['Balance','تعادل'])}</span></button></div>
+   ${ageN()>=60?`<p class="small muted">${tr([`For your age, at least ${ct} chair stands in 30 seconds is a good sign. Fewer means a higher risk of falls, so the plan adds leg and balance work.`,`برای سن شما، دست‌کم ${ct} بار نشست و برخاست در ۳۰ ثانیه نشانه خوبی است. کمتر از آن یعنی خطر بیشتر زمین خوردن، پس برنامه تمرین پا و تعادل اضافه می‌کند.`])}</p>`:''}
+   <div class="row" style="align-items:flex-end"><label style="flex:1 1 170px">${tr(['Other test','آزمون دیگر'])}<select id="tk">${TESTS.filter(x=>!['chair30','oneleg'].includes(x[0])).map(x=>`<option value="${x[0]}">${esc(tr(x[1]))}</option>`).join('')}</select></label><label style="flex:0 1 110px">${tr(['Result','نتیجه'])}<input type="number" id="tv" inputmode="decimal"></label><button class="btn" data-act="addtest">${tr(['Save','ثبت'])}</button></div>
+   <ul class="facts">${TESTS.filter(x=>bestTest(x[0])!=null).map(x=>`<li><span>${esc(tr(x[1]))}</span><b>${bestTest(x[0])} ${esc(tr(x[2]))}</b></li>`).join('')}</ul></div>`;
+  h+=`<div class="card"><h2>${tr(['Skill ladders','نردبان‌های مهارت'])}</h2>${Object.keys(PN).filter(avail).map(p=>{const L=safeIds(p);const l=lvl(p);return `<div class="exrow"><span class="picbox">${picto(p)}</span><div class="grow"><div class="spread small"><b>${esc(tr(PN[p]))}</b><span class="muted">${esc(exOf(L[l-1]).n)}</span></div><div class="dots">${L.map((_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</div></div></div>`}).join('')}</div>`;
+  h+=`<div class="card"><h2>${tr(['Last 12 weeks','۱۲ هفته اخیر'])}</h2><div class="heat">${cells.join('')}</div><p class="small muted">${tr(['Each square is a day. Orange: workout. Light: other activity.','هر مربع یک روز است. نارنجی: تمرین. روشن: فعالیت دیگر.'])}</p></div>`;
+  h+=`<div class="card"><h2>${tr(['Badges','نشان‌ها'])}</h2><div class="badges">${BADGES.map(b=>`<div class="badge${b[4](S)?' on':''}">${ic(b[1])}<b>${esc(tr(b[2]))}</b><span class="tiny muted">${esc(tr(b[3]))}</span></div>`).join('')}</div></div>`;
+  h+=`<div class="card"><h2>${tr(['Recent','اخیر'])}</h2><ul class="facts">${S.log.slice(-8).reverse().map(l=>`<li><span>${esc(fdate(l.d))} · ${esc(Array.isArray(l.n)?tr(l.n):l.n)}</span><b>${l.sets} ${tr(['sets','ست'])}</b></li>`).join('')}${S.acts.slice(-5).reverse().map(a=>`<li><span>${esc(fdate(a.d))} · ${esc(tr((ACTS.find(x=>x[0]===a.type)||ACTS[0])[1]))}</span><b>${a.min} ${tr(['min','دقیقه'])}</b></li>`).join('')||''}</ul>${S.prs.length?`<h3>${ic('trophy')} ${tr(['Personal records','رکوردهای شخصی'])}</h3><ul class="facts">${S.prs.slice(-10).reverse().map(p=>`<li><span>${esc(tr(p.t))}</span><b>${esc(fdate(p.d))}</b></li>`).join('')}</ul>`:''}</div>`;
+  return h}
+function renderLibrary(){
+  let h=`<div class="seg"><button data-act="lib" data-v="ex" aria-pressed="${libTab==='ex'}">${tr(['Exercises','حرکات'])}</button><button data-act="lib" data-v="sci" aria-pressed="${libTab==='sci'}">${tr(['Science notes','نکات علمی'])}</button></div>`;
+  if(libTab==='sci')return h+LESSONS.map(L=>{const t=L[LI()+1];return `<div class="card"><h3>${esc(t[0])}</h3><p>${esc(t[1])}</p><div class="row"><button class="btn sm" data-act="say" data-t="${esc(t[0]+'. '+t[1])}">${ic('speaker')} ${tr(['Listen','گوش دادن'])}</button><span class="small">${link(tr(SOURCES[L[0]][0]),SOURCES[L[0]][1])}</span></div></div>`}).join('');
+  return h+`<p class="small muted">${tr(['These ladders match your equipment and body. Tap a move for tips; set the one you can already do well as your level.','این نردبان‌ها با وسایل و بدن شما جور است. برای نکات روی هر حرکت بزنید؛ حرکتی را که الان خوب انجام می‌دهید سطح خود قرار دهید.'])}</p>`+Object.keys(PN).filter(avail).map(p=>{const L=safeIds(p);const l=lvl(p);return `<div class="card"><div class="spread"><div class="row">${picto(p)}<h2>${esc(tr(PN[p]))}</h2></div><span class="tag gold">${tr(['Level','سطح'])} ${l}/${L.length}</span></div>${L.map((id,i)=>{const e=exOf(id);return `<details${i===l-1?' open':''}><summary><span class="tag ${i<l?'gold':''}">${i+1}</span> ${esc(e.n)} ${i===l-1?`<span class="tag good">${tr(['current','فعلی'])}</span>`:''}</summary><ul style="margin:4px 0 8px;padding-inline-start:1.2em">${e.cues.map(c=>`<li>${esc(c)}</li>`).join('')}</ul><div class="row"><span class="tag">${esc(tr(EQL[e.eq]))}</span><button class="btn sm" data-act="say" data-t="${esc(e.n+'. '+e.cues.join('. '))}">${ic('speaker')}</button><span class="small">${link(tr(['Watch a video','دیدن ویدیو']),demo(e))}</span>${i!==l-1?`<button class="btn sm" data-act="setlv" data-p="${p}" data-v="${i+1}">${tr(['Make this my level','سطح من این باشد'])}</button>`:''}</div></details>`}).join('')}</div>`}).join('')}
+function planFacts(){const p=prof();const g=GOALS.find(x=>x[0]===p.goal),a=AGES.find(x=>x[0]===p.age),e=EXPS.find(x=>x[0]===p.exp),c=COACHES[p.coach]||COACHES.calm;
+  const kit=EQS.filter(q=>(p.eq||{})[q[0]]).map(q=>tr(q[1])).join(sep())||tr(['Bodyweight only','فقط وزن بدن']);
+  const ar=AREAS.filter(x=>areas().includes(x[0])).map(x=>tr(x[1])).join(sep())||tr(['None','هیچ']);
+  const cs=CONDS.filter(x=>hasCond(x[0])).map(x=>tr(x[1])).join(sep());
+  return [[['Goal','هدف'],g?tr(g[1]):'–'],[['Age','سن'],a?tr(a[1]):'–'],[['Experience','تجربه'],e?tr(e[1]):'–'],[['Schedule','برنامه زمانی'],tr([`${p.days} × ${p.mins} minutes a week`,`${p.days} جلسه ${p.mins} دقیقه‌ای در هفته`])],[['Equipment','وسایل'],kit],[['Looking after','مراقبت از'],ar],...(cs?[[['Health notes','نکات سلامت'],cs]]:[]),[['Coach','مربی'],tr(c.n)]]}
+function targets(){const p=prof();const a=ageN();const T=[[ic('kb'),tr([`Strength: ${p.days} sessions a week, every main muscle at least twice`,`قدرتی: ${p.days} جلسه در هفته، هر عضله اصلی دست‌کم دو بار`]),'who2020'],[ic('walk'),tr(['Moving: 150 to 300 minutes of moderate activity, like brisk walking','تحرک: ۱۵۰ تا ۳۰۰ دقیقه فعالیت متوسط، مثل پیاده‌روی تند']),'who2020'],[ic('walk'),tr(a>=60?['Steps: about 6,000 to 8,000 a day','قدم: حدود ۶۰۰۰ تا ۸۰۰۰ در روز']:['Steps: about 8,000 to 10,000 a day','قدم: حدود ۸۰۰۰ تا ۱۰۰۰۰ در روز']),'paluch2022']];
+  if(needBal())T.push([ic('balance'),tr(['Balance: 3 days a week to help prevent falls','تعادل: ۳ روز در هفته برای پیشگیری از زمین خوردن']),'who2020']);
+  if(['muscle','strength'].includes(p.goal))T.push([ic('bolt'),tr(['Muscle: about 10 hard sets per muscle a week, 1 to 3 reps short of failure','عضله: حدود ۱۰ ست سخت برای هر عضله در هفته، ۱ تا ۳ تکرار مانده به ناتوانی']),'acsm2026']);
+  if(hasCond('bp')||hasCond('heart'))T.push([ic('heart'),tr(['Blood pressure: wall sits at a moderate effort, breathing normally','فشار خون: نشستن روی دیوار با شدت متوسط و نفس کشیدن عادی']),'edwards2023']);
+  if(hasCond('osteo'))T.push([ic('shield'),tr(['Bones: strength, balance and back-straightening work; avoid deep rounded-back bending','استخوان: تمرین قدرتی، تعادل و صاف کردن کمر؛ پرهیز از خم شدن زیاد با کمر گرد']),'ros2022']);
+  return T}
+function renderPlan(){const p=prof();const R=rank();const meta=D.profiles.find(x=>x.id===S.id)||{};
+  return `<section class="card"><div class="row">${avatar(p.name,S.color,'lg')}<div class="grow" style="flex:1"><h1>${esc(p.name||tr(['You','شما']))}</h1><span class="muted small">${esc(R.name)} · ${R.x} ${tr(['points','امتیاز'])}</span></div></div>
+   <div class="row">${AVCOL.map(cl=>`<button class="av" style="background:${cl};border:${cl===S.color?'3px solid var(--text)':'0'}" data-act="color" data-v="${cl}" aria-label="${tr(['Colour','رنگ'])}"></button>`).join('')}</div>
+   <div class="row"><button class="btn primary" data-act="obedit">${ic('edit')} ${tr(['Edit my answers','ویرایش پاسخ‌ها'])}</button><button class="btn" data-act="switch">${ic('users')} ${tr(['Switch person','تغییر فرد'])}</button></div></section>
+  <div class="card"><h2>${ic('list')} ${tr(['Your plan','برنامه شما'])}</h2><ul class="facts">${planFacts().map(f=>`<li><span>${tr(f[0])}</span><b>${esc(f[1])}</b></li>`).join('')}</ul></div>
+  <div class="card"><h2>${ic('target')} ${tr(['Weekly targets from the research','اهداف هفتگی بر پایه پژوهش'])}</h2><ul class="facts">${targets().map(t=>`<li style="justify-content:flex-start">${t[0]}<span style="color:var(--text)">${esc(t[1])}</span></li>`).join('')}</ul></div>
+  <div class="card"><h2>${ic('globe')} ${tr(['Language','زبان'])}</h2><div class="seg"><button data-act="lang" data-v="fa" aria-pressed="${S.lang==='fa'}" data-l>فارسی</button><button data-act="lang" data-v="en" aria-pressed="${S.lang==='en'}" data-l>English</button></div></div>
+  <div class="card"><h2>${ic('sun')} ${tr(['Look and feel','ظاهر و حس'])}</h2>${lookUI(S.ui)}</div>
+  <div class="card"><h2>${ic('speaker')} ${tr(['Voice coach','مربی صوتی'])}</h2>${voiceUI(S.voice)}</div>
+  <div class="card"><h2>${ic('kb')} ${tr(['Schedule and equipment','زمان‌بندی و وسایل'])}</h2>
+   <div class="spread"><b>${tr(['Sessions a week','جلسه در هفته'])}</b>${daysUI(p.days)}</div><div class="spread"><b>${tr(['Minutes a session','دقیقه در هر جلسه'])}</b>${minsUI(p.mins)}</div>${kitUI(p)}</div>
+  <div class="card"><h2>${ic('lock')} ${tr(['People and privacy','افراد و حریم خصوصی'])}</h2>
+   <p class="small">${tr(['Everything stays on this device. Each person has their own plan, look and progress. A PIN stops family members opening the wrong profile by mistake.','همه چیز روی همین دستگاه می‌ماند. هر فرد برنامه، ظاهر و پیشرفت خودش را دارد. رمز چهاررقمی جلوی باز شدن اشتباهی نمایه دیگران را می‌گیرد.'])}</p>
+   <div class="row">${meta.pin?`<button class="btn" data-act="pinoff">${ic('lock')} ${tr(['Remove my PIN','حذف رمز من'])}</button>`:`<button class="btn" data-act="pinset">${ic('lock')} ${tr(['Add a 4-digit PIN','افزودن رمز چهاررقمی'])}</button>`}</div>
+   <h3>${tr(['Backup','پشتیبان'])}</h3><p class="small muted">${tr(['Save a backup code to move to a new phone or to keep your progress safe.','یک کد پشتیبان ذخیره کنید تا به گوشی جدید منتقل شوید یا پیشرفتتان امن بماند.'])}</p>
+   <div class="row"><button class="btn" data-act="backup">${ic('download')} ${tr(['Save a backup','ذخیره پشتیبان'])}</button><button class="btn" data-act="restore">${ic('upload')} ${tr(['Restore from a backup','بازگردانی از پشتیبان'])}</button></div>
+   <details><summary>${ic('trash')} ${tr(['Delete this person','حذف این فرد'])}</summary><p class="small">${tr(['This removes this person’s answers and progress from this device. It cannot be undone.','پاسخ‌ها و پیشرفت این فرد از این دستگاه پاک می‌شود و برگشت‌پذیر نیست.'])}</p><button class="btn" style="border-color:var(--bad);color:var(--bad)" data-act="delprofile">${tr(['Yes, delete','بله، حذف شود'])}</button></details></div>
+  <div class="card"><h2>${ic('qr')} ${tr(['Share the app','اشتراک‌گذاری برنامه'])}</h2><p class="small">${tr(['Friends and family scan this code or open the link. Each person gets their own private plan on their own phone.','دوستان و خانواده این کد را اسکن کنند یا پیوند را باز کنند. هر نفر برنامه خصوصی خودش را روی گوشی خودش می‌گیرد.'])}</p>${qrSvg()}<div class="row"><button class="btn primary" data-act="shareapp">${ic('share')} ${tr(['Share the link','اشتراک پیوند'])}</button></div></div>
+  ${installCard(true)}
+  <div class="card"><details><summary>${ic('info')} ${tr(['How the plan works','برنامه چطور کار می‌کند'])}</summary>${howItWorks()}</details></div>
+  <p class="tiny muted" style="text-align:center">${tr(['General fitness guidance, not medical advice.','راهنمای عمومی تناسب اندام است، نه توصیه پزشکی.'])} · ${tr(['Version','نسخه'])} ${VERSION}</p>`}
+function daysUI(d){return `<div class="seg">${[2,3,4,5].map(n=>`<button data-act="days" data-v="${n}" aria-pressed="${d===n}">${n}</button>`).join('')}</div>`}
+function minsUI(m){return `<div class="seg">${[20,30,45,60,75].map(n=>`<button data-act="mins" data-v="${n}" aria-pressed="${m===n}">${n}</button>`).join('')}</div>`}
+function kitUI(p){const eq=p.eq||{};return `<div class="opts">${EQS.map(e=>`<button class="opt" data-act="eq" data-v="${e[0]}" aria-pressed="${!!eq[e[0]]}"><b>${tr(e[1])}</b><span>${tr(e[2])}</span></button>`).join('')}</div>
+  ${eq.kb?`<b>${tr(['Weights you have, in kg','وزنه‌هایی که دارید، به کیلو'])}</b><div class="chips">${KB_ALL.map(k=>`<button class="chip" data-act="ownkb" data-v="${k}" aria-pressed="${(p.kbs||[]).includes(k)}">${k}</button>`).join('')}</div>`:''}
+  <p class="small muted">${tr(['No equipment? Every movement has a version using a chair, a wall, a towel or a door.','وسیله‌ای ندارید؟ هر حرکت نسخه‌ای با صندلی، دیوار، حوله یا در دارد.'])}</p>`}
+function qrSvg(){try{if(typeof qrcode!=='function'||location.protocol==='file:')return '';const q=qrcode(0,'M');q.addData(appUrl());q.make();return `<div class="qr" data-raw>${q.createSvgTag({cellSize:6,margin:2,scalable:true})}</div><p class="tiny muted" style="text-align:center;direction:ltr" data-l data-raw>${esc(appUrl())}</p>`}catch(e){return ''}}
+const appUrl=()=>location.origin+location.pathname;
+function howItWorks(){const E=!isFa();
+  const items=E?['Every session has the same shape: warm-up, a power move, two pairs of exercises, extras, a finisher and a cool-down, fitted to the time you chose.','Each movement has a ladder from easy to hard. When you reach the top of the rep range on every set without it feeling “very hard”, the app offers the next step. Too much? Step down any time.','Every fourth week is lighter. Every 12 weeks a new season starts with a slightly different focus.','Your answers change the plan: age, goal, equipment, joints and health notes pick the exercises, the effort and the rest times.','Sessions are counted, not dated, so a missed day never breaks the plan.']
+   :['هر جلسه شکل یکسانی دارد: گرم کردن، یک حرکت توانی، دو جفت حرکت، حرکات تکمیلی، پایان‌بخش و سرد کردن، متناسب با زمانی که انتخاب کرده‌اید.','هر حرکت نردبانی از آسان تا سخت دارد. وقتی در همه ست‌ها به سقف تکرار برسید بدون اینکه «خیلی سخت» باشد، برنامه پله بعدی را پیشنهاد می‌دهد. زیادی سخت است؟ هر وقت خواستید یک پله پایین بیایید.','هر هفته چهارم سبک‌تر است. هر ۱۲ هفته یک فصل تازه با تمرکز کمی متفاوت شروع می‌شود.','پاسخ‌های شما برنامه را می‌سازد: سن، هدف، وسایل، مفاصل و نکات سلامت، حرکات، شدت و استراحت را تعیین می‌کنند.','جلسه‌ها شمرده می‌شوند، نه بر اساس تاریخ؛ پس روز ازدست‌رفته هرگز برنامه را خراب نمی‌کند.'];
+  return `<div class="prose" style="margin-top:8px"><ul>${items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul><h3>${tr(['Sources','منابع'])}</h3><ul>${Object.values(SOURCES).map(s=>`<li>${link(tr(s[0]),s[1])}</li>`).join('')}</ul></div>`}
+function render(){
+  if(!S)return;applyUI();
+  $('top').innerHTML=topbar();
+  const app=$('app');app.innerHTML=view==='progress'?renderProgress():view==='library'?renderLibrary():view==='plan'?renderPlan():renderToday();
+  document.querySelectorAll('.tabs a').forEach(a=>a.toggleAttribute('aria-current',false));const t=document.querySelector(`.tabs a[data-tab="${view}"]`);if(t)t.setAttribute('aria-current','page');
+  digitize($('top'));digitize(app)}
+
+/* ============ guided workout player ============ */
+const PL={open:false,idx:0,rest:0,restTotal:0,effKey:null,enc:'',hold:0,holdOn:false,timer:0,timerOn:false,t0:0,end:null};
+function buildSteps(pl){const st=[];pl.secs.forEach(sec=>{if(sec.list)st.push({t:'list',sec});else if(sec.fin)st.push({t:'timer',sec});else{const n=Math.max(...sec.ex.map(x=>x.p.s));for(let i=0;i<n;i++)sec.ex.forEach(x=>{if(i<x.p.s)st.push({t:'set',sec,x,i})})}});return st}
+function stepDone(s,c){if(s.t==='set'){const st=c.sets[s.x.key];return !!(st&&((st.reps||[])[s.i]!=null||(st.skip||[])[s.i]))}return !!c.secDone[s.sec.id]}
+function plSteps(){return buildSteps(plan())}
+function firstOpen(steps){const c=cur();const i=steps.findIndex(s=>!stepDone(s,c));return i<0?steps.length-1:i}
+function openPlayer(key){const c=cur();if(!c.t0){c.t0=Date.now();save()}ensureAudio();wakeOn();const st=plSteps();
+  PL.open=true;PL.end=null;PL.rest=0;PL.holdOn=false;PL.timerOn=false;PL.idx=key?Math.max(0,st.findIndex(s=>s.t==='set'&&s.x.key===key&&!stepDone(s,c))):firstOpen(st);if(PL.idx<0)PL.idx=firstOpen(st);
+  $('player').hidden=false;ensureTick();renderPlayer();announce()}
+function closePlayer(){PL.open=false;PL.rest=0;PL.holdOn=false;PL.timerOn=false;$('player').hidden=true;wakeOff();try{speechSynthesis.cancel()}catch(e){}render()}
+function curStep(){const st=plSteps();return{st,s:st[Math.min(PL.idx,st.length-1)]}}
+function announce(){const {s}=curStep();if(!s||!S.voice.on)return;
+  if(s.t==='set'){const [lo,hi]=range(s.x.e,s.x.p);let t=`${s.x.e.n}. ${tr(['Set','ست'])} ${s.i+1} ${tr(['of','از'])} ${s.x.p.s}. ${lo} ${tr(['to','تا'])} ${hi} ${unitLabel(s.x.e)}.`;if(S.voice.tips&&s.i===0)t+=' '+s.x.e.cues[0]+'.';speak(t)}
+  else if(s.t==='list')speak(tr(s.sec.name)+'. '+tr(s.sec.list[0])+'.');
+  else speak(tr(s.sec.fin.n)+'. '+tr(s.sec.fin.t))}
+function ensureTick(){if(!TICK)TICK=setInterval(tick,1000)}
+function tick(){
+  if(PL.rest>0){PL.rest--;if(PL.rest===10&&S.voice.on)speak(tr(['Ten seconds','ده ثانیه']));if(PL.rest>0&&PL.rest<=3){beep();if(S.voice.on&&S.voice.count)speak(String(PL.rest))}if(PL.rest===0){chime();PL.effKey=null;advance();return}updRest()}
+  if(PL.holdOn){PL.hold--;if(PL.hold>0&&PL.hold<=3){beep();if(S.voice.on&&S.voice.count)speak(String(PL.hold))}if(PL.hold<=0){PL.holdOn=false;chime();const {s}=curStep();if(s&&s.t==='set')logSet(s,PL.holdTarget);return}const g=$('holdnum');if(g)g.textContent=nf(fmt(PL.hold))}
+  if(PL.timerOn){PL.timer--;if(PL.timer<=0){PL.timerOn=false;chime();renderPlayer();return}const g=$('timernum');if(g)g.textContent=nf(fmt(PL.timer))}
+  if(PL.open){const e=$('elapsed');const c=cur();if(e&&c.t0)e.textContent=nf(fmt(Math.round((Date.now()-c.t0)/1000)))}
+  if(!PL.open&&PL.rest<=0&&!PL.holdOn&&!PL.timerOn){clearInterval(TICK);TICK=null}}
+function fmt(s){s=Math.max(0,s);const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
+const dcls=n=>String(n).length>=3?'d3':'d2';
+function updRest(){const g=$('restnum');if(g){g.textContent=nf(PL.rest);g.className='giant '+dcls(PL.rest)}const rb=$('restbar');if(rb)rb.style.width=(100*PL.rest/Math.max(1,PL.restTotal)).toFixed(1)+'%';const r=$('restarc');if(r){const C=2*Math.PI*46;r.setAttribute('stroke-dasharray',(C*PL.rest/Math.max(1,PL.restTotal)).toFixed(1)+' '+C.toFixed(1))}}
+function restFor(s,steps){const x=s.x;const nx=steps[PL.idx+1];if(!nx||nx.t!=='set')return 0;const other=s.sec.ex.length>1&&s.sec.ex[0]===x&&s.sec.ex[1].p.s>s.i;return other?Math.max(15,Math.round(x.p.rest/2)):x.p.rest}
+function logSet(s,val){const st=setEntry(s.x.key);st.reps[s.i]=val;st.skip[s.i]=false;save();
+  const {st:steps}=curStep();const lastOfEx=!steps.slice(PL.idx+1).some(z=>z.t==='set'&&z.x.key===s.x.key);
+  PL.enc=encour();if(S.voice.on)speak(PL.enc);
+  const r=restFor(s,steps);PL.effKey=lastOfEx?s.x.key:null;
+  if(r>0){PL.rest=r;PL.restTotal=r;ensureTick();renderPlayer();if(S.voice.on){const nx=steps[PL.idx+1];setTimeout(()=>speak(`${tr(['Rest','استراحت'])} ${r} ${tr(['seconds','ثانیه'])}. ${tr(['Next','بعدی'])}: ${nx.x.e.n}.`,{queue:true}),50)}}
+  else{if(lastOfEx){PL.rest=0;PL.effOnly=true;renderPlayer()}else advance()}}
+function advance(){const {st}=curStep();PL.effOnly=false;const c=cur();let j=PL.idx+1;while(j<st.length&&stepDone(st[j],c))j++;
+  if(j>=st.length){const k=st.findIndex(s=>!stepDone(s,c));if(k<0){finishWorkout();return}j=k}PL.idx=j;PL.rest=0;renderPlayer();announce()}
+function renderPlayer(){const el=$('player');if(!PL.open){el.hidden=true;return}const c=cur();
+  if(PL.end){el.innerHTML=PL.end;digitize(el);return}
+  const {st,s}=curStep();if(!s){closePlayer();return}const doneN=st.filter(z=>stepDone(z,c)).length;const pct=Math.round(100*doneN/st.length);
+  const top=`<div class="ptop"><button class="btn sm" data-act="pclose" aria-label="${tr(['Pause and close','توقف و بستن'])}">${ic('close')}</button><div class="grow"><div class="spread small"><b>${esc(tr(s.sec.name))}</b><span class="muted">${ic('clock')} <span id="elapsed">0:00</span></span></div><div class="pbar"><i style="width:${pct}%"></i></div></div><button class="btn sm" data-act="pfinish">${ic('check')} ${tr(['Finish','پایان'])}</button></div>`;
+  let body='';
+  if(PL.rest>0||PL.effOnly){const nx=st[PL.idx+1];const C=2*Math.PI*46;const ek=PL.effKey&&findX(PL.effKey);const est=ek?setEntry(PL.effKey).eff:null;
+    body=`<div class="pmain" aria-live="polite"><div class="encour pop">${esc(PL.enc||'')}</div>${PL.rest>0?(S.ui.gym?`<div class="giant ${dcls(PL.rest)}" id="restnum">${PL.rest}</div><div class="pbar big"><i id="restbar" style="width:${(100*PL.rest/Math.max(1,PL.restTotal)).toFixed(1)}%;background:var(--good)"></i></div><div class="muted" style="font-weight:800;font-size:1.3rem">${tr(['rest','استراحت'])}</div>`:`<div class="restring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--panel2)" stroke-width="6"/><circle id="restarc" cx="50" cy="50" r="46" fill="none" stroke="var(--good)" stroke-width="6" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="${(C*PL.rest/Math.max(1,PL.restTotal)).toFixed(1)} ${C.toFixed(1)}"/></svg><div><div class="giant ${dcls(PL.rest)}" id="restnum">${PL.rest}</div><div class="muted" style="font-weight:800">${tr(['rest','استراحت'])}</div></div></div>`)+`
+     <div class="row" style="justify-content:center"><button class="btn" data-act="restadj" data-v="-15">−15</button><button class="btn primary" data-act="restskip">${ic('next')} ${tr(['Skip rest','رد شدن از استراحت'])}</button><button class="btn" data-act="restadj" data-v="15">+15</button></div>`:`<button class="btn huge primary" data-act="restskip">${ic('next')} ${tr(['Next','بعدی'])}</button>`}
+     ${ek?`<div class="stack" style="width:100%;gap:6px"><b>${tr(['How did that exercise feel?','آن حرکت چطور بود؟'])}</b><div class="effort">${['easy','solid','hard','limit'].map(o=>`<button data-act="eff" data-k="${PL.effKey}" data-v="${o}" aria-pressed="${est===o}">${tr(EFF[o])}</button>`).join('')}</div></div>`:''}
+     ${nx?`<div class="nextup">${nx.t==='set'?picto(nx.x.pat):picto(nx.sec.pic||'cool')}<div><span class="small muted">${tr(['Next up','بعدی'])}</span><br><b>${esc(nx.t==='set'?nx.x.e.n:tr(nx.sec.name))}</b></div></div>`:''}</div>`}
+  else if(s.t==='list'){const ch=c.checks[s.sec.id]||[];
+    body=`<div class="pmain">${picto(s.sec.pic||'warm')}<div class="pname">${esc(tr(s.sec.name))}</div><span class="muted">${tr([`About ${s.sec.min} minutes. Tap each one as you do it.`,`حدود ${s.sec.min} دقیقه. هر کدام را که انجام دادید بزنید.`])}</span>
+     <div class="checklist">${s.sec.list.map((it,i)=>`<button data-act="chk" data-s="${s.sec.id}" data-i="${i}" aria-pressed="${!!ch[i]}">${ic(ch[i]?'check':'timer')}<span>${esc(tr(it))}</span></button>`).join('')}</div>
+     <button class="btn huge primary" data-act="secok" data-s="${s.sec.id}">${ic('check')} ${tr(['Done, next','انجام شد، بعدی'])}</button></div>`}
+  else if(s.t==='timer'){const T=s.sec.min*60;if(!PL.timerOn&&PL.timerFor!==s.sec.id){PL.timer=T;PL.timerFor=s.sec.id}
+    body=`<div class="pmain">${picto('fin')}<div class="pname">${esc(tr(s.sec.fin.n))}</div><p style="max-width:34ch">${esc(tr(s.sec.fin.t))}</p><div class="giant go" id="timernum">${fmt(PL.timer)}</div>
+     <div class="row" style="justify-content:center"><button class="btn primary" data-act="timer">${ic(PL.timerOn?'pause':'play')} ${tr(PL.timerOn?['Pause','مکث']:['Start timer','شروع زمان‌سنج'])}</button><button class="btn" data-act="secok" data-s="${s.sec.id}">${ic('check')} ${tr(['Done, next','انجام شد، بعدی'])}</button></div>
+     <p class="small muted">${tr(['Push hard but keep every rep clean. Skip it if your form breaks down.','سخت تلاش کنید اما هر تکرار را تمیز نگه دارید. اگر فرم خراب شد از آن بگذرید.'])}</p></div>`}
+  else{const x=s.x,e=x.e,p=x.p;const [lo,hi]=range(e,p);const se=setEntry(x.key);const logged=se.reps[s.i]!=null;const val=logged?se.reps[s.i]:(se.pend[s.i]!=null?se.pend[s.i]:suggest(x,s.i));const l=lastOf(e.id);
+    const kg=se.kg||S.load[e.id]||(usesKb(e)?((prof().kbs||[])[Math.floor((prof().kbs||[]).length/2)]||8):null);
+    const breathe=hasCond('bp')||hasCond('heart')?`<p class="small" style="color:var(--gold)">${ic('heart')} ${tr(['Breathe out on the effort. Never hold your breath.','در بخش سخت بازدم کنید. هرگز نفس را حبس نکنید.'])}</p>`:'';
+    body=`<div class="pmain" aria-live="polite">${picto(x.pat)}<div class="pname">${esc(e.n)}</div>
+     <div class="row" style="justify-content:center"><span class="tag gold">${tr(['Set','ست'])} ${s.i+1} ${tr(['of','از'])} ${p.s}</span>${e.lv?`<span class="tag">${tr(['Level','سطح'])} ${e.lv}/${e.max}</span>`:''}${e.swapped?`<span class="tag">${tr(['swapped','عوض شده'])}</span>`:''}</div>
+     <div class="target">${lo}–${hi}</div><div class="muted" style="font-weight:800">${unitLabel(e)}${p.rir==='crisp'?' · '+tr(['fast and crisp','سریع و تیز']):'<span class="adv"> · '+tr([`stop with ${p.rir} reps in the tank`,`با ${p.rir} تکرار توان باقی‌مانده تمام کنید`])+'</span>'}</div>
+     ${breathe}
+     ${e.unit==='s'?`<div class="giant go" id="holdnum" style="font-size:min(24vw,26vh)">${fmt(PL.holdOn?PL.hold:val)}</div><button class="btn huge ${PL.holdOn?'':'primary'}" data-act="hold" data-v="${val}">${ic(PL.holdOn?'pause':'timer')} ${tr(PL.holdOn?['Stop the hold','توقف']:[`Start a ${val}-second hold`,`شروع ${val} ثانیه نگه داشتن`])}</button>`:''}
+     <div class="stepper"><button data-act="pdec" aria-label="${tr(['Less','کمتر'])}">−</button><output aria-live="polite">${val}</output><button data-act="pinc" aria-label="${tr(['More','بیشتر'])}">+</button></div>
+     ${usesKb(e)?`<div class="chips" style="justify-content:center">${(prof().kbs||[]).map(k=>`<button class="chip" data-act="kg" data-k="${x.key}" data-id="${e.id}" data-v="${k}" aria-pressed="${kg===k}">${k} ${tr(['kg','کیلو'])}</button>`).join('')}</div>`:''}
+     ${l?`<span class="small muted">${tr(['Last time','دفعه قبل'])}: ${l.reps.join(sep())}${l.kg?' · '+l.kg+' '+tr(['kg','کیلو']):''}</span>`:''}
+     <button class="btn huge ${logged?'good':'primary'}" data-act="pdone">${ic('check')} ${logged?tr(['Done ✓ (tap to change)','انجام شد ✓ (برای تغییر بزنید)']):tr(['Done','انجام شد'])}</button>
+     <div class="ptools">
+      <button data-act="easier" ${e.prev?'':'disabled'}>${ic('down')}${tr(['Easier','آسان‌تر'])}</button>
+      <button data-act="harder" ${e.next?'':'disabled'}>${ic('up')}${tr(['Harder','سخت‌تر'])}</button>
+      <button data-act="swap" data-k="${x.key}">${ic('swap')}${tr(['Swap','عوض کردن'])}</button>
+      <button data-act="ptip">${ic('speaker')}${tr(['Tips','نکات'])}</button>
+      <button data-act="pmore" data-k="${x.key}">${ic('more')}${tr(['More','بیشتر'])}</button></div>
+     <div class="cues"><b>${tr(['How to do it','چطور انجام دهیم'])}</b><ul>${e.cues.map(cu=>`<li>${esc(cu)}</li>`).join('')}</ul><span class="small">${link(tr(['Watch a video','دیدن ویدیو']),demo(e))}</span></div></div>`}
+  el.innerHTML=`<div class="layer-in">${top}${body}</div>`;digitize(el);const e2=$('elapsed');if(e2&&c.t0)e2.textContent=nf(fmt(Math.round((Date.now()-c.t0)/1000)))}
+
+/* ============ finishing ============ */
+function finishWorkout(){
+  const c=cur();const pl=plan();const d=today();const prs=[];let sets=0,sw=0,bal=false;
+  pl.secs.forEach(s=>(s.ex||[]).forEach(x=>{const st=c.sets[x.key];if(!st)return;const reps=(st.reps||[]).filter(v=>v!=null&&v>0).map(Number);if(!reps.length)return;
+    sets+=reps.length;if(x.pat==='balance')bal=true;const kg=usesKb(x.e)?(st.kg||S.load[x.e.id]||null):null;
+    const h=hist(x.e.id);const prevBest=Math.max(0,...h.filter(e=>(e.kg||0)>=(kg||0)).map(e=>Math.max(...e.reps)));const prevKg=Math.max(0,...h.map(e=>e.kg||0));const top=Math.max(...reps);
+    if(h.length&&top>prevBest)prs.push([`${x.e.en}: ${top}${kg?' @ '+kg+' kg':''}`,`${x.e.fa}: ${top}${kg?' با '+kg+' کیلو':''}`]);
+    if(kg&&h.length&&kg>prevKg)prs.push([`${x.e.en}: first time at ${kg} kg`,`${x.e.fa}: اولین بار با ${kg} کیلو`]);
+    h.push({d,reps,kg,eff:st.eff||'solid'});S.hist[x.e.id]=h.slice(-12);if(kg)S.load[x.e.id]=kg;if(/^swing/.test(x.e.id))sw+=reps.reduce((a,b)=>a+b,0)}));
+  const fin=pl.secs.find(s=>s.fin);if(fin&&c.secDone.fin&&fin.fin.sw&&has('kb'))sw+=fin.fin.sw;
+  if(!sets&&!Object.keys(c.secDone).length){toast(tr(['Tick at least one set before finishing.','پیش از پایان، دست‌کم یک ست را تیک بزنید.']));return}
+  const dur=c.t0?Math.max(3,Math.round((Date.now()-c.t0)/60000)):(prof().mins||30);const xp0=xp();const r0=rank().name;
+  const before=BADGES.filter(b=>b[4](S)).map(b=>b[0]);
+  S.log.push({d,n:pl.T.n,i:S.n,sets,dur:Math.min(dur,180),light:c.light,bal});S.swings+=sw;prs.forEach(t=>S.prs.push({d,t}));if(bal)S.balN=(S.balN||0)+1;
+  S.n++;S.cur=null;const got=checkMilestones();save();
+  const after=BADGES.filter(b=>b[4](S)&&!before.includes(b[0]));const R=rank();const nx=prog();
+  const line=coachLine('done');if(S.voice.on)speak(line);
+  PL.end=`<div class="layer-in" style="text-align:center"><div class="pmain">${ic('trophy','pop')}<h1>${tr(['Workout complete!','تمرین تمام شد!'])}</h1><p style="font-size:1.15rem">${line}</p>
+   <div class="statrow" style="width:100%"><div class="stat"><b>${sets}</b><span>${tr(['sets','ست'])}</span></div><div class="stat"><b>${dur}</b><span>${tr(['minutes','دقیقه'])}</span></div><div class="stat"><b dir="ltr">+${xp()-xp0}</b><span>${tr(['points','امتیاز'])}</span></div></div>
+   ${R.name!==r0?`<div class="note"><b>${ic('sparkle')} ${tr(['New level:','سطح جدید:'])} ${esc(R.name)}</b></div>`:''}
+   ${got.map(m=>`<div class="note"><b>${ic('mountain')} ${tr(['Goal reached:','هدف رسید:'])} ${esc(tr(m[1]))}</b></div>`).join('')}
+   ${prs.length?`<div class="card" style="width:100%;text-align:start"><b>${ic('trophy')} ${tr(['Personal records','رکوردهای شخصی'])}</b><ul style="margin:0;padding-inline-start:1.2em">${prs.map(p=>`<li>${esc(tr(p))}</li>`).join('')}</ul></div>`:''}
+   ${after.length?`<div class="card" style="width:100%"><b>${tr(['New badge','نشان جدید'])}</b><div class="row" style="justify-content:center">${after.map(b=>`<span class="tag gold">${ic(b[1])} ${esc(tr(b[2]))}</span>`).join('')}</div></div>`:''}
+   <p class="small muted">${tr(['Next','بعدی'])}: ${esc(tr(nx.tpl.n))}${nx.deload?' · '+tr(['lighter week','هفته سبک']):''}. ${tr(['Recovery: protein within a few hours, a walk later, and good sleep tonight.','ریکاوری: ظرف چند ساعت پروتئین، بعداً کمی پیاده‌روی و امشب خواب خوب.'])}</p>
+   <button class="btn huge primary" data-act="pclose">${tr(['Done','تمام'])}</button>
+   <button class="btn" data-act="sharewin">${ic('share')} ${tr(['Share my win','اشتراک موفقیت'])}</button></div></div>`;
+  PL.rest=0;PL.holdOn=false;PL.timerOn=false;renderPlayer();confetti()}
+
+/* ============ bottom sheets ============ */
+function sheet(html){const b=$('sheetbg');b.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}<button class="btn wide" data-act="sheetclose">${tr(['Close','بستن'])}</button></div>`;b.hidden=false;digitize(b)}
+function closeSheet(){$('sheetbg').hidden=true;$('sheetbg').innerHTML='';if(SHEET_TEST){clearInterval(SHEET_TEST.t);SHEET_TEST=null}}
+function swapSheet(key){const x=findX(key);if(!x)return;const p=x.pat;const L=safeIds(p);const curId=x.e.id;const pos=L.indexOf(curId);const X=excluded();
+  const easier=pos>0?L.slice(Math.max(0,pos-2),pos).reverse():[];const harder=pos>=0?L.slice(pos+1,pos+3):[];
+  const pool=[...new Set([...(FULL[p]||[]),...(ALT[p]||[]),...(p==='pull_v'?NOBAR:[])])].filter(id=>has(EXD[id][0])&&!X.has(id)&&id!==curId&&!easier.includes(id)&&!harder.includes(id));
+  const row=id=>{const e=exOf(id);return `<button class="alt" data-act="doswap" data-k="${key}" data-id="${id}">${picto(p)}<span class="grow"><b>${esc(e.n)}</b><br><span class="tag">${esc(tr(EQL[e.eq]))}</span></span>${ic('fwd')}</button>`};
+  sheet(`<h2>${ic('swap')} ${tr(['Swap','عوض کردن'])}: ${esc(x.e.n)}</h2><p class="small muted">${tr(['Choose an option for today. It only uses equipment you have.','یک گزینه برای امروز انتخاب کنید. فقط از وسایلی که دارید استفاده می‌کند.'])}</p>
+   ${x.e.swapped?`<button class="alt cur" data-act="doswap" data-k="${key}" data-id="">${ic('back')}<span class="grow"><b>${tr(['Back to the planned exercise','برگشت به حرکت برنامه'])}</b></span></button>`:''}
+   ${easier.length?`<h3>${ic('down')} ${tr(['Easier','آسان‌تر'])}</h3>${easier.map(row).join('')}`:''}
+   ${harder.length?`<h3>${ic('up')} ${tr(['Harder','سخت‌تر'])}</h3>${harder.map(row).join('')}`:''}
+   ${pool.length?`<h3>${ic('swap')} ${tr(['Something different, same muscles','چیزی متفاوت، همان عضلات'])}</h3>${pool.map(row).join('')}`:''}`)}
+function moreSheet(key){const x=findX(key);if(!x)return;const c=cur();const adj=c.adj[key]||{};
+  sheet(`<h2>${esc(x.e.n)}</h2>
+   <div class="spread"><b>${tr(['Sets today','ست‌های امروز'])}: ${x.p.s}</b><div class="row"><button class="btn sm" data-act="adj" data-k="${key}" data-f="ds" data-v="-1">−</button><button class="btn sm" data-act="adj" data-k="${key}" data-f="ds" data-v="1">+</button></div></div>
+   <div class="spread"><b>${tr(['Rest between sets','استراحت بین ست‌ها'])}: ${x.p.rest} ${tr(['s','ثانیه'])}</b><div class="row"><button class="btn sm" data-act="adj" data-k="${key}" data-f="dr" data-v="-15">−15</button><button class="btn sm" data-act="adj" data-k="${key}" data-f="dr" data-v="15">+15</button></div></div>
+   <div class="warn"><b>${ic('hurt')} ${tr(['Does it hurt?','درد دارد؟'])}</b><p class="small">${tr(['Stop if you feel sharp or joint pain. Try an easier version or swap it. If pain continues, see a professional.','اگر درد تیز یا درد مفصل حس کردید متوقف شوید. نسخه آسان‌تر را امتحان کنید یا آن را عوض کنید. اگر درد ادامه داشت به متخصص مراجعه کنید.'])}</p><div class="row"><button class="btn sm" data-act="easier">${ic('down')} ${tr(['Easier version','نسخه آسان‌تر'])}</button><button class="btn sm" data-act="swap" data-k="${key}">${ic('swap')} ${tr(['Swap','عوض کردن'])}</button></div></div>
+   <button class="btn wide" data-act="skipex" data-k="${key}">${ic('next')} ${tr(['Skip this exercise today','امروز از این حرکت بگذر'])}</button>`)}
+function soreSheet(){const m=cur().mod;const s=m.sore||[];sheet(`<h2>${ic('hurt')} ${tr(['What hurts today?','امروز کجا درد می‌کند؟'])}</h2><p class="small muted">${tr(['Moves that load these areas are left out today only.','حرکاتی که به این نواحی فشار می‌آورند فقط برای امروز حذف می‌شوند.'])}</p><div class="opts">${AREAS.map(a=>`<button class="opt" data-act="soreset" data-v="${a[0]}" aria-pressed="${s.includes(a[0])}"><b>${tr(a[1])}</b></button>`).join('')}</div><p class="small">${tr(['Sudden, severe or chest pain: stop and get medical help.','درد ناگهانی، شدید یا درد قفسه سینه: متوقف شوید و کمک پزشکی بگیرید.'])}</p>`)}
+let ACT_PICK={type:'walk',min:30};
+function activitySheet(){sheet(`<h2>${ic('walk')} ${tr(['Log an activity','ثبت فعالیت'])}</h2><b>${tr(['What did you do?','چه کاری کردید؟'])}</b><div class="chips">${ACTS.map(a=>`<button class="chip" data-act="actt" data-v="${a[0]}" aria-pressed="${ACT_PICK.type===a[0]}">${tr(a[1])}</button>`).join('')}<button class="chip" data-act="actt" data-v="balance" aria-pressed="${ACT_PICK.type==='balance'}">${tr(['Balance practice','تمرین تعادل'])}</button></div>
+  <b>${tr(['For how long?','چه مدت؟'])}</b><div class="chips">${[10,15,20,30,45,60,90].map(n=>`<button class="chip" data-act="actm" data-v="${n}" aria-pressed="${ACT_PICK.min===n}">${n} ${tr(['min','دقیقه'])}</button>`).join('')}</div>
+  <button class="btn huge primary" data-act="actsave">${ic('check')} ${tr(['Save','ثبت'])}</button>`)}
+let SHEET_TEST=null;
+function testSheet(k){const chair=k==='chair30';
+  sheet(`<h2>${picto(chair?'squat':'balance')} ${tr(chair?['30-second chair test','آزمون ۳۰ ثانیه‌ای صندلی']:['One-leg stand test','آزمون ایستادن روی یک پا'])}</h2>
+   <p>${tr(chair?['Sit in the middle of a sturdy chair against a wall, arms crossed. When the timer starts, stand up fully and sit down as many times as you can in 30 seconds. Count each full stand.','وسط یک صندلی محکم که به دیوار تکیه دارد بنشینید و دست‌ها را ضربدری بگذارید. با شروع زمان، تا جای ممکن در ۳۰ ثانیه کامل بلند شوید و بنشینید. هر بار بلند شدن کامل را بشمارید.']:['Stand next to a wall or worktop. Lift one foot. Tap Stop when you need to put it down or touch the support. The test stops at 60 seconds.','کنار دیوار یا میز بایستید. یک پا را بلند کنید. وقتی مجبور شدید پا را زمین بگذارید یا تکیه کنید «توقف» را بزنید. آزمون در ۶۰ ثانیه تمام می‌شود.'])}</p>
+   <div class="giant go" id="testnum" style="text-align:center;font-size:min(30vw,30vh)">${chair?'30':'0'}</div>
+   <button class="btn huge primary" id="testbtn" data-act="teststart" data-k="${k}">${ic('play')} ${tr(['Start','شروع'])}</button>
+   <div id="testres" hidden><label for="testval">${tr(chair?['How many full stands?','چند بار کامل بلند شدید؟']:['Seconds held','ثانیه‌های نگه داشتن'])}</label><input type="number" id="testval" inputmode="numeric"><button class="btn huge good" data-act="testsave" data-k="${k}" style="margin-top:10px">${ic('check')} ${tr(['Save result','ثبت نتیجه'])}</button></div>`)}
+function backupCode(){const meta=D.profiles.find(p=>p.id===S.id)||{};return 'IY3.'+btoa(unescape(encodeURIComponent(JSON.stringify({k:'iron-years',v:3,meta:{name:meta.name,color:meta.color},state:S}))))}
+function backupSheet(){const code=backupCode();sheet(`<h2>${ic('download')} ${tr(['Your backup','پشتیبان شما'])}</h2><p class="small">${tr(['Keep this somewhere safe, for example email it to yourself. To restore, open the app on any phone and choose “Restore from a backup”.','این را جای امنی نگه دارید، مثلاً برای خودتان ایمیل کنید. برای بازگردانی، برنامه را روی هر گوشی باز کنید و «بازگردانی از پشتیبان» را بزنید.'])}</p>
+  <textarea readonly id="bkcode" data-raw style="direction:ltr;font-size:13px">${esc(code)}</textarea>
+  <div class="row"><button class="btn primary" data-act="bkshare">${ic('share')} ${tr(['Share or save','اشتراک یا ذخیره'])}</button><button class="btn" data-act="bkcopy">${ic('copy')} ${tr(['Copy','کپی'])}</button><button class="btn" data-act="bkfile">${ic('download')} ${tr(['Download file','دانلود فایل'])}</button></div>`)}
+function restoreSheet(){sheet(`<h2>${ic('upload')} ${tr(['Restore from a backup','بازگردانی از پشتیبان'])}</h2><p class="small">${tr(['Paste your backup code, or choose a backup file.','کد پشتیبان را بچسبانید یا فایل پشتیبان را انتخاب کنید.'])}</p>
+  <textarea id="rscode" data-raw style="direction:ltr;font-size:13px" placeholder="IY3."></textarea><input type="file" id="rsfile" accept=".txt,.json,text/plain,application/json">
+  <button class="btn huge primary" data-act="rsgo">${ic('upload')} ${tr(['Restore','بازگردانی'])}</button><p class="small muted" id="rsmsg"></p>`)}
+function parseBackup(code){code=String(code||'').trim();if(!code.startsWith('IY3.'))throw new Error('bad');const o=JSON.parse(decodeURIComponent(escape(atob(code.slice(4)))));if(o.k!=='iron-years'||!o.state||!o.state.id)throw new Error('bad');return o}
+function restoreFrom(code){try{const o=parseBackup(code);const id=o.state.id;const st=norm(o.state,id);writeLS(pkey(id),st);let m=D.profiles.find(p=>p.id===id);if(!m){m={id};D.profiles.push(m)}m.name=(st.profile||{}).name||o.meta.name||'';m.color=st.color;m.lang=st.lang;saveDevice();closeSheet();openProfile(id);toast(tr(['Restored. Welcome back!','بازگردانی شد. خوش برگشتید!']));return true}catch(e){const el=$('rsmsg');if(el)el.textContent=tr(['That code does not look right. Check you copied all of it.','این کد درست به نظر نمی‌رسد. مطمئن شوید همه آن را کپی کرده‌اید.']);return false}}
+
+/* ============ people: picker, PIN ============ */
+let PIN={id:null,buf:'',mode:'enter',first:''};
+const hashPin=(pin,id)=>{let h=5381;const s=pin+'|'+id;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)};
+function clearScreens(){$('top').innerHTML='';$('app').innerHTML='';const t=$('toast');if(t)t.hidden=true;closeSheet()}
+function showPicker(){S=null;closePlayerSilent();clearScreens();const el=$('picker');applyUIDevice();el.hidden=false;
+  el.innerHTML=`<div class="layer-in"><div class="spread"><h1>${tr(["Who's training today?",'امروز چه کسی تمرین می‌کند؟'])}</h1><div class="seg"><button data-act="dlang" data-v="fa" aria-pressed="${curLang()==='fa'}" data-l>فارسی</button><button data-act="dlang" data-v="en" aria-pressed="${curLang()==='en'}" data-l>English</button></div></div>
+   <div class="people">${D.profiles.map(p=>`<button class="person" data-act="pick" data-id="${p.id}">${avatar(p.name,p.color,'lg')}<span data-raw>${esc(p.name||'?')}</span>${p.pin?ic('lock'):''}</button>`).join('')}<button class="person add" data-act="newperson">${ic('plus','')}<span>${tr(['Add a person','افزودن فرد'])}</span></button></div>
+   <p class="small muted">${tr(['Each person has their own private plan and progress on this device.','هر فرد برنامه و پیشرفت خصوصی خودش را روی این دستگاه دارد.'])}</p>
+   <button class="btn" data-act="restore">${ic('upload')} ${tr(['Restore from a backup','بازگردانی از پشتیبان'])}</button></div>`;digitize(el)}
+function applyUIDevice(){const h=document.documentElement;const f=curLang()==='fa';h.lang=f?'fa':'en';h.dir=f?'rtl':'ltr';document.title=tr(['Iron Years','سال‌های آهنین'])}
+function closePlayerSilent(){PL.open=false;$('player').hidden=true}
+function pinPad(id,mode){PIN={id,buf:'',mode,first:''};renderPin()}
+function renderPin(){const el=$('pinlayer');el.hidden=false;const m=D.profiles.find(p=>p.id===PIN.id)||{};
+  const title=PIN.mode==='enter'?tr(['Enter your PIN','رمز خود را وارد کنید']):PIN.mode==='set1'?tr(['Choose a 4-digit PIN','یک رمز چهاررقمی انتخاب کنید']):tr(['Type it again','دوباره وارد کنید']);
+  el.innerHTML=`<div class="layer-in" style="align-items:center;text-align:center">${avatar(m.name,m.color,'lg')}<h1>${title}</h1><div class="pindots">${[0,1,2,3].map(i=>`<i class="${i<PIN.buf.length?'on':''}"></i>`).join('')}</div><p class="small" id="pinmsg" style="color:var(--bad);min-height:1.5em"></p>
+   <div class="pinpad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-act="pin" data-v="${n}">${n}</button>`).join('')}<button data-act="pincancel" aria-label="${tr(['Cancel','لغو'])}">${ic('close')}</button><button data-act="pin" data-v="0">0</button><button data-act="pinback" aria-label="${tr(['Delete','پاک کردن'])}">${ic('back')}</button></div></div>`;digitize(el)}
+function pinPress(v){if(PIN.buf.length>=4)return;PIN.buf+=v;renderPin();if(PIN.buf.length<4)return;const m=D.profiles.find(p=>p.id===PIN.id);
+  (()=>{if(PIN.mode==='enter'){if(m&&m.pin===hashPin(PIN.buf,PIN.id)){$('pinlayer').hidden=true;openProfile(PIN.id,true)}else{PIN.buf='';renderPin();const e=$('pinmsg');if(e)e.textContent=tr(['That PIN is not right. Try again.','رمز درست نیست. دوباره امتحان کنید.'])}}
+   else if(PIN.mode==='set1'){PIN.first=PIN.buf;PIN.buf='';PIN.mode='set2';renderPin()}
+   else{if(PIN.buf===PIN.first){m.pin=hashPin(PIN.buf,PIN.id);saveDevice();$('pinlayer').hidden=true;toast(tr(['PIN saved','رمز ذخیره شد']));render()}else{PIN.buf='';PIN.mode='set1';renderPin();const e=$('pinmsg');if(e)e.textContent=tr(['The PINs did not match. Start again.','رمزها یکی نبودند. از نو شروع کنید.'])}}})()}
+function openProfile(id,unlocked){const m=D.profiles.find(p=>p.id===id);if(!m)return showPicker();if(m.pin&&!unlocked)return pinPad(id,'enter');
+  S=norm(readLS(pkey(id)),id);D.last=id;D.lang=S.lang;saveDevice();$('picker').hidden=true;$('pinlayer').hidden=true;view=hashView();applyUI();
+  if(!S.profile){openOB(false);return}render()}
+function newPerson(){S=null;clearScreens();const id=uid();OB=null;S=norm(null,id);S.lang=D.lang||defLang();openOB(false,true)}
+
+/* ============ onboarding ============ */
+const STEP_ALL=['lang','name','age','health','conds','body','exp','kit','goal','ms','time','coach','look','ready'];
+function obSteps(){return STEP_ALL.filter(s=>s!=='conds'||Object.values(OB.profile.health.q).some(Boolean))}
+function openOB(edit,isNew,stepName){const p=S.profile?JSON.parse(JSON.stringify(S.profile)):null;
+  OB={edit:!!edit,isNew:!!isNew,lang:S.lang||D.lang||defLang(),color:S.color,ui:Object.assign({},UIDEF,S.ui),voice:Object.assign({},VOICEDEF,S.voice),uiTouched:!!p,
+    profile:Object.assign({name:'',age:null,exp:null,goal:null,ms:[],days:3,mins:45,eq:{band:false,kb:false,trx:false,bar:false},kbs:[8,12],lim:[],coach:null,health:{q:{},cond:[],other:'',cleared:false}},p||{})};
+  OB.profile.health=Object.assign({q:{},cond:[],other:'',cleared:false},OB.profile.health||{});OB.profile.eq=Object.assign({band:false,kb:false,trx:false,bar:false},OB.profile.eq||{});
+  obOpen=true;const st=obSteps();OB.step=stepName?Math.max(0,st.indexOf(stepName)):edit?1:0;renderOB()}
+function obGo(n){const st=obSteps();OB.step=Math.max(0,Math.min(st.length-1,n));
+  if(st[OB.step]==='look'&&!OB.uiTouched){const a=(AGES.find(x=>x[0]===OB.profile.age)||[0,0,40])[2];if(a>=50){OB.ui.size='l';OB.ui.tap='big';OB.ui.gym=true}if(a>=70)OB.ui.size='xl';if(a<40){OB.ui.size='m';OB.ui.tap='std'}}
+  if(st[OB.step]==='ms'&&!OB.profile.ms.length){const av=msAvailFor(OB);if(av[0])OB.profile.ms=[av[0][0]]}
+  renderOB()}
+function msAvailFor(o){const keep=S.profile,kl=S.lv;S.profile=o.profile;if(!keep&&S.n===0){const a=(AGES.find(x=>x[0]===o.profile.age)||[0,0,40])[2];const f=a>=70?0:({new:0,some:.2,exp:.4,vet:.5}[o.profile.exp]||0);S.lv={};Object.keys(PN).forEach(k=>{const n=safeIds(k).length;S.lv[k]=Math.max(1,Math.min(n,1+Math.floor((n-1)*f)))})}const r=msAvailable(o.profile.goal,true);S.profile=keep;S.lv=kl;return r}
+function obCan(){const st=obSteps()[OB.step],p=OB.profile;
+  if(st==='age')return !!p.age;if(st==='health')return HQ.every(q=>p.health.q[q[0]]!==undefined);if(st==='exp')return !!p.exp;if(st==='goal')return !!p.goal;if(st==='coach')return !!p.coach;if(st==='ms')return p.ms.length>0;return true}
+function obOpt(field,opts,multi){const p=OB.profile;return `<div class="opts">${opts.map(o=>{const on=multi?(p[field]||[]).includes(o[0]):p[field]===o[0];return `<button class="opt" data-act="obpick" data-f="${field}" data-v="${o[0]}" data-m="${multi?1:0}" aria-pressed="${on}"><b>${tr(o[1])}</b>${Array.isArray(o[2])?`<span>${tr(o[2])}</span>`:''}</button>`}).join('')}</div>`}
+const KBMARK=`<svg class="kbmark" viewBox="0 0 120 128" aria-hidden="true"><ellipse cx="60" cy="122" rx="38" ry="5" fill="var(--line)"/><path d="M32 66V42a28 22 0 0 1 56 0v24" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round"/><path d="M22 84a38 38 0 1 1 76 0q0 22-15 34H37Q22 106 22 84z" fill="var(--accent)"/><path d="M34 74a28 28 0 0 1 20-20" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="7" stroke-linecap="round"/></svg>`;
+function obWhatWeDo(){const p=OB.profile;const h=p.health;const lv=healthLevel(h);const out=[];
+  if(lv==='clearance')out.push(tr(['Please see your doctor before training harder. Until they clear you, sessions stay gentle.','لطفاً پیش از ورزش سخت‌تر به پزشک مراجعه کنید. تا اجازه پزشک، جلسه‌ها ملایم می‌مانند.']));
+  if(h.cond.includes('bp')||h.cond.includes('heart')||h.q.heart)out.push(tr(['Blood-pressure friendly wall sits, no breath-holding, no all-out efforts.','نشستن روی دیوار برای فشار خون، بدون حبس نفس و بدون تلاش تا آخرین توان.']));
+  if(h.cond.includes('osteo'))out.push(tr(['Strong, steady, straight: strength, balance and back-straightening, no deep rounded-back bending or jumps.','قوی، پایدار، صاف: قدرت، تعادل و صاف کردن کمر، بدون خم شدن زیاد با کمر گرد و بدون پرش.']));
+  if(h.cond.includes('balance')||h.q.dizzy)out.push(tr(['Extra balance work, done next to a sturdy chair, and no jumping.','تمرین تعادل بیشتر کنار یک صندلی محکم و بدون پرش.']));
+  if(h.cond.includes('diabetes'))out.push(tr(['Check your blood sugar before and after, and keep a sugary snack nearby.','قند خون را قبل و بعد بسنجید و یک خوراکی شیرین کنار دستتان باشد.']));
+  if(h.cond.includes('lung'))out.push(tr(['Longer rests and steady breathing; keep your inhaler with you if you use one.','استراحت طولانی‌تر و تنفس منظم؛ اگر اسپری دارید همراهتان باشد.']));
+  if(h.cond.includes('preg'))out.push(tr(['No lying flat for long, no jumps, and talk to your midwife or doctor.','بدون دراز کشیدن طولانی، بدون پرش، و با ماما یا پزشک خود صحبت کنید.']));
+  if(['arthritis','backpain','shoulder','wrist'].some(c=>h.cond.includes(c)))out.push(tr(['Moves that load sore joints are left out, and easier versions come first.','حرکاتی که به مفاصل دردناک فشار می‌آورند حذف می‌شوند و نسخه‌های آسان‌تر اول می‌آیند.']));
+  if(lv!=='ok')out.push(tr(['More reps kept in reserve, so every set stays comfortable.','تکرارهای بیشتری در ذخیره می‌ماند تا هر ست راحت بماند.']));
+  return out}
+function renderOB(){const el=$('ob');if(!obOpen||!OB){el.hidden=true;el.innerHTML='';if(S)applyUI();else applyUIDevice();return}
+  applyUI();el.hidden=false;const stl=obSteps();const st=stl[OB.step],p=OB.profile;let b='';
+  if(st==='lang')b=`${KBMARK}<div class="langs"><button class="btn${OB.lang==='fa'?' primary':''}" data-act="oblang" data-v="fa" data-l>فارسی</button><button class="btn${OB.lang==='en'?' primary':''}" data-act="oblang" data-v="en" data-l>English</button></div><div style="text-align:center;display:grid;gap:8px"><h1>${tr(['Iron Years','سال‌های آهنین'])}</h1><p class="lead">${tr(['Your personal home-training coach. Answer a few quick questions and get a plan made for you.','مربی شخصی تمرین در خانه. به چند سؤال کوتاه پاسخ دهید و برنامه‌ای مخصوص خودتان بگیرید.'])}</p></div>${isIOS()&&!isStandalone()?`<div class="note"><b>${ic('phone')} ${tr(['Tip: add the app to your Home Screen first','نکته: اول برنامه را به صفحه اصلی اضافه کنید'])}</b>${iosSteps()}</div>`:''}${!isIOS()&&!isStandalone()&&deferredPrompt?`<button class="btn huge good" data-act="install">${ic('download')} ${tr(['Install the app on this phone','نصب برنامه روی این گوشی'])}</button>`:''}`;
+  else if(st==='name')b=`<h1>${tr(['What should we call you?','چه صدایتان کنیم؟'])}</h1><p class="lead">${tr(['Your coach will greet you by name.','مربی شما را با این نام صدا می‌زند.'])}</p><input type="text" id="obname" maxlength="24" autocomplete="nickname" value="${esc(p.name)}" placeholder="${tr(['Your name','نام شما'])}"><b>${tr(['Pick a colour','یک رنگ انتخاب کنید'])}</b><div class="row">${AVCOL.map(c=>`<button class="av" style="background:${c};border:${c===OB.color?'3px solid var(--text)':'0'}" data-act="obcolor" data-v="${c}" aria-label="${tr(['Colour','رنگ'])}"></button>`).join('')}</div>`;
+  else if(st==='age')b=`<h1>${tr(['How old are you?','چند سال دارید؟'])}</h1><p class="lead">${tr(['This sets the effort, the rest times and how much balance work you get.','شدت، زمان استراحت و مقدار تمرین تعادل بر این اساس تنظیم می‌شود.'])}</p>${obOpt('age',AGES)}`;
+  else if(st==='health')b=`<h1>${tr(['A quick health check','یک بررسی سریع سلامت'])}</h1><p class="lead">${tr(['Answer yes or no. This keeps your plan safe.','بله یا نه پاسخ دهید. این کار برنامه شما را ایمن نگه می‌دارد.'])}</p><div>${HQ.map(q=>`<div class="yn"><span>${tr(q[1])}</span><div class="seg"><button data-act="obhq" data-k="${q[0]}" data-v="1" aria-pressed="${p.health.q[q[0]]===true}">${tr(['Yes','بله'])}</button><button data-act="obhq" data-k="${q[0]}" data-v="0" aria-pressed="${p.health.q[q[0]]===false}">${tr(['No','نه'])}</button></div></div>`).join('')}</div><p class="tiny muted">${tr(['Based on the PAR-Q+ readiness questions. This is not a medical assessment.','بر پایه پرسش‌های آمادگی فعالیت بدنی. این یک ارزیابی پزشکی نیست.'])}</p>`;
+  else if(st==='conds'){const red=p.health.q.chest||p.health.q.super||p.health.q.dizzy||p.health.cond.includes('surgery');const what=obWhatWeDo();
+    b=`<h1>${tr(['Tell us a little more','کمی بیشتر بگویید'])}</h1><p class="lead">${tr(['Tap anything that applies. We adjust the exercises for each one.','هر کدام را که درباره شماست بزنید. حرکات را برای هر کدام تنظیم می‌کنیم.'])}</p><div class="opts">${CONDS.map(c=>`<button class="opt" data-act="obcond" data-v="${c[0]}" aria-pressed="${p.health.cond.includes(c[0])}"><b>${tr(c[1])}</b></button>`).join('')}</div>
+    <label for="obother">${tr(['Anything else? Write it in a few words.','چیز دیگری هست؟ در چند کلمه بنویسید.'])}</label><input type="text" id="obother" maxlength="80" value="${esc(p.health.other)}">
+    ${red?`<div class="warn"><b>${tr(['Has a doctor cleared you to exercise?','آیا پزشک اجازه ورزش داده است؟'])}</b><div class="seg"><button data-act="obclear" data-v="1" aria-pressed="${p.health.cleared===true}">${tr(['Yes','بله'])}</button><button data-act="obclear" data-v="0" aria-pressed="${p.health.cleared!==true}">${tr(['Not yet','هنوز نه'])}</button></div></div>`:''}
+    ${what.length?`<div class="note"><b>${ic('shield')} ${tr(['What we will do','کاری که انجام می‌دهیم'])}</b><ul style="margin:0;padding-inline-start:1.2em">${what.map(w=>`<li class="small">${esc(w)}</li>`).join('')}</ul><span class="small">${tr(['Please also talk to your doctor or physiotherapist before you start.','لطفاً پیش از شروع با پزشک یا فیزیوتراپ خود هم صحبت کنید.'])}</span></div>`:''}`}
+  else if(st==='body')b=`<h1>${tr(['Any joints to look after?','مفصلی هست که باید مراقبش بود؟'])}</h1><p class="lead">${tr(['Even small aches count. We leave out moves that load these areas.','دردهای کوچک هم حساب است. حرکاتی که به این نواحی فشار می‌آورند حذف می‌شوند.'])}</p>${obOpt('lim',AREAS,true)}<button class="opt" data-act="obnone" aria-pressed="${!p.lim.length}"><b>${tr(['None, I feel good','هیچ، حالم خوب است'])}</b></button>`;
+  else if(st==='exp')b=`<h1>${tr(['How much strength training have you done?','چقدر تمرین قدرتی کرده‌اید؟'])}</h1><p class="lead">${tr(['This sets your starting step on each ladder. You can change it any time.','پله شروع شما در هر نردبان بر این اساس است. هر وقت خواستید می‌توانید تغییرش دهید.'])}</p>${obOpt('exp',EXPS)}`;
+  else if(st==='goal'){const g=GOALS.slice();const a=(AGES.find(x=>x[0]===p.age)||[0,0,40])[2];if(a<55)g.push(g.shift());b=`<h1>${tr(['What matters most to you?','مهم‌ترین هدفتان چیست؟'])}</h1><p class="lead">${tr(['Pick one. Every plan still builds strength and health.','یکی را انتخاب کنید. هر برنامه‌ای همچنان قدرت و سلامت می‌سازد.'])}</p>${obOpt('goal',g)}`}
+  else if(st==='ms'){const av=msAvailFor(OB);b=`<h1>${tr(['What would make you proud in 3 months?','چه چیزی در ۳ ماه آینده به شما احساس افتخار می‌دهد؟'])}</h1><p class="lead">${tr(['Pick one or two goals. We track your progress towards them.','یک یا دو هدف انتخاب کنید. پیشرفت شما را به سمت آن‌ها دنبال می‌کنیم.'])}</p><div class="opts">${av.slice(0,8).map(m=>`<button class="opt" data-act="obms" data-v="${m[0]}" aria-pressed="${p.ms.includes(m[0])}">${ic('mountain')}<b>${tr(m[1])}</b></button>`).join('')}</div>`}
+  else if(st==='time')b=`<h1>${tr(['How much time can you give it?','چقدر وقت می‌گذارید؟'])}</h1><p class="lead">${tr(['Be realistic: regular beats ambitious. Two sessions a week already meets the health guidelines.','واقع‌بین باشید: منظم بودن از بلندپروازی بهتر است. دو جلسه در هفته همین حالا رهنمودهای سلامت را پوشش می‌دهد.'])}</p><div class="card"><b>${tr(['Sessions a week','جلسه در هفته'])}</b>${daysUI(p.days)}</div><div class="card"><b>${tr(['Minutes a session','دقیقه در هر جلسه'])}</b>${minsUI(p.mins)}<span class="small muted">${tr(['Including warm-up and cool-down','با احتساب گرم کردن و سرد کردن'])}</span></div>`;
+  else if(st==='kit')b=`<h1>${tr(['What equipment do you have?','چه وسایلی دارید؟'])}</h1><p class="lead">${tr(['Tap everything you have at home. A chair and a wall are all you need to start.','هر چه در خانه دارید را بزنید. برای شروع فقط یک صندلی و یک دیوار کافی است.'])}</p>${kitUI(p)}`;
+  else if(st==='coach')b=`<h1>${tr(['Pick your coach','مربی خود را انتخاب کنید'])}</h1><p class="lead">${tr(['Sets the tone of greetings and cheers.','لحن خوش‌آمد و تشویق‌ها را تعیین می‌کند.'])}</p><div class="opts">${Object.keys(COACHES).map(k=>{const c=COACHES[k];return `<button class="opt" data-act="obpick" data-f="coach" data-v="${k}" data-m="0" aria-pressed="${p.coach===k}"><b>${tr(c.n)}</b><span>${tr(c.d)}</span><em>${tr(['“','«'])}${esc(c.hi[LI()][0].replace('{0}',p.name||tr(['friend','دوست من'])))}${tr(['”','»'])}</em></button>`}).join('')}</div><div class="card">${voiceUI(OB.voice,OB.lang)}</div>`;
+  else if(st==='look')b=`<h1>${tr(['Make it yours','به سلیقه خودتان'])}</h1><p class="lead">${tr(['Changes show straight away. You can change them later.','تغییرات همین الان دیده می‌شوند. بعداً هم قابل تغییرند.'])}</p>${lookUI(OB.ui)}<div class="card" style="text-align:center"><span class="eyebrow">${tr(['Preview','پیش‌نمایش'])}</span><div class="giant" style="font-size:min(26vw,22vh)">45</div><button class="btn huge primary" tabindex="-1">${ic('check')} ${tr(['Done','انجام شد'])}</button></div>`;
+  else if(st==='ready'){const g=GOALS.find(x=>x[0]===p.goal);const keep=S.profile;S.profile=p;const T=targets();const first=(TPL[p.days]||TPL[3])[0];S.profile=keep;
+    b=`<h1>${tr([`Your plan is ready${p.name?', ':''}`,`برنامه شما آماده است${p.name?'، ':''}`])}${p.name?`<span data-raw>${esc(p.name)}</span>`:''}</h1>
+    <div class="card"><ul class="facts"><li><span>${tr(['Goal','هدف'])}</span><b>${g?tr(g[1]):'–'}</b></li><li><span>${tr(['Each week','هر هفته'])}</span><b>${tr([`${p.days} sessions × ${p.mins} min`,`${p.days} جلسه × ${p.mins} دقیقه`])}</b></li><li><span>${tr(['First session','اولین جلسه'])}</span><b>${tr(first.n)}</b></li><li><span>${tr(['Coach','مربی'])}</span><b>${tr((COACHES[p.coach]||COACHES.calm).n)}</b></li></ul></div>
+    <div class="card"><h3>${ic('target')} ${tr(['Your weekly targets','اهداف هفتگی شما'])}</h3><ul class="facts">${T.map(t=>`<li style="justify-content:flex-start">${t[0]}<span style="color:var(--text)">${esc(t[1])}</span></li>`).join('')}</ul></div>
+    ${healthLevel(p.health)==='clearance'?`<div class="warn small">${tr(['Remember: see your doctor before training harder. Sessions stay gentle until you tell the app you are cleared.','یادتان باشد: پیش از ورزش سخت‌تر به پزشک مراجعه کنید. تا وقتی به برنامه نگویید اجازه گرفته‌اید، جلسه‌ها ملایم می‌مانند.'])}</div>`:''}`}
+  el.innerHTML=`<div class="layer-in">${OB.step>0?`<div class="spread small muted"><span>${tr([`Step ${OB.step} of ${stl.length-1}`,`مرحله ${OB.step} از ${stl.length-1}`])}</span>${OB.edit||D.profiles.length?`<button class="btn sm ghost" data-act="obclose">${tr(['Close','بستن'])}</button>`:''}</div><div class="steps">${stl.slice(1).map((_,i)=>`<i class="${i<OB.step?'on':''}"></i>`).join('')}</div>`:''}${b}
+   ${OB.step>0?`<div class="obnav"><button class="btn" data-act="obback">${ic('back')} ${tr(['Back','قبلی'])}</button>${st==='ready'?`<button class="btn primary" data-act="obdone">${tr(OB.edit?['Save my plan','ذخیره برنامه']:['Start training','شروع تمرین'])} ${ic('fwd')}</button>`:`<button class="btn primary" data-act="obnext" ${obCan()?'':'disabled'}>${tr(['Next','بعدی'])} ${ic('fwd')}</button>`}</div>`:''}</div>`;
+  digitize(el);el.scrollTop=0}
+function finishOB(){const first=!S.profile;const p=OB.profile;
+  if(S.profile&&S.profile.days!==p.days){const w=Math.floor(S.n/S.profile.days);S.n=w*p.days;S.cur=null}
+  S.lang=OB.lang;S.color=OB.color;S.ui=OB.ui;S.voice=OB.voice;S.profile=p;if(!p.kbs.length)p.kbs=[8];
+  if(first&&S.n===0){const a=ageN();const f=a>=70?0:({new:0,some:.2,exp:.4,vet:.5}[p.exp]||0);Object.keys(PN).forEach(k=>{const n=safeIds(k).length;S.lv[k]=Math.max(1,Math.min(n,1+Math.floor((n-1)*f)))})}
+  if(!D.profiles.find(m=>m.id===S.id))D.profiles.push({id:S.id,name:p.name,color:S.color,lang:S.lang});D.last=S.id;
+  obOpen=false;OB=null;save();$('ob').hidden=true;$('picker').hidden=true;view='today';if(location.hash!=='#today')location.hash='#today';render();
+  if(first){confetti();if(S.voice.on)speak(coachLine('hi'))}}
+function obClose(){const wasNew=!S.profile;obOpen=false;OB=null;$('ob').hidden=true;if(wasNew){if(D.profiles.length)showPicker();else openOB(false)}else render()}
+
+/* ============ events ============ */
+const tgt=()=>obOpen&&OB?OB:S;
+const tprof=()=>obOpen&&OB?OB.profile:S.profile;
+function rerender(){if(obOpen)renderOB();else{save();render()}}
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act;const v=t.dataset.v;
+  /* layers that work without a profile */
+  if(a==='pick'){openProfile(t.dataset.id);return}
+  if(a==='newperson'){$('picker').hidden=true;newPerson();return}
+  if(a==='dlang'){D.lang=v;saveDevice();showPicker();return}
+  if(a==='pin'){pinPress(v);return}
+  if(a==='pinback'){PIN.buf=PIN.buf.slice(0,-1);renderPin();return}
+  if(a==='pincancel'){$('pinlayer').hidden=true;if(!S)showPicker();return}
+  if(a==='sheetclose'){closeSheet();return}
+  if(a==='restore'){restoreSheet();return}
+  if(a==='rsgo'){const f=$('rsfile');if(f&&f.files&&f.files[0]){const txt=await f.files[0].text();restoreFrom(txt)}else restoreFrom(($('rscode')||{}).value);return}
+  /* onboarding */
+  if(a==='oblang'){OB.lang=v;obGo(1);return}
+  if(a==='obnext'){if(obCan())obGo(OB.step+1);return}
+  if(a==='obback'){obGo(OB.step-1);return}
+  if(a==='obclose'){obClose();return}
+  if(a==='obdone'){finishOB();return}
+  if(a==='obcolor'){OB.color=v;renderOB();return}
+  if(a==='obhq'){OB.profile.health.q[t.dataset.k]=v==='1';if(t.dataset.k==='preg'){const c=OB.profile.health.cond;if(v==='1'&&!c.includes('preg'))c.push('preg');if(v==='0')OB.profile.health.cond=c.filter(x=>x!=='preg')}renderOB();return}
+  if(a==='obcond'){const c=OB.profile.health.cond;const i=c.indexOf(v);if(i>=0)c.splice(i,1);else c.push(v);renderOB();return}
+  if(a==='obclear'){OB.profile.health.cleared=v==='1';renderOB();return}
+  if(a==='obnone'){OB.profile.lim=[];renderOB();return}
+  if(a==='obms'){const L=OB.profile.ms;const i=L.indexOf(v);if(i>=0)L.splice(i,1);else{L.push(v);if(L.length>2)L.shift()}renderOB();return}
+  if(a==='obpick'){const f=t.dataset.f;if(t.dataset.m==='1'){const L=OB.profile[f]=OB.profile[f]||[];const i=L.indexOf(v);if(i>=0)L.splice(i,1);else L.push(v);renderOB();return}
+    OB.profile[f]=v;if(f==='goal')OB.profile.ms=[];renderOB();const at=OB.step;setTimeout(()=>{if(obOpen&&OB&&OB.step===at&&f!=='coach')obGo(at+1)},330);return}
+  if(a==='obedit'){if(!S)return;openOB(true,false,t.dataset.step);return}
+  /* shared settings (onboarding or Me tab) */
+  if(a==='ui'){const T=tgt();const k=t.dataset.k;T.ui[k]=v==null?!T.ui[k]:v;if(obOpen)OB.uiTouched=true;rerender();return}
+  if(a==='vo'){const T=tgt();const k=t.dataset.k;T.voice[k]=k==='rate'?parseFloat(v):!T.voice[k];rerender();if(k==='on'&&T.voice.on)speak(tr(['Voice coach on.','مربی صوتی روشن شد.']),{vs:T.voice,lang:obOpen?OB.lang:S.lang,force:true});return}
+  if(a==='votest'){const T=tgt();ensureAudio();speak(tr(['Hello! I will read your tips and count down your rest.','سلام! نکات را برایتان می‌خوانم و زمان استراحت را می‌شمارم.']),{vs:T.voice,lang:obOpen?OB.lang:S.lang,force:true});return}
+  if(a==='days'){const P=tprof();const nd=+v;if(!obOpen&&P.days!==nd){const w=Math.floor(S.n/P.days);S.n=w*nd;S.cur=null}P.days=nd;rerender();return}
+  if(a==='mins'){tprof().mins=+v;rerender();return}
+  if(a==='eq'){const P=tprof();P.eq[v]=!P.eq[v];if(v==='kb'&&P.eq.kb&&!(P.kbs||[]).length)P.kbs=[8,12];rerender();return}
+  if(a==='ownkb'){const P=tprof();const k=+v;P.kbs=(P.kbs||[]).includes(k)?P.kbs.filter(x=>x!==k):[...(P.kbs||[]),k].sort((x,y)=>x-y);if(!P.kbs.length)P.kbs=[k];rerender();return}
+  if(a==='install'){if(deferredPrompt){deferredPrompt.prompt();try{await deferredPrompt.userChoice}catch(x){}deferredPrompt=null;if(obOpen)renderOB();else if(S)render()}return}
+  if(!S)return;
+  if(a==='switch'){save();if(PL.open)closePlayer();showPicker();return}
+  if(a==='lang'){S.lang=v;save();render();return}
+  if(a==='color'){S.color=v;save();render();return}
+  if(a==='hideinstall'){D.hideInstall=true;saveDevice();render();return}
+  if(a==='cleared'){S.profile.health=Object.assign(health(),{cleared:true});save();render();toast(tr(['Great. Your full plan is now on.','عالی. برنامه کامل شما حالا فعال است.']));return}
+  if(a==='say'){ensureAudio();if(!speak(t.dataset.t,{force:true}))toast(tr(['No voice for this language on this device.','صدایی برای این زبان روی این دستگاه نیست.']));return}
+  if(a==='lib'){libTab=v;render();return}
+  if(a==='setlv'){S.lv[t.dataset.p]=+v;save();render();toast(tr(['Level set','سطح تنظیم شد']));return}
+  if(a==='mod'){const c=cur();c.mod[t.dataset.k]=!c.mod[t.dataset.k];save();render();return}
+  if(a==='light'){const c=cur();c.light=!c.light;save();render();return}
+  if(a==='sore'){soreSheet();return}
+  if(a==='soreset'){const c=cur();const s=c.mod.sore=c.mod.sore||[];const i=s.indexOf(v);if(i>=0)s.splice(i,1);else s.push(v);save();soreSheet();render();return}
+  if(a==='activity'){ACT_PICK={type:'walk',min:30};activitySheet();return}
+  if(a==='actt'){ACT_PICK.type=v;activitySheet();return}
+  if(a==='actm'){ACT_PICK.min=+v;activitySheet();return}
+  if(a==='actsave'){S.acts.push({d:today(),type:ACT_PICK.type,min:ACT_PICK.min});const got=checkMilestones();save();closeSheet();render();toast(tr([`+${ACT_PICK.min} points. Nice work!`,`+${ACT_PICK.min} امتیاز. آفرین!`]));if(got.length)confetti();return}
+  if(a==='test'){testSheet(t.dataset.k);return}
+  if(a==='teststart'){const k=t.dataset.k;ensureAudio();const chair=k==='chair30';let n=chair?30:0;t.hidden=true;if(SHEET_TEST)clearInterval(SHEET_TEST.t);
+    if(!chair){const stop=document.createElement('button');stop.className='btn huge primary';stop.dataset.act='teststop';stop.innerHTML=ic('pause')+' '+tr(['Stop','توقف']);t.after(stop)}
+    chime();SHEET_TEST={k,n,t:setInterval(()=>{SHEET_TEST.n+=chair?-1:1;const el=$('testnum');if(el)el.textContent=nf(SHEET_TEST.n);if(chair&&SHEET_TEST.n<=3&&SHEET_TEST.n>0)beep();if((chair&&SHEET_TEST.n<=0)||(!chair&&SHEET_TEST.n>=60)){endTest()}},1000)};return}
+  if(a==='teststop'){endTest();return}
+  if(a==='testsave'){const val=parseFloat(($('testval')||{}).value);if(!isNaN(val)){S.tests.push({d:today(),k:t.dataset.k,v:val});const got=checkMilestones();save();closeSheet();render();toast(tr(['Saved. +20 points','ثبت شد. +۲۰ امتیاز']));if(got.length)confetti()}return}
+  if(a==='addtest'){const k=$('tk').value,val=parseFloat($('tv').value);if(!isNaN(val)){S.tests.push({d:today(),k,v:val});checkMilestones();save();render();toast(tr(['Saved','ثبت شد']))}return}
+  if(a==='pinset'){pinPad(S.id,'set1');return}
+  if(a==='pinoff'){const m=D.profiles.find(p=>p.id===S.id);if(m){delete m.pin;saveDevice()}render();toast(tr(['PIN removed','رمز حذف شد']));return}
+  if(a==='backup'){backupSheet();return}
+  if(a==='bkcopy'){try{await navigator.clipboard.writeText(backupCode());toast(tr(['Copied','کپی شد']))}catch(x){const ta=$('bkcode');if(ta){ta.select();document.execCommand&&document.execCommand('copy')}toast(tr(['Copied','کپی شد']))}return}
+  if(a==='bkfile'||a==='bkshare'){const name='iron-years-backup-'+today()+'.txt';const blob=new Blob([backupCode()],{type:'text/plain'});
+    if(a==='bkshare'&&navigator.canShare){try{const file=new File([blob],name,{type:'text/plain'});if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:tr(['Iron Years backup','پشتیبان سال‌های آهنین'])});return}}catch(x){if(x&&x.name==='AbortError')return}}
+    const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
+  if(a==='delprofile'){const id=S.id;try{localStorage.removeItem(pkey(id))}catch(x){}D.profiles=D.profiles.filter(p=>p.id!==id);if(D.last===id)D.last=null;saveDevice();S=null;if(D.profiles.length)showPicker();else{newPerson()}return}
+  if(a==='shareapp'){const url=appUrl();const text=tr(['Train with me! A free home workout app made for you: answer a few questions and get your own plan.','با من تمرین کن! یک برنامه رایگان ورزش در خانه: به چند سؤال پاسخ بده و برنامه خودت را بگیر.']);try{if(navigator.share){await navigator.share({title:tr(['Iron Years','سال‌های آهنین']),text,url});return}}catch(x){if(x&&x.name==='AbortError')return}try{await navigator.clipboard.writeText(url);toast(tr(['Link copied','پیوند کپی شد']))}catch(x){}return}
+  if(a==='sharewin'){const l=S.log[S.log.length-1];const text=tr([`I just finished ${l?l.sets:''} sets with Iron Years! ${weekStreak()} week streak.`,`همین الان ${l?l.sets:''} ست با سال‌های آهنین تمام کردم! ${weekStreak()} هفته پیاپی.`]);try{if(navigator.share){await navigator.share({text:isFa()?fa(text):text,url:appUrl()});return}}catch(x){if(x&&x.name==='AbortError')return}try{await navigator.clipboard.writeText(text);toast(tr(['Copied','کپی شد']))}catch(x){}return}
+  /* workout player */
+  if(a==='play'){openPlayer();return}
+  if(a==='playkey'){openPlayer(t.dataset.k);return}
+  if(a==='pclose'){if(PL.end){PL.end=null;closePlayer();return}closePlayer();return}
+  if(a==='pfinish'){finishWorkout();return}
+  if(a==='restskip'){PL.rest=0;PL.effKey=null;advance();return}
+  if(a==='restadj'){PL.rest=Math.max(1,PL.rest+(+v));PL.restTotal=Math.max(PL.restTotal,PL.rest);updRest();return}
+  if(a==='eff'){setEntry(t.dataset.k).eff=v;save();renderPlayer();return}
+  if(a==='chk'){const c=cur();const L=c.checks[t.dataset.s]=c.checks[t.dataset.s]||[];L[+t.dataset.i]=!L[+t.dataset.i];save();renderPlayer();return}
+  if(a==='secok'){const c=cur();c.secDone[t.dataset.s]=true;PL.timerOn=false;save();advance();return}
+  if(a==='timer'){ensureAudio();PL.timerOn=!PL.timerOn;ensureTick();renderPlayer();return}
+  const {s}=PL.open?curStep():{s:null};
+  if(a==='pdone'&&s&&s.t==='set'){const st=setEntry(s.x.key);if(st.reps[s.i]!=null){st.reps[s.i]=null;save();renderPlayer();return}PL.holdOn=false;const val=st.pend[s.i]!=null?st.pend[s.i]:suggest(s.x,s.i);ensureAudio();logSet(s,val);return}
+  if((a==='pinc'||a==='pdec')&&s&&s.t==='set'){const st=setEntry(s.x.key);const step=s.x.e.unit==='s'?5:1;const base=st.reps[s.i]!=null?st.reps[s.i]:(st.pend[s.i]!=null?st.pend[s.i]:suggest(s.x,s.i));const nv=Math.max(0,base+(a==='pinc'?step:-step));if(st.reps[s.i]!=null)st.reps[s.i]=nv;else st.pend[s.i]=nv;save();renderPlayer();return}
+  if(a==='hold'&&s&&s.t==='set'){ensureAudio();if(PL.holdOn){const done=Math.max(0,(+v)-PL.hold);PL.holdOn=false;logSet(s,done||(+v));return}PL.hold=+v;PL.holdTarget=+v;PL.holdOn=true;ensureTick();chime();renderPlayer();return}
+  if(a==='ptip'&&s&&s.t==='set'){ensureAudio();if(!speak(s.x.e.n+'. '+s.x.e.cues.join('. '),{force:true}))toast(tr(['Read the tips below. No voice for this language on this device.','نکات پایین را بخوانید. صدایی برای این زبان روی این دستگاه نیست.']));return}
+  if(a==='pmore'){moreSheet(t.dataset.k);return}
+  if(a==='easier'||a==='harder'){const st=PL.open?s:null;const x=st&&st.t==='set'?st.x:null;if(!x){closeSheet();return}const p=x.pat;const L=safeIds(p);const pos=L.indexOf(x.e.id);const ni=a==='easier'?pos-1:pos+1;if(pos<0||!L[ni])return;S.lv[p]=ni+1;const c=cur();delete c.swap[x.key];save();closeSheet();renderPlayer();toast(tr(a==='easier'?['Easier version for this exercise from now on','از این به بعد نسخه آسان‌تر این حرکت']:['Harder version from now on. You have got this!','از این به بعد نسخه سخت‌تر. از پسش برمی‌آیید!']));announce();return}
+  if(a==='swap'){swapSheet(t.dataset.k);return}
+  if(a==='doswap'){const c=cur();const id=t.dataset.id;if(id)c.swap[t.dataset.k]=id;else delete c.swap[t.dataset.k];save();closeSheet();if(PL.open){renderPlayer();announce()}else render();toast(tr(['Swapped for today','برای امروز عوض شد']));return}
+  if(a==='adj'){const c=cur();const k=t.dataset.k;const A=c.adj[k]=c.adj[k]||{};A[t.dataset.f]=(A[t.dataset.f]||0)+(+v);save();moreSheet(k);if(PL.open)renderPlayer();return}
+  if(a==='skipex'){const k=t.dataset.k;const x=findX(k);const st=setEntry(k);for(let i=0;i<x.p.s;i++)if(st.reps[i]==null)st.skip[i]=true;save();closeSheet();if(PL.open)advance();else render();return}
+  if(a==='kg'){const st=setEntry(t.dataset.k);st.kg=+v;S.load[t.dataset.id]=st.kg;save();renderPlayer();return}
+});
+document.addEventListener('input',e=>{if(!OB)return;if(e.target.id==='obname')OB.profile.name=e.target.value.slice(0,24);if(e.target.id==='obother')OB.profile.health.other=e.target.value.slice(0,80)});
+document.addEventListener('change',e=>{if(e.target.id==='vosel'){const T=tgt();T.voice.uri=e.target.value;if(!obOpen)save();speak(tr(['This is my voice.','این صدای من است.']),{vs:T.voice,lang:obOpen?OB.lang:S.lang,force:true})}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheetbg').hidden)closeSheet();if(e.key==='Enter'&&e.target.id==='obname'&&OB)obGo(OB.step+1)});
+$('sheetbg').addEventListener('click',e=>{if(e.target.id==='sheetbg')closeSheet()});
+function endTest(){if(!SHEET_TEST)return;clearInterval(SHEET_TEST.t);chime();const k=SHEET_TEST.k;const n=SHEET_TEST.n;SHEET_TEST=null;const r=$('testres');if(r)r.hidden=false;const stop=document.querySelector('[data-act=teststop]');if(stop)stop.remove();if(k==='oneleg'){const v=$('testval');if(v)v.value=n}}
+
+/* ============ routing, install, offline ============ */
+function hashView(){const h=(location.hash||'').slice(1);return ['today','progress','library','plan'].includes(h)?h:'today'}
+window.addEventListener('hashchange',()=>{view=hashView();if(S&&!obOpen)render();$('scroller').scrollTop=0});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(obOpen)renderOB();else if(S)render()});
+window.addEventListener('appinstalled',()=>{deferredPrompt=null;if(obOpen)renderOB();else if(S)render()});
+function registerSW(){if(!('serviceWorker' in navigator)||location.protocol==='file:')return;
+  navigator.serviceWorker.register('sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller)toast(tr(['A new version is ready','نسخه جدید آماده است']),tr(['Update','به‌روزرسانی']),()=>nw.postMessage('skip'))})})}).catch(()=>{});
+  let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()})}
+function boot(){registerSW();view=hashView();
+  if(!D.profiles.length){newPerson();return}
+  const last=D.profiles.find(p=>p.id===D.last);
+  if(D.profiles.length===1&&!D.profiles[0].pin){openProfile(D.profiles[0].id);return}
+  if(last&&!last.pin&&D.profiles.length===1){openProfile(last.id);return}
+  showPicker()}
+boot();

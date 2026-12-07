@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iron Years · Scan to start</title>
+<style>
+/* A printable A4 poster. The QR code is drawn from this page's own address, so it always points to wherever the app is hosted.
+   Add ?lang=fa for the Farsi poster. */
+@font-face{font-family:'Vazirmatn';font-weight:100 900;src:url(fonts/vazirmatn-arabic.woff2) format('woff2');unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:'Vazirmatn';font-weight:100 900;src:url(fonts/vazirmatn-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:#e9e4dc;font-family:'Vazirmatn',system-ui,sans-serif;color:#1a1917}
+.page{width:210mm;min-height:297mm;margin:0 auto;background:#fff;display:flex;flex-direction:column}
+.top{background:linear-gradient(135deg,#ff8a50 0%,#e2557a 100%);color:#fff;padding:18mm 16mm 14mm;display:flex;gap:10mm;align-items:center}
+.top img{width:34mm;height:34mm;border-radius:8mm;box-shadow:0 2mm 6mm rgba(0,0,0,.18)}
+.top h1{margin:0;font-size:15mm;line-height:1.05;font-weight:900}
+.top p{margin:3mm 0 0;font-size:6mm;opacity:.95}
+.mid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10mm;padding:14mm 16mm;align-items:center}
+.qr{background:#fff;border:2mm solid #1a1917;border-radius:8mm;padding:5mm}
+.qr svg{display:block;width:100%;height:auto}
+.scan{text-align:center;font-weight:900;font-size:8mm;margin-top:4mm}
+.url{text-align:center;font-size:4mm;color:#55524c;word-break:break-all;direction:ltr;margin-top:2mm}
+ol{margin:0;padding-inline-start:9mm;display:grid;gap:5mm;font-size:5.4mm;line-height:1.45}
+[lang=fa] ol{list-style-type:persian}
+h2{margin:0 0 5mm;font-size:7.5mm}
+.free{display:flex;gap:4mm;flex-wrap:wrap;padding:0 16mm 14mm}
+.free span{border:0.6mm solid #e2557a;color:#be185d;border-radius:20mm;padding:2mm 5mm;font-weight:800;font-size:4.6mm}
+.foot{padding:0 16mm 12mm;color:#55524c;font-size:3.8mm}
+@media screen{body{padding:6mm 0}.page{box-shadow:0 2mm 10mm rgba(0,0,0,.15)}}
+@media print{body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="page" id="poster"></div>
+<script src="vendor/qrcode.js"></script>
+<script>
+(function(){
+  var fa=/[?&]lang=fa/.test(location.search);
+  document.documentElement.lang=fa?'fa':'en';document.documentElement.dir=fa?'rtl':'ltr';
+  var base=location.href.replace(/[?#].*$/,'').replace(/poster\.html$/,'');
+  var q=qrcode(0,'H');q.addData(base);q.make();
+  var T=fa?{
+    title:'سال‌های آهنین',sub:'مربی شخصی تمرین در خانه',scan:'با دوربین گوشی اسکن کنید',
+    h:'در یک دقیقه شروع کنید',
+    steps:['دوربین گوشی را روی این کد بگیرید و پیوند را باز کنید.','اندروید: «نصب برنامه روی این گوشی» را بزنید. آیفون: در سافاری «اشتراک‌گذاری» و بعد «افزودن به صفحه اصلی» را بزنید.','برنامه را از آیکون تازه‌اش باز کنید، به چند سؤال کوتاه پاسخ دهید و تمرین را شروع کنید.'],
+    tags:['رایگان','بدون ثبت‌نام','بدون اینترنت هم کار می‌کند','فارسی و انگلیسی'],
+    foot:'داده‌های هر نفر فقط روی گوشی خودش می‌ماند. راهنمای عمومی تناسب اندام است، نه توصیه پزشکی.'
+  }:{
+    title:'Iron Years',sub:'Your personal home-training coach',scan:'Scan with your phone camera',
+    h:'Start in one minute',
+    steps:['Point your phone camera at this code and open the link.','Android: tap “Install the app on this phone”. iPhone: in Safari tap Share, then “Add to Home Screen”.','Open the app from its new icon, answer a few quick questions and start training.'],
+    tags:['Free','No sign-up','Works offline','English and Farsi'],
+    foot:'Each person’s data stays on their own phone. General fitness guidance, not medical advice.'
+  };
+  document.title=T.title+' · '+T.scan;
+  var fd=function(s){return fa?String(s).replace(/\d/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'[d]}):s};
+  document.getElementById('poster').innerHTML=
+   '<div class="top"><img src="icons/icon-512.png" alt=""><div><h1>'+T.title+'</h1><p>'+T.sub+'</p></div></div>'+
+   '<div class="mid"><div><div class="qr">'+q.createSvgTag({cellSize:8,margin:2,scalable:true})+'</div><div class="scan">'+T.scan+'</div><div class="url">'+base.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div></div>'+
+   '<div><h2>'+T.h+'</h2><ol>'+T.steps.map(function(s){return '<li>'+fd(s)+'</li>'}).join('')+'</ol></div></div>'+
+   '<div class="free">'+T.tags.map(function(t){return '<span>'+t+'</span>'}).join('')+'</div><div class="foot">'+T.foot+'</div>';
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<p align="center">
+  <img src="icons/icon-192.png" width="96" height="96" alt="">
+</p>
+
+<p align="center">
+  <a href="#english"><b>English</b></a> &nbsp;·&nbsp; <a href="#فارسی"><b>فارسی</b></a>
+</p>
+
+<p align="center">
+  <a href="https://YOUR-NAME.github.io/iron-years/"><img src="docs/qr-code.svg" width="240" alt="QR code"></a>
+</p>
+
+---
+
+## English
+
+### Iron Years
+
+**A free home-training coach for every age.** Answer a few quick questions and get a strength plan made for you: your goal, your health, your equipment and your time.
+
+### [▶ Open the app](https://YOUR-NAME.github.io/iron-years/)
+
+Or scan the QR code above with your phone camera.
+
+<img src="docs/screens-en.jpg" alt="Today's workout, an exercise, the giant rest timer and the swap list">
+
+#### Start in one minute
+
+1. Scan the QR code with your phone camera, or tap **Open the app**.
+2. Put it on your home screen:
+   - **Android (Chrome):** tap **Install the app on this phone** on the welcome screen. If you don't see it, open the ⋮ menu and choose **Install app**.
+   - **iPhone (Safari):** tap **Share** (on newer iPhones, tap ⋯ next to the address bar first), choose **Add to Home Screen**, keep **Open as Web App** on and tap **Add**.
+3. Open Iron Years from its new icon, answer the questions and tap **Start workout**.
+
+> **iPhone:** set up from the home-screen icon, not in Safari. iPhone keeps the two apart, so anything done in Safari does not appear in the installed app.
+
+#### What it does
+
+- **A plan made for you** from your age, health answers, goal, experience, equipment, and the days and minutes you have each week.
+- **Safety first.** Short health questions based on PAR-Q+. A "yes" leads to direct follow-up questions, and exercises that don't suit a condition are left out. Answers such as chest pain give a gentle plan until a doctor says it's fine.
+- **Skills build step by step.** Every exercise sits on a ladder from easiest to hardest, and you move up when you're ready.
+- **Uses only what you have:** bodyweight, bands, kettlebells, a suspension trainer or a pull-up bar.
+- **Change anything.** Easier, Harder or Swap on every exercise, plus *Short on time*, *Feeling tired*, *No equipment today* and *Something hurts*.
+- **A giant rest timer** you can read from across the room. The screen stays on while you train.
+- **A voice coach** that reads tips aloud in your language, with your choice of voice and coaching style.
+- **Goals and rewards.** 3-month goals, quick fitness checks such as the 30-second chair stand, points, levels and badges.
+- **Easy to see and tap.** Large text and buttons for older users, six colour themes, and the whole app in English or Farsi.
+
+#### Several people, one phone
+
+Each person taps **Add a person** and gets their own plan, look, language and progress. An optional 4-digit PIN stops people opening someone else's profile by mistake. There is no sign-up, so there's no password to forget.
+
+#### Private, and works offline
+
+Everything stays on the phone: no accounts, no adverts, no tracking. After the first visit the app works without internet. To move to a new phone, go to **Me → Save a backup**, then use **Restore from a backup** on the new phone.
+
+#### Share it
+
+- In the app, the **Me** tab has a **Share the app** card with a QR code to scan.
+- Print a poster: [English poster](https://YOUR-NAME.github.io/iron-years/poster.html) · [Farsi poster](https://YOUR-NAME.github.io/iron-years/poster.html?lang=fa)
+- Or send the link: https://YOUR-NAME.github.io/iron-years/
+
+#### Based on current evidence
+
+- [ACSM 2026 position stand on resistance training](https://acsm.org/resistance-training-guidelines-update-2026/)
+- [WHO guidelines on physical activity](https://www.who.int/publications/i/item/9789240015128)
+- [CDC STEADI: 30-second chair stand test](https://www.cdc.gov/steadi/)
+- [PAR-Q+ physical activity readiness questionnaire](https://eparmedx.com/)
+- [Edwards and colleagues 2023: exercise and resting blood pressure](https://bjsm.bmj.com/content/57/20/1317)
+- [Paluch and colleagues 2022: daily steps and mortality](https://pubmed.ncbi.nlm.nih.gov/35247352/)
+- [Strong, steady and straight: osteoporosis exercise consensus](https://pubmed.ncbi.nlm.nih.gov/35577538/)
+- [Morton and colleagues 2018: protein and muscle gains](https://doi.org/10.1136/bjsports-2017-097608)
+- [Singer and colleagues 2024: rest between sets](https://doi.org/10.3389/fspor.2024.1429789)
+- [Wolf and colleagues 2025: training at long muscle lengths](https://doi.org/10.7717/peerj.18904)
+
+> Iron Years gives general fitness guidance, not medical advice. If you have a health condition, check with your doctor before you start.
+
+<details>
+<summary><b>For the person who looks after this copy</b></summary>
+
+- **Publish:** Settings → Pages → Source: **Deploy from a branch**, Branch: **main**, folder **/ (root)** → **Save**. The app appears at https://YOUR-NAME.github.io/iron-years/ within a minute or two.
+- **QR code:** an automatic task (`.github/workflows/qr-code.yml`) redraws `docs/qr-code.svg` and `docs/qr-code.png` and corrects the links on this page after every change, so a renamed or copied repository always gets the right code. To run it yourself: `node .github/make-qr.js https://YOUR-NAME.github.io/iron-years/`
+- **Update the app:** change the files, then raise the version in `sw.js` (`CACHE`) and in `js/app.js` (`VERSION`). Installed apps pick up the update the next time they open with internet.
+- **Files:** `index.html` is the app; `js/app.js` the logic, `js/data.js` the exercises and texts in both languages, `js/icons.js` the drawings; `sw.js` makes it work offline; `manifest-*.webmanifest` hold the home-screen settings; `poster.html` is the printable poster.
+- Plain HTML, CSS and JavaScript: no build step and no server code.
+- **Licence:** MIT (see `LICENSE`). The Vazirmatn font is under the SIL Open Font Licence and the QR generator under MIT.
+
+</details>
+
+---
+
+<div dir="rtl">
+
+## فارسی
+
+### سال‌های آهنین
+
+**مربی رایگان تمرین در خانه، برای هر سنی.** به چند سؤال کوتاه پاسخ دهید و برنامه قدرتی مخصوص خودتان را بگیرید: بر اساس هدف، سلامت، وسایل و وقتی که دارید.
+
+### [▶ باز کردن برنامه](https://YOUR-NAME.github.io/iron-years/)
+
+یا کد بالا را با دوربین گوشی اسکن کنید.
+
+<img src="docs/screens-fa.jpg" alt="تمرین امروز، یک حرکت، زمان‌سنج بزرگ استراحت و فهرست جایگزین‌ها">
+
+#### در یک دقیقه شروع کنید
+
+۱. کد را با دوربین گوشی اسکن کنید یا روی «باز کردن برنامه» بزنید.<br>
+۲. برنامه را روی صفحه اصلی بگذارید:<br>
+&nbsp;&nbsp;• **اندروید (کروم):** در صفحه خوش‌آمد **«نصب برنامه روی این گوشی»** را بزنید. اگر آن را نمی‌بینید، منوی ⋮ را باز کنید و **«نصب برنامه»** را انتخاب کنید.<br>
+&nbsp;&nbsp;• **آیفون (سافاری):** دکمه **«اشتراک‌گذاری»** را بزنید (در آیفون‌های جدیدتر اول ⋯ کنار نوار نشانی را بزنید)، **«افزودن به صفحه اصلی»** را انتخاب کنید، **«باز شدن به‌صورت برنامه وب»** را روشن نگه دارید و **«افزودن»** را بزنید.<br>
+۳. سال‌های آهنین را از آیکون تازه‌اش باز کنید، به سؤال‌ها پاسخ دهید و **«شروع تمرین»** را بزنید.
+
+> **آیفون:** تنظیمات را از آیکون صفحه اصلی انجام دهید، نه در سافاری. آیفون این دو را از هم جدا نگه می‌دارد و آنچه در سافاری انجام شود در برنامه نصب‌شده دیده نمی‌شود.
+
+#### چه کارهایی می‌کند
+
+- **برنامه مخصوص شما** بر اساس سن، پاسخ‌های سلامت، هدف، تجربه، وسایل، و روزها و دقیقه‌هایی که در هفته دارید.
+- **اول ایمنی.** چند سؤال کوتاه سلامت بر پایه پرسش‌نامه آمادگی برای فعالیت بدنی. پاسخ «بله» به سؤال‌های دقیق‌تر می‌رسد و حرکت‌هایی که با شرایط شما جور نیستند کنار گذاشته می‌شوند. پاسخ‌هایی مثل درد قفسه سینه تا وقتی پزشک تأیید کند برنامه ملایمی می‌سازند.
+- **مهارت قدم‌به‌قدم ساخته می‌شود.** هر حرکت روی یک نردبان از آسان‌ترین تا سخت‌ترین است و هر وقت آماده باشید بالاتر می‌روید.
+- **فقط از وسایلی که دارید استفاده می‌کند:** وزن بدن، کش، کتل‌بل، بند تعلیقی یا میله بارفیکس.
+- **هر چیزی را عوض کنید.** «آسان‌تر»، «سخت‌تر» یا «عوض کردن» برای هر حرکت، به‌اضافه «وقت کم دارم»، «خسته‌ام»، «امروز وسیله ندارم» و «جایی درد می‌کند».
+- **زمان‌سنج بزرگ استراحت** که از آن سر اتاق هم خوانده می‌شود. صفحه در طول تمرین خاموش نمی‌شود.
+- **مربی صوتی** که نکته‌ها را به زبان خودتان بلند می‌خواند، با صدا و سبک مربی دلخواه شما.
+- **هدف و جایزه.** هدف‌های سه‌ماهه، سنجش‌های سریع آمادگی مثل آزمون ۳۰ ثانیه‌ای نشست و برخاست، امتیاز، سطح و نشان.
+- **راحت برای دیدن و لمس کردن.** نوشته و دکمه‌های بزرگ برای افراد مسن‌تر، شش رنگ‌بندی، و کل برنامه به فارسی یا انگلیسی.
+
+#### چند نفر، یک گوشی
+
+هر نفر **«افزودن فرد»** را می‌زند و برنامه، ظاهر، زبان و پیشرفت خودش را دارد. رمز چهاررقمی اختیاری جلوی باز شدن اشتباهی نمایه دیگران را می‌گیرد. ثبت‌نامی در کار نیست، پس رمزی هم برای فراموش کردن نیست.
+
+#### خصوصی، و بدون اینترنت هم کار می‌کند
+
+همه چیز روی گوشی می‌ماند: بدون حساب کاربری، بدون تبلیغ، بدون ردیابی. بعد از اولین بار، برنامه بدون اینترنت هم کار می‌کند. برای رفتن به گوشی جدید، از زبانه **«من»** گزینه **«ذخیره پشتیبان»** را بزنید و در گوشی جدید **«بازگردانی از پشتیبان»** را.
+
+#### به دیگران بدهید
+
+- در برنامه، زبانه **«من»** کارت **«اشتراک‌گذاری برنامه»** را با یک کد برای اسکن دارد.
+- پوستر چاپی: [پوستر فارسی](https://YOUR-NAME.github.io/iron-years/poster.html?lang=fa)
+- یا [پیوند برنامه](https://YOUR-NAME.github.io/iron-years/) را بفرستید.
+
+#### بر پایه پژوهش‌های تازه
+
+- [بیانیه ۲۰۲۶ کالج پزشکی ورزشی آمریکا درباره تمرین مقاومتی](https://acsm.org/resistance-training-guidelines-update-2026/)
+- [رهنمودهای فعالیت بدنی سازمان جهانی بهداشت](https://www.who.int/publications/i/item/9789240015128)
+- [مرکز کنترل بیماری آمریکا: آزمون ۳۰ ثانیه‌ای نشست و برخاست](https://www.cdc.gov/steadi/)
+- [پرسش‌نامه آمادگی برای فعالیت بدنی](https://eparmedx.com/)
+- [ادواردز و همکاران ۲۰۲۳: ورزش و فشار خون استراحت](https://bjsm.bmj.com/content/57/20/1317)
+- [پالوچ و همکاران ۲۰۲۲: قدم‌های روزانه و طول عمر](https://pubmed.ncbi.nlm.nih.gov/35247352/)
+- [قوی، پایدار، صاف: توافق ورزشی برای پوکی استخوان](https://pubmed.ncbi.nlm.nih.gov/35577538/)
+- [مورتون و همکاران ۲۰۱۸: پروتئین و رشد عضله](https://doi.org/10.1136/bjsports-2017-097608)
+- [سینگر و همکاران ۲۰۲۴: استراحت بین ست‌ها](https://doi.org/10.3389/fspor.2024.1429789)
+- [ولف و همکاران ۲۰۲۵: تمرین در طول بلند عضله](https://doi.org/10.7717/peerj.18904)
+
+> سال‌های آهنین راهنمای عمومی تناسب اندام است، نه توصیه پزشکی. اگر بیماری یا مشکلی دارید، پیش از شروع با پزشک خود مشورت کنید.
+
+</div>

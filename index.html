@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-skin="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Iron Years</title>
+<meta name="description" content="Iron Years: a personal home-training coach. سال‌های آهنین: مربی شخصی تمرین در خانه.">
+<meta name="theme-color" content="#0d121b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Iron Years">
+<link rel="manifest" id="mf" href="manifest-en.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/vazirmatn-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<script>
+/* Pick the language and manifest before the first paint, so nothing flashes in the wrong language. */
+try{var d=JSON.parse(localStorage.getItem('iy.device')||'{}');var l=d.lang||((navigator.language||'').toLowerCase().indexOf('fa')===0?'fa':'en');document.documentElement.lang=l;document.documentElement.dir=l==='fa'?'rtl':'ltr';document.getElementById('mf').href='manifest-'+l+'.webmanifest';if(l==='fa'){document.title='سال‌های آهنین';document.querySelector('meta[name=apple-mobile-web-app-title]').content='سال‌های آهنین'}}catch(e){}
+</script>
+</head>
+<body>
+<header class="topbar" id="top"></header>
+<div id="scroller"><main class="wrap" id="app"></main></div>
+<nav class="tabs" aria-label="Sections">
+  <a href="#today" data-tab="today"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span></span></a>
+  <a href="#progress" data-tab="progress"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg><span></span></a>
+  <a href="#library" data-tab="library"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-4a3 3 0 0 0-3 3"/><path d="M20 4v14h-6"/></svg><span></span></a>
+  <a href="#plan" data-tab="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span></span></a>
+</nav>
+<div class="layer" id="picker" hidden></div>
+<div class="layer" id="pinlayer" hidden style="z-index:75"></div>
+<div class="layer" id="ob" role="dialog" aria-modal="true" hidden></div>
+<div class="layer player" id="player" role="dialog" aria-modal="true" hidden></div>
+<div class="sheetbg" id="sheetbg" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="vendor/qrcode.js"></script>
+<script src="js/data.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
