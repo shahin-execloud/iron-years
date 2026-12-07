@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://YOUR-NAME.github.io/iron-years/"><img src="docs/qr-code.svg" width="240" alt="QR code"></a>
+  <a href="https://shahin-execloud.github.io/iron-years/"><img src="docs/qr-code.svg" width="240" alt="QR code"></a>
 </p>
 
 ---
@@ -18,7 +18,7 @@
 
 **A free home-training coach for every age.** Answer a few quick questions and get a strength plan made for you: your goal, your health, your equipment and your time.
 
-### [▶ Open the app](https://YOUR-NAME.github.io/iron-years/)
+### [▶ Open the app](https://shahin-execloud.github.io/iron-years/)
 
 Or scan the QR code above with your phone camera.
 
@@ -57,8 +57,8 @@ Everything stays on the phone: no accounts, no adverts, no tracking. After the f
 #### Share it
 
 - In the app, the **Me** tab has a **Share the app** card with a QR code to scan.
-- Print a poster: [English poster](https://YOUR-NAME.github.io/iron-years/poster.html) · [Farsi poster](https://YOUR-NAME.github.io/iron-years/poster.html?lang=fa)
-- Or send the link: https://YOUR-NAME.github.io/iron-years/
+- Print a poster: [English poster](https://shahin-execloud.github.io/iron-years/poster.html) · [Farsi poster](https://shahin-execloud.github.io/iron-years/poster.html?lang=fa)
+- Or send the link: https://shahin-execloud.github.io/iron-years/
 
 #### Based on current evidence
 
@@ -78,8 +78,8 @@ Everything stays on the phone: no accounts, no adverts, no tracking. After the f
 <details>
 <summary><b>For the person who looks after this copy</b></summary>
 
-- **Publish:** Settings → Pages → Source: **Deploy from a branch**, Branch: **main**, folder **/ (root)** → **Save**. The app appears at https://YOUR-NAME.github.io/iron-years/ within a minute or two.
-- **QR code:** an automatic task (`.github/workflows/qr-code.yml`) redraws `docs/qr-code.svg` and `docs/qr-code.png` and corrects the links on this page after every change, so a renamed or copied repository always gets the right code. To run it yourself: `node .github/make-qr.js https://YOUR-NAME.github.io/iron-years/`
+- **Publish:** Settings → Pages → Source: **Deploy from a branch**, Branch: **main**, folder **/ (root)** → **Save**. The app appears at https://shahin-execloud.github.io/iron-years/ within a minute or two.
+- **QR code:** an automatic task (`.github/workflows/qr-code.yml`) redraws `docs/qr-code.svg` and `docs/qr-code.png` and corrects the links on this page after every change, so a renamed or copied repository always gets the right code. To run it yourself: `node .github/make-qr.js https://shahin-execloud.github.io/iron-years/`
 - **Update the app:** change the files, then raise the version in `sw.js` (`CACHE`) and in `js/app.js` (`VERSION`). Installed apps pick up the update the next time they open with internet.
 - **Files:** `index.html` is the app; `js/app.js` the logic, `js/data.js` the exercises and texts in both languages, `js/icons.js` the drawings; `sw.js` makes it work offline; `manifest-*.webmanifest` hold the home-screen settings; `poster.html` is the printable poster.
 - Plain HTML, CSS and JavaScript: no build step and no server code.
@@ -97,7 +97,7 @@ Everything stays on the phone: no accounts, no adverts, no tracking. After the f
 
 **مربی رایگان تمرین در خانه، برای هر سنی.** به چند سؤال کوتاه پاسخ دهید و برنامه قدرتی مخصوص خودتان را بگیرید: بر اساس هدف، سلامت، وسایل و وقتی که دارید.
 
-### [▶ باز کردن برنامه](https://YOUR-NAME.github.io/iron-years/)
+### [▶ باز کردن برنامه](https://shahin-execloud.github.io/iron-years/)
 
 یا کد بالا را با دوربین گوشی اسکن کنید.
 
@@ -136,8 +136,8 @@ Everything stays on the phone: no accounts, no adverts, no tracking. After the f
 #### به دیگران بدهید
 
 - در برنامه، زبانه **«من»** کارت **«اشتراک‌گذاری برنامه»** را با یک کد برای اسکن دارد.
-- پوستر چاپی: [پوستر فارسی](https://YOUR-NAME.github.io/iron-years/poster.html?lang=fa)
-- یا [پیوند برنامه](https://YOUR-NAME.github.io/iron-years/) را بفرستید.
+- پوستر چاپی: [پوستر فارسی](https://shahin-execloud.github.io/iron-years/poster.html?lang=fa)
+- یا [پیوند برنامه](https://shahin-execloud.github.io/iron-years/) را بفرستید.
 
 #### بر پایه پژوهش‌های تازه
 
