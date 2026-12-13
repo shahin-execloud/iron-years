@@ -1,0 +1,13 @@
+{
+  "name": "iron-years-tests",
+  "version": "1.0.0",
+  "description": "Automated checks for Iron Years",
+  "scripts": {
+    "test": "node run.js"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  },
+  "private": true
+}

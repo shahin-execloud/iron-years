@@ -1,0 +1,19 @@
+name: Tests
+# Runs the automated checks on every push and pull request, so a broken change is seen before it is merged into main.
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the test tools
+        run: npm ci
+        working-directory: tests
+      - name: Run all checks
+        run: npm test
+        working-directory: tests

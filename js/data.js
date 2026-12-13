@@ -253,7 +253,7 @@ const COACHES={
 };
 const SKINS=[['night',['Night','شب'],'#0d121b','#f0814f'],['day',['Daylight','روز'],'#f5f2ec','#c2410c'],['ocean',['Ocean','اقیانوس'],'#0b1d2a','#38bdf8'],['forest',['Forest','جنگل'],'#0e1a15','#f4a259'],['rose',['Rose','گل‌سرخ'],'#1a1117','#ff7aa8'],['contrast',['High contrast','کنتراست بالا'],'#000000','#ffd60a']];
 const UIDEF={skin:'night',size:'m',tap:'std',gym:false,sound:true,vibe:true,beeps:true,motion:true,simple:false};
-const VOICEDEF={on:false,uri:'',rate:0.95,count:true,tips:true};
+const VOICEDEF={on:false,uri:'',rate:0.95,count:true,tips:true,auto:false};
 
 /* Programme */
 const PHASES=[

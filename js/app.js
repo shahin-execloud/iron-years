@@ -1,11 +1,26 @@
 /* Iron Years app logic. Everything runs on the device; each person has their own profile. */
 'use strict';
-const VERSION='3.0.2';
+const VERSION='3.1.0';
 /* ============ storage: device list of people + one state per person ============ */
 const DKEY='iy.device';
 function readLS(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function writeLS(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
-let D=Object.assign({profiles:[],last:null,lang:null,hideInstall:false},readLS(DKEY)||{});
+/* Data upgrades. DATA counts changes to what is stored on the phone: 1 = versions 3.0.x, 2 = version 3.1.
+   A step only ADDS settings with default values; it never changes or deletes what a person entered.
+   Before the first step runs, an untouched copy of the stored data is kept under BKEY.
+   For a later version: raise DATA and add one entry to UPGRADES. */
+const DATA=2,BKEY='iy.bak';
+const UPGRADES=[
+ {to:2,profile(s){if(!s.voice||typeof s.voice!=='object')s.voice={};if(!('auto' in s.voice))s.voice.auto=false;if(!('news' in s))s.news='3.1'}}
+];
+function upgradeProfile(s){const from=s.dv||1;UPGRADES.forEach(u=>{if(u.to>from&&u.profile)u.profile(s)});s.dv=DATA;return s}
+function upgradeData(){try{const raw=localStorage.getItem(DKEY);if(!raw)return;const dev=JSON.parse(raw);if(!dev||typeof dev!=='object'||(dev.dv||1)>=DATA)return;
+  const from=dev.dv||1;const ids=(dev.profiles||[]).map(p=>p.id);const copy={};copy[DKEY]=raw;ids.forEach(id=>{const r=localStorage.getItem('iy.p.'+id);if(r!=null)copy['iy.p.'+id]=r});
+  try{localStorage.setItem(BKEY,JSON.stringify({from:dev.ver||'3.0',dv:from,at:Date.now(),data:copy}))}catch(e){}
+  ids.forEach(id=>{const st=readLS('iy.p.'+id);if(st&&typeof st==='object'){upgradeProfile(st);writeLS('iy.p.'+id,st)}});
+  UPGRADES.forEach(u=>{if(u.to>from&&u.device)u.device(dev)});dev.dv=DATA;dev.ver=VERSION;writeLS(DKEY,dev)}catch(e){}}
+upgradeData();
+let D=Object.assign({profiles:[],last:null,lang:null,hideInstall:false,dv:DATA,ver:VERSION},readLS(DKEY)||{});
 let S=null,obOpen=false,OB=null,view='today',libTab='ex',TICK=null,deferredPrompt=null;
 const pkey=id=>'iy.p.'+id;
 function saveDevice(){writeLS(DKEY,D)}
@@ -14,8 +29,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function parse(s){const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)}
 function addDays(s,n){return new Date(parse(s)+n*864e5).toISOString().slice(0,10)}
-function blank(id){return{v:3,id,created:Date.now(),updated:0,lang:curLang(),color:AVCOL[Math.floor(Math.random()*AVCOL.length)],ui:Object.assign({},UIDEF),voice:Object.assign({},VOICEDEF),profile:null,start:today(),n:0,log:[],lv:{},load:{},hist:{},prs:[],swings:0,tests:[],acts:[],cur:null,msDone:{},balN:0}}
-function norm(o,id){const s=Object.assign(blank(id),o||{});s.ui=Object.assign({},UIDEF,s.ui||{});s.voice=Object.assign({},VOICEDEF,s.voice||{});['log','prs','tests','acts'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});['lv','load','hist','msDone'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});return s}
+function blank(id){return{v:3,dv:DATA,id,created:Date.now(),updated:0,lang:curLang(),color:AVCOL[Math.floor(Math.random()*AVCOL.length)],ui:Object.assign({},UIDEF),voice:Object.assign({},VOICEDEF),profile:null,start:today(),n:0,log:[],lv:{},load:{},hist:{},prs:[],swings:0,tests:[],acts:[],cur:null,msDone:{},balN:0}}
+function norm(o,id){const s=Object.assign(blank(id),o||{});if(o&&(o.dv||1)<DATA){s.dv=o.dv||1;upgradeProfile(s)}s.ui=Object.assign({},UIDEF,s.ui||{});s.voice=Object.assign({},VOICEDEF,s.voice||{});['log','prs','tests','acts'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});['lv','load','hist','msDone'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});return s}
 
 /* ============ language helpers: one language at a time ============ */
 function defLang(){return (navigator.language||'').toLowerCase().startsWith('fa')?'fa':'en'}
@@ -159,7 +174,7 @@ function loadVoices(){try{VO.voices=window.speechSynthesis?speechSynthesis.getVo
 if('speechSynthesis' in window){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',()=>{loadVoices();if(obOpen)renderOB();else if(S&&view==='plan')render()})}catch(e){}}
 function langVoices(l){l=l||curLang();return VO.voices.filter(v=>(v.lang||'').toLowerCase().replace('_','-').startsWith(l))}
 function pickVoice(vs,l){const L=langVoices(l);return L.find(v=>v.voiceURI===(vs||S.voice).uri)||L[0]||null}
-function speak(text,opt){opt=opt||{};try{const vs=opt.vs||(S&&S.voice);if(!vs||(!vs.on&&!opt.force)||!('speechSynthesis' in window))return false;const v=pickVoice(vs,opt.lang);if(!v)return false;if(opt.queue!==true)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(isFa()?fa(text):text);u.voice=v;u.lang=v.lang;u.rate=vs.rate||.95;speechSynthesis.speak(u);return true}catch(e){return false}}
+function speak(text,opt){opt=opt||{};if(CO.open)return false;try{const vs=opt.vs||(S&&S.voice);if(!vs||(!vs.on&&!opt.force)||!('speechSynthesis' in window))return false;const v=pickVoice(vs,opt.lang);if(!v)return false;if(opt.queue!==true)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(isFa()?fa(text):text);u.voice=v;u.lang=v.lang;u.rate=vs.rate||.95;speechSynthesis.speak(u);return true}catch(e){return false}}
 
 /* ============ sound, vibration, wake lock ============ */
 let AC=null,WAKE=null;
@@ -187,6 +202,7 @@ function lookUI(u){
   <div class="stack" style="gap:8px">${[['gym',['Giant gym timer, readable from across the room','تایمر غول‌پیکر، خوانا از آن سر باشگاه']],['sound',['Sounds','صدا']],['vibe',['Vibration','لرزش']],['beeps',['Beeps in the last 3 seconds of rest','بوق در ۳ ثانیه آخر استراحت']],['motion',['Animations and confetti','انیمیشن و جشن']],['simple',['Simple view: fewer details','نمای ساده: جزئیات کمتر']]].map(t=>`<button class="tog" data-act="ui" data-k="${t[0]}" aria-pressed="${!!u[t[0]]}"><span>${tr(t[1])}</span><i></i></button>`).join('')}</div>`}
 function voiceUI(vs,lang){const L=langVoices(lang);const ok=('speechSynthesis' in window)&&L.length>0;
   return `<button class="tog" data-act="vo" data-k="on" aria-pressed="${!!vs.on}"><span>${ic('speaker')} ${tr(['Voice coach reads tips and counts down','مربی صوتی نکات را می‌خواند و شمارش معکوس می‌کند'])}</span><i></i></button>
+  ${ok?`<button class="tog" data-act="vo" data-k="auto" aria-pressed="${!!vs.auto}"><span>${ic('coach')} ${tr(['Read the coach steps aloud as soon as the coach opens','خواندن گام‌های مربی با صدا، همین که مربی باز شد'])}</span><i></i></button>`:''}
   ${!ok?`<p class="small muted">${tr(['This device has no English voice installed, so tips will show as text.','روی این دستگاه صدای فارسی نصب نیست، پس نکات به‌صورت متن نمایش داده می‌شوند.'])}</p>`:vs.on?`
   <label for="vosel">${tr(['Voice','صدا'])}</label><select id="vosel" data-act-change="voice">${L.map(v=>`<option value="${esc(v.voiceURI)}" ${pickVoice(vs,lang)===v?'selected':''} data-raw>${esc(v.name)}</option>`).join('')}</select>
   <div class="spread"><b>${tr(['Speed','سرعت'])}</b><div class="seg">${[[.8,['Slow','آهسته']],[.95,['Normal','معمولی']],[1.1,['Fast','تند']]].map(o=>`<button data-act="vo" data-k="rate" data-v="${o[0]}" aria-pressed="${Math.abs((vs.rate||.95)-o[0])<.01}">${tr(o[1])}</button>`).join('')}</div></div>
@@ -222,6 +238,7 @@ function renderToday(){
   const lessonIx=P.w%LESSONS.length;const Ls=LESSONS[lessonIx];const Lt=Ls[LI()+1];
   let h='';
   if(healthLevel()==='clearance')h+=`<div class="warn"><h3>${ic('shield')} ${tr(['Please check with your doctor first','لطفاً اول با پزشک خود مشورت کنید'])}</h3><p class="small">${tr(['Some of your answers mean a doctor should check you before you exercise harder. Until then the app keeps sessions gentle: light strength, balance and walking.','بعضی از پاسخ‌هایتان یعنی پیش از ورزش سخت‌تر، بهتر است پزشک شما را معاینه کند. تا آن زمان برنامه جلسه‌ها را ملایم نگه می‌دارد: قدرتی سبک، تعادل و پیاده‌روی.'])}</p><button class="btn sm" data-act="cleared">${ic('check')} ${tr(['My doctor has cleared me','پزشکم اجازه داده است'])}</button></div>`;
+  if(S.news==='3.1')h+=`<div class="card news" id="news"><h3>${ic('sparkle')} ${tr(['New: your step-by-step coach','تازه: مربی گام‌به‌گام شما'])}</h3><p class="small">${tr(['Tap Coach on any exercise for short, simple steps, read aloud if you like. It works without internet, and everything you entered is still here.','روی هر حرکت «مربی» را بزنید تا گام‌های کوتاه و ساده را ببینید و اگر خواستید بشنوید. بدون اینترنت کار می‌کند و هر چه وارد کرده بودید سر جایش است.'])}</p><div class="row"><button class="btn primary" data-act="newsshow">${ic('coach')} ${tr(['Show me','نشانم بده'])}</button><button class="btn" data-act="newsok">${ic('check')} ${tr(['Got it','فهمیدم'])}</button></div></div>`;
   h+=`<section class="hero"><div class="eyebrow">${ic('sparkle')} ${greetWord()}${prof().name?(isFa()?'، ':', ')+'<span data-raw>'+esc(prof().name)+'</span>':''}</div>
    <h1>${tr(["Today's workout","تمرین امروز"])}: ${esc(tr(pl.T.n))}</h1><p class="small muted">${coachLine('hi')}</p>
    <div class="pics">${exs.slice(0,6).map(x=>`<span title="${esc(x.e.n)}">${picto(x.pat)}</span>`).join('')}</div>
@@ -268,7 +285,7 @@ function renderProgress(){
 function renderLibrary(){
   let h=`<div class="seg"><button data-act="lib" data-v="ex" aria-pressed="${libTab==='ex'}">${tr(['Exercises','حرکات'])}</button><button data-act="lib" data-v="sci" aria-pressed="${libTab==='sci'}">${tr(['Science notes','نکات علمی'])}</button></div>`;
   if(libTab==='sci')return h+LESSONS.map(L=>{const t=L[LI()+1];return `<div class="card"><h3>${esc(t[0])}</h3><p>${esc(t[1])}</p><div class="row"><button class="btn sm" data-act="say" data-t="${esc(t[0]+'. '+t[1])}">${ic('speaker')} ${tr(['Listen','گوش دادن'])}</button><span class="small">${link(tr(SOURCES[L[0]][0]),SOURCES[L[0]][1])}</span></div></div>`}).join('');
-  return h+`<p class="small muted">${tr(['These ladders match your equipment and body. Tap a move for tips; set the one you can already do well as your level.','این نردبان‌ها با وسایل و بدن شما جور است. برای نکات روی هر حرکت بزنید؛ حرکتی را که الان خوب انجام می‌دهید سطح خود قرار دهید.'])}</p>`+Object.keys(PN).filter(avail).map(p=>{const L=safeIds(p);const l=lvl(p);return `<div class="card"><div class="spread"><div class="row">${picto(p)}<h2>${esc(tr(PN[p]))}</h2></div><span class="tag gold">${tr(['Level','سطح'])} ${l}/${L.length}</span></div>${L.map((id,i)=>{const e=exOf(id);return `<details${i===l-1?' open':''}><summary><span class="tag ${i<l?'gold':''}">${i+1}</span> ${esc(e.n)} ${i===l-1?`<span class="tag good">${tr(['current','فعلی'])}</span>`:''}</summary><ul style="margin:4px 0 8px;padding-inline-start:1.2em">${e.cues.map(c=>`<li>${esc(c)}</li>`).join('')}</ul><div class="row"><span class="tag">${esc(tr(EQL[e.eq]))}</span><button class="btn sm" data-act="say" data-t="${esc(e.n+'. '+e.cues.join('. '))}">${ic('speaker')}</button><span class="small">${link(tr(['Watch a video','دیدن ویدیو']),demo(e))}</span>${i!==l-1?`<button class="btn sm" data-act="setlv" data-p="${p}" data-v="${i+1}">${tr(['Make this my level','سطح من این باشد'])}</button>`:''}</div></details>`}).join('')}</div>`}).join('')}
+  return h+`<p class="small muted">${tr(['These ladders match your equipment and body. Tap a move for tips and its step-by-step coach; set the one you can already do well as your level.','این نردبان‌ها با وسایل و بدن شما جور است. برای نکات و مربی گام‌به‌گام روی هر حرکت بزنید؛ حرکتی را که الان خوب انجام می‌دهید سطح خود قرار دهید.'])}</p>`+Object.keys(PN).filter(avail).map(p=>{const L=safeIds(p);const l=lvl(p);return `<div class="card"><div class="spread"><div class="row">${picto(p)}<h2>${esc(tr(PN[p]))}</h2></div><span class="tag gold">${tr(['Level','سطح'])} ${l}/${L.length}</span></div>${L.map((id,i)=>{const e=exOf(id);return `<details${i===l-1?' open':''}><summary><span class="tag ${i<l?'gold':''}">${i+1}</span> ${esc(e.n)} ${i===l-1?`<span class="tag good">${tr(['current','فعلی'])}</span>`:''}</summary><ul style="margin:4px 0 8px;padding-inline-start:1.2em">${e.cues.map(c=>`<li>${esc(c)}</li>`).join('')}</ul><div class="row"><button class="btn sm primary" data-act="coach" data-id="${id}">${ic('coach')} ${tr(['Coach','مربی'])}</button><span class="tag">${esc(tr(EQL[e.eq]))}</span><button class="btn sm" data-act="say" data-t="${esc(e.n+'. '+e.cues.join('. '))}">${ic('speaker')}</button><span class="small">${link(tr(['Watch a video','دیدن ویدیو']),demo(e))}</span>${i!==l-1?`<button class="btn sm" data-act="setlv" data-p="${p}" data-v="${i+1}">${tr(['Make this my level','سطح من این باشد'])}</button>`:''}</div></details>`}).join('')}</div>`}).join('')}
 function planFacts(){const p=prof();const g=GOALS.find(x=>x[0]===p.goal),a=AGES.find(x=>x[0]===p.age),e=EXPS.find(x=>x[0]===p.exp),c=COACHES[p.coach]||COACHES.calm;
   const kit=EQS.filter(q=>(p.eq||{})[q[0]]).map(q=>tr(q[1])).join(sep())||tr(['Bodyweight only','فقط وزن بدن']);
   const ar=AREAS.filter(x=>areas().includes(x[0])).map(x=>tr(x[1])).join(sep())||tr(['None','هیچ']);
@@ -330,12 +347,13 @@ function openPlayer(key){const c=cur();if(!c.t0){c.t0=Date.now();save()}ensureAu
   $('player').hidden=false;ensureTick();renderPlayer();announce()}
 function closePlayer(){PL.open=false;PL.rest=0;PL.holdOn=false;PL.timerOn=false;$('player').hidden=true;wakeOff();try{speechSynthesis.cancel()}catch(e){}render()}
 function curStep(){const st=plSteps();return{st,s:st[Math.min(PL.idx,st.length-1)]}}
-function announce(){const {s}=curStep();if(!s||!S.voice.on)return;
+function announce(){const {s}=curStep();if(!s||!S.voice.on||CO.open)return;
   if(s.t==='set'){const [lo,hi]=range(s.x.e,s.x.p);let t=`${s.x.e.n}. ${tr(['Set','ست'])} ${s.i+1} ${tr(['of','از'])} ${s.x.p.s}. ${lo} ${tr(['to','تا'])} ${hi} ${unitLabel(s.x.e)}.`;if(S.voice.tips&&s.i===0)t+=' '+s.x.e.cues[0]+'.';speak(t)}
   else if(s.t==='list')speak(tr(s.sec.name)+'. '+tr(s.sec.list[0])+'.');
   else speak(tr(s.sec.fin.n)+'. '+tr(s.sec.fin.t))}
 function ensureTick(){if(!TICK)TICK=setInterval(tick,1000)}
-function tick(){
+function tick(){tickCore();if(CO.open)coachTick()}
+function tickCore(){
   if(PL.rest>0){PL.rest--;if(PL.rest===10&&S.voice.on)speak(tr(['Ten seconds','ده ثانیه']));if(PL.rest>0&&PL.rest<=3){beep();if(S.voice.on&&S.voice.count)speak(String(PL.rest))}if(PL.rest===0){chime();PL.effKey=null;advance();return}updRest()}
   if(PL.holdOn){PL.hold--;if(PL.hold>0&&PL.hold<=3){beep();if(S.voice.on&&S.voice.count)speak(String(PL.hold))}if(PL.hold<=0){PL.holdOn=false;chime();const {s}=curStep();if(s&&s.t==='set')logSet(s,PL.holdTarget);return}const g=$('holdnum');if(g)g.textContent=nf(fmt(PL.hold))}
   if(PL.timerOn){PL.timer--;if(PL.timer<=0){PL.timerOn=false;chime();renderPlayer();return}const g=$('timernum');if(g)g.textContent=nf(fmt(PL.timer))}
@@ -362,7 +380,7 @@ function renderPlayer(){const el=$('player');if(!PL.open){el.hidden=true;return}
     body=`<div class="pmain" aria-live="polite"><div class="encour pop">${esc(PL.enc||'')}</div>${PL.rest>0?(S.ui.gym?`<div class="giant ${dcls(PL.rest)}" id="restnum">${PL.rest}</div><div class="pbar big"><i id="restbar" style="width:${(100*PL.rest/Math.max(1,PL.restTotal)).toFixed(1)}%;background:var(--good)"></i></div><div class="muted" style="font-weight:800;font-size:1.3rem">${tr(['rest','استراحت'])}</div>`:`<div class="restring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--panel2)" stroke-width="6"/><circle id="restarc" cx="50" cy="50" r="46" fill="none" stroke="var(--good)" stroke-width="6" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="${(C*PL.rest/Math.max(1,PL.restTotal)).toFixed(1)} ${C.toFixed(1)}"/></svg><div><div class="giant ${dcls(PL.rest)}" id="restnum">${PL.rest}</div><div class="muted" style="font-weight:800">${tr(['rest','استراحت'])}</div></div></div>`)+`
      <div class="row" style="justify-content:center"><button class="btn" data-act="restadj" data-v="-15">−15</button><button class="btn primary" data-act="restskip">${ic('next')} ${tr(['Skip rest','رد شدن از استراحت'])}</button><button class="btn" data-act="restadj" data-v="15">+15</button></div>`:`<button class="btn huge primary" data-act="restskip">${ic('next')} ${tr(['Next','بعدی'])}</button>`}
      ${ek?`<div class="stack" style="width:100%;gap:6px"><b>${tr(['How did that exercise feel?','آن حرکت چطور بود؟'])}</b><div class="effort">${['easy','solid','hard','limit'].map(o=>`<button data-act="eff" data-k="${PL.effKey}" data-v="${o}" aria-pressed="${est===o}">${tr(EFF[o])}</button>`).join('')}</div></div>`:''}
-     ${nx?`<div class="nextup">${nx.t==='set'?picto(nx.x.pat):picto(nx.sec.pic||'cool')}<div><span class="small muted">${tr(['Next up','بعدی'])}</span><br><b>${esc(nx.t==='set'?nx.x.e.n:tr(nx.sec.name))}</b></div></div>`:''}</div>`}
+     ${nx?`<div class="nextup">${nx.t==='set'?picto(nx.x.pat):picto(nx.sec.pic||'cool')}<div><span class="small muted">${tr(['Next up','بعدی'])}</span><br><b>${esc(nx.t==='set'?nx.x.e.n:tr(nx.sec.name))}</b></div></div>${nx.t==='set'?`<button class="btn coachbtn" data-act="coach" data-id="${nx.x.e.id}" data-k="${nx.x.key}">${ic('coach')} ${tr(['Coach for the next exercise','مربی برای حرکت بعدی'])}</button>`:''}`:''}</div>`}
   else if(s.t==='list'){const ch=c.checks[s.sec.id]||[];
     body=`<div class="pmain">${picto(s.sec.pic||'warm')}<div class="pname">${esc(tr(s.sec.name))}</div><span class="muted">${tr([`About ${s.sec.min} minutes. Tap each one as you do it.`,`حدود ${s.sec.min} دقیقه. هر کدام را که انجام دادید بزنید.`])}</span>
      <div class="checklist">${s.sec.list.map((it,i)=>`<button data-act="chk" data-s="${s.sec.id}" data-i="${i}" aria-pressed="${!!ch[i]}">${ic(ch[i]?'check':'timer')}<span>${esc(tr(it))}</span></button>`).join('')}</div>
@@ -383,6 +401,7 @@ function renderPlayer(){const el=$('player');if(!PL.open){el.hidden=true;return}
      ${usesKb(e)?`<div class="chips" style="justify-content:center">${(prof().kbs||[]).map(k=>`<button class="chip" data-act="kg" data-k="${x.key}" data-id="${e.id}" data-v="${k}" aria-pressed="${kg===k}">${k} ${tr(['kg','کیلو'])}</button>`).join('')}</div>`:''}
      ${l?`<span class="small muted">${tr(['Last time','دفعه قبل'])}: ${l.reps.join(sep())}${l.kg?' · '+l.kg+' '+tr(['kg','کیلو']):''}</span>`:''}
      <button class="btn huge ${logged?'good':'primary'}" data-act="pdone">${ic('check')} ${logged?tr(['Done ✓ (tap to change)','انجام شد ✓ (برای تغییر بزنید)']):tr(['Done','انجام شد'])}</button>
+     <button class="btn wide coachbtn" data-act="coach" data-id="${e.id}" data-k="${x.key}">${ic('coach')} ${tr(['Coach: show me how','مربی: نشانم بده چطور'])}</button>
      <div class="ptools">
       <button data-act="easier" ${e.prev?'':'disabled'}>${ic('down')}${tr(['Easier','آسان‌تر'])}</button>
       <button data-act="harder" ${e.next?'':'disabled'}>${ic('up')}${tr(['Harder','سخت‌تر'])}</button>
@@ -463,7 +482,7 @@ function restoreFrom(code){try{const o=parseBackup(code);const id=o.state.id;con
 /* ============ people: picker, PIN ============ */
 let PIN={id:null,buf:'',mode:'enter',first:''};
 const hashPin=(pin,id)=>{let h=5381;const s=pin+'|'+id;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)};
-function clearScreens(){$('top').innerHTML='';$('app').innerHTML='';const t=$('toast');if(t)t.hidden=true;closeSheet()}
+function clearScreens(){closeCoach();$('top').innerHTML='';$('app').innerHTML='';const t=$('toast');if(t)t.hidden=true;closeSheet()}
 function showPicker(){S=null;closePlayerSilent();clearScreens();const el=$('picker');applyUIDevice();el.hidden=false;
   el.innerHTML=`<div class="layer-in"><div class="spread"><h1>${tr(["Who's training today?",'امروز چه کسی تمرین می‌کند؟'])}</h1><div class="seg"><button data-act="dlang" data-v="fa" aria-pressed="${curLang()==='fa'}" data-l>فارسی</button><button data-act="dlang" data-v="en" aria-pressed="${curLang()==='en'}" data-l>English</button></div></div>
    <div class="people">${D.profiles.map(p=>`<button class="person" data-act="pick" data-id="${p.id}">${avatar(p.name,p.color,'lg')}<span data-raw>${esc(p.name||'?')}</span>${p.pin?ic('lock'):''}</button>`).join('')}<button class="person add" data-act="newperson">${ic('plus','')}<span>${tr(['Add a person','افزودن فرد'])}</span></button></div>
@@ -623,6 +642,20 @@ document.addEventListener('click',async e=>{
   if(a==='delprofile'){const id=S.id;try{localStorage.removeItem(pkey(id))}catch(x){}D.profiles=D.profiles.filter(p=>p.id!==id);if(D.last===id)D.last=null;saveDevice();S=null;if(D.profiles.length)showPicker();else{newPerson()}return}
   if(a==='shareapp'){const url=appUrl();const text=tr(['Train with me! A free home workout app made for you: answer a few questions and get your own plan.','با من تمرین کن! یک برنامه رایگان ورزش در خانه: به چند سؤال پاسخ بده و برنامه خودت را بگیر.']);try{if(navigator.share){await navigator.share({title:tr(['Iron Years','سال‌های آهنین']),text,url});return}}catch(x){if(x&&x.name==='AbortError')return}try{await navigator.clipboard.writeText(url);toast(tr(['Link copied','پیوند کپی شد']))}catch(x){}return}
   if(a==='sharewin'){const l=S.log[S.log.length-1];const text=tr([`I just finished ${l?l.sets:''} sets with Iron Years! ${weekStreak()} week streak.`,`همین الان ${l?l.sets:''} ست با سال‌های آهنین تمام کردم! ${weekStreak()} هفته پیاپی.`]);try{if(navigator.share){await navigator.share({text:isFa()?fa(text):text,url:appUrl()});return}}catch(x){if(x&&x.name==='AbortError')return}try{await navigator.clipboard.writeText(text);toast(tr(['Copied','کپی شد']))}catch(x){}return}
+  /* offline exercise coach */
+  if(a==='coach'){ensureAudio();openCoach(t.dataset.id,t.dataset.k);return}
+  if(a==='coclose'){closeCoach();return}
+  if(a==='coview'){CO.all=v==='all';renderCoach();return}
+  if(a==='costep'){const n=coachPages(coachEntry(CO.id,S.lang,prof().coach)).length;CO.idx=Math.max(0,Math.min(n-1,CO.idx+(+v)));if(CO.playing)coachSayPage();else coachStop();renderCoach();return}
+  if(a==='coplay'){if(CO.playing)coachStop();else{ensureAudio();coachSayPage()}renderCoach();return}
+  if(a==='corepeat'){ensureAudio();coachSayPage();renderCoach();return}
+  if(a==='corate'){S.voice.rate=parseFloat(v);save();if(CO.playing)coachSayPage();renderCoach();return}
+  if(a==='cohelp'){CO.help=CO.help===v?null:v;renderCoach();const an=$('coanswer');if(an&&an.scrollIntoView)an.scrollIntoView({block:'nearest'});return}
+  if(a==='colevel'){const X=coachCtx();const id=+v<0?X.prev:X.next;if(!id||(+v>0&&healthLevel()==='clearance'))return;S.lv[X.p]=X.L.indexOf(id)+1;if(CO.key){const c=cur();delete c.swap[CO.key]}save();closeCoach();if(PL.open){renderPlayer();announce()}else render();toast(tr(+v<0?['Easier version for this exercise from now on','از این به بعد نسخه آسان‌تر این حرکت']:['Harder version from now on. You have got this!','از این به بعد نسخه سخت‌تر. از پسش برمی‌آیید!']));return}
+  if(a==='coswap'){const k=CO.key;closeCoach();if(k)swapSheet(k);return}
+  if(a==='conoeq'){const c=cur();c.mod.noEq=true;save();closeCoach();view='today';if(location.hash!=='#today')location.hash='#today';render();toast(tr(['Today uses no equipment','امروز بدون وسیله تمرین می‌کنید']));return}
+  if(a==='newsok'){S.news='';save();render();return}
+  if(a==='newsshow'){S.news='';save();render();const x=plan().secs.flatMap(z=>z.ex||[])[0];if(x)openCoach(x.e.id,x.key);return}
   /* workout player */
   if(a==='play'){openPlayer();return}
   if(a==='playkey'){openPlayer(t.dataset.k);return}
@@ -649,19 +682,89 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('input',e=>{if(!OB)return;if(e.target.id==='obname')OB.profile.name=e.target.value.slice(0,24);if(e.target.id==='obother')OB.profile.health.other=e.target.value.slice(0,80)});
 document.addEventListener('change',e=>{if(e.target.id==='vosel'){const T=tgt();T.voice.uri=e.target.value;if(!obOpen)save();speak(tr(['This is my voice.','این صدای من است.']),{vs:T.voice,lang:obOpen?OB.lang:S.lang,force:true})}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheetbg').hidden)closeSheet();if(e.key==='Enter'&&e.target.id==='obname'&&OB)obGo(OB.step+1)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheetbg').hidden)closeSheet();else if(e.key==='Escape'&&CO.open)closeCoach();if(e.key==='Enter'&&e.target.id==='obname'&&OB)obGo(OB.step+1)});
 $('sheetbg').addEventListener('click',e=>{if(e.target.id==='sheetbg')closeSheet()});
 function endTest(){if(!SHEET_TEST)return;clearInterval(SHEET_TEST.t);chime();const k=SHEET_TEST.k;const n=SHEET_TEST.n;SHEET_TEST=null;const r=$('testres');if(r)r.hidden=false;const stop=document.querySelector('[data-act=teststop]');if(stop)stop.remove();if(k==='oneleg'){const v=$('testval');if(v)v.value=n}}
+
+/* ============ offline exercise coach ============
+   Text comes from js/coach.js and js/coach-steps.js. Nothing is fetched: the coach works with no connection.
+   openCoach(id,key) shows any exercise; key is the workout slot when it is opened from a workout.
+   The panel is its own layer above the player, so the rest timer and the current set carry on underneath. */
+const CO={open:false,id:null,key:null,idx:0,all:false,playing:false,help:null,tok:0};
+function coachLadder(id){for(const p in ALT){if(ALT[p].includes(id))return ALT[p]}for(const p in FULL){if(FULL[p].includes(id))return FULL[p]}return NOBAR.includes(id)?NOBAR:[]}
+/* The complete coach entry for one exercise, language ('en' or 'fa') and coach style. Same facts in every style; only the wording around them changes. */
+function coachEntry(id,lang,style){const d=COACH_EX[id],x=EXD[id];if(!d||!x)return null;const li=lang==='fa'?1:0;const fam=COACH_FAM[d[0]];const sk=COACH_STYLE[style]?style:'calm';const st=COACH_STYLE[sk];
+  const parts=d[1+li].split('|');const f=fam.t[li].split('|');const L=coachLadder(id);const pos=L.indexOf(id);const nm=k=>EXD[k][2+li];
+  return{id,lang:li?'fa':'en',style:sk,group:fam.g,name:x[2+li],open:st.open[li].replace('{0}',x[2+li]),setup:parts[0],steps:parts.slice(1),breath:f[0],mistakes:[[f[1],f[2]],[f[3],f[4]]],safety:f[5],stop:COACH_GEN.stop[li],
+    easier:pos>0?nm(L[pos-1]):COACH_GEN.easier[li],harder:pos>=0&&L[pos+1]?nm(L[pos+1]):COACH_GEN.harder[li],close:st.close[li],
+    label:{ready:st.ready[li],breath:st.breath[li],mist:st.mist[li],fix:st.fix[li],safe:st.safe[li],easier:st.easier[li],harder:st.harder[li]}}}
+const coachPages=E=>[E.setup].concat(E.steps);
+/* Where this exercise sits on this person's own ladder (their equipment and health answers already applied). */
+function coachCtx(){const x=CO.key?findX(CO.key):null;const p=x?x.pat:patOf(CO.id);const L=safeIds(p);const pos=L.indexOf(CO.id);return{x,p,L,pos,prev:pos>0?L[pos-1]:null,next:pos>=0&&L[pos+1]?L[pos+1]:null}}
+/* One extra line per reported condition, from answers already stored on this phone. */
+function coachCautions(group){const out=[];if(healthLevel()==='clearance')out.push(tr(COACH_GEN.gentle));conds().forEach(c=>{const t=COACH_CAUTION[c];if(!t)return;const l=t[group]||t.all;if(l)out.push(tr(l))});return out}
+function coachVoice(){try{return ('speechSynthesis' in window)?pickVoice(S.voice,S.lang):null}catch(e){return null}}
+function coachStop(){CO.tok++;CO.playing=false;try{speechSynthesis.cancel()}catch(e){}}
+/* Reads the current step, then moves on to the next one by itself until the last step or until Pause. */
+function coachSayPage(){const E=coachEntry(CO.id,S.lang,prof().coach);const P=coachPages(E);const v=coachVoice();if(!E||!v){CO.playing=false;return}
+  const tok=++CO.tok;CO.playing=true;const i=Math.min(CO.idx,P.length-1);
+  const text=(i===0?E.open+' ':tr(['Step','گام'])+' '+i+'. ')+P[i]+(i===P.length-1?' '+E.breath+' '+E.close:'');
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(isFa()?fa(text):text);u.voice=v;u.lang=v.lang;u.rate=S.voice.rate||.95;
+    u.onend=()=>{if(tok!==CO.tok||!CO.open)return;if(i<P.length-1){CO.idx=i+1;renderCoach();coachSayPage()}else{CO.playing=false;renderCoach()}};
+    u.onerror=()=>{if(tok!==CO.tok)return;CO.playing=false;if(CO.open)renderCoach()};
+    speechSynthesis.speak(u)}catch(e){CO.playing=false}}
+function coachTimerText(){if(!PL.open)return '';if(PL.rest>0)return tr(['Rest','استراحت'])+' '+fmt(PL.rest);if(PL.holdOn)return tr(['Hold','نگه دارید'])+' '+fmt(PL.hold);if(PL.timerOn)return fmt(PL.timer);return ''}
+function coachTick(){const el=$('cotimer');if(!el)return;const t=coachTimerText();el.textContent=nf(t);el.hidden=!t}
+function openCoach(id,key){if(!S||!S.profile||!COACH_EX[id])return;CO.open=true;CO.id=id;CO.key=key||null;CO.idx=0;CO.all=false;CO.help=null;CO.playing=false;
+  const el=$('coach');el.hidden=false;if(S.voice.auto&&coachVoice())coachSayPage();renderCoach();el.scrollTop=0}
+function closeCoach(){if(!CO.open)return;coachStop();CO.open=false;const el=$('coach');el.hidden=true;el.innerHTML=''}
+function coachHelpAnswer(E,X,lv){const k=CO.help;const st=COACH_STYLE[E.style];let fact=tr(COACH_HELP[k].t);if(k==='easy'&&lv==='clearance')fact=tr(COACH_GEN.stay);
+  const eas=X.prev?`<button class="btn" data-act="colevel" data-v="-1">${ic('down')} ${tr(['Easier version','نسخه آسان‌تر'])}: ${esc(exOf(X.prev).n)}</button>`:'';
+  const har=X.next&&lv!=='clearance'?`<button class="btn" data-act="colevel" data-v="1">${ic('up')} ${tr(['Harder version','نسخه سخت‌تر'])}: ${esc(exOf(X.next).n)}</button>`:'';
+  const sw=CO.key&&X.x?`<button class="btn" data-act="coswap">${ic('swap')} ${tr(['Swap this exercise','عوض کردن این حرکت'])}</button>`:'';
+  const noeq=sw||`<button class="btn" data-act="conoeq">${ic('noeq')} ${tr(['Train with no equipment today','امروز بدون وسیله تمرین کن'])}</button>`;
+  const B=k==='hurt'?eas+sw:k==='hard'?eas:k==='easy'?har:noeq;
+  return `<div class="${k==='hurt'?'warn':'coans'}" id="coanswer" aria-live="polite"><p><b>${esc(tr(st.help[k]))}</b> ${esc(fact)}</p>${B?`<div class="row">${B}</div>`:''}</div>`}
+function renderCoach(){const el=$('coach');if(!CO.open||!S){el.hidden=true;return}
+  const E=coachEntry(CO.id,S.lang,prof().coach);if(!E){closeCoach();return}
+  const P=coachPages(E);const n=E.steps.length;const i=CO.idx=Math.max(0,Math.min(CO.idx,P.length-1));const last=i===P.length-1;
+  const X=coachCtx();const lv=healthLevel();const vOK=!!coachVoice();const rate=S.voice.rate||.95;const tt=coachTimerText();const cautions=coachCautions(E.group);
+  const stepLabel=k=>k===0?E.label.ready:tr([`Step ${k} of ${n}`,`گام ${k} از ${n}`]);
+  const top=`<div class="ptop"><button class="btn" data-act="coclose">${ic('close')} ${tr(['Close','بستن'])}</button><span class="grow small muted cotag">${ic('coach')} ${tr(['Coach','مربی'])}</span><span class="tag good cotimer" id="cotimer" ${tt?'':'hidden'}>${tt}</span></div><h1 class="cohead">${esc(E.name)}</h1>`;
+  const caut=cautions.length?`<div class="cocaution" id="cocaution"><b>${ic('shield')} ${tr(['For you','برای شما'])}</b>${cautions.map(c=>`<p>${esc(c)}</p>`).join('')}</div>`:'';
+  const seg=`<div class="seg coseg"><button data-act="coview" data-v="one" aria-pressed="${!CO.all}">${tr(['One step at a time','گام‌به‌گام'])}</button><button data-act="coview" data-v="all" aria-pressed="${CO.all}">${tr(['All steps','همه گام‌ها'])}</button></div>`;
+  const nav=`<div class="conav"><button class="btn" data-act="costep" data-v="-1" ${i===0?'disabled':''}>${ic('back','flip')} ${tr(['Step back','گام قبلی'])}</button>${last?`<button class="btn primary" data-act="coclose">${ic('check')} ${tr(['Got it','فهمیدم'])}</button>`:`<button class="btn primary" data-act="costep" data-v="1">${tr(['Next step','گام بعدی'])} ${ic('fwd','flip')}</button>`}</div>`;
+  const steps=CO.all
+    ?`<div class="colist" id="colist">${P.map((t,k)=>`<div class="corow${k===i?' on':''}"><span class="conum">${k===0?ic('check'):k}</span><span>${k===0?`<b>${esc(E.label.ready)}:</b> `:''}${esc(t)}</span></div>`).join('')}</div>`
+    :`<div class="costep" id="costep" aria-live="polite"><span class="tag gold">${esc(stepLabel(i))}</span><p class="cobig">${esc(P[i])}</p></div>`;
+  const voice=vOK?`<div class="covoice" id="covoice"><div class="conav"><button class="btn" data-act="coplay" aria-pressed="${CO.playing}">${ic(CO.playing?'pause':'play')} ${tr(CO.playing?['Pause','مکث']:['Read aloud','بلند بخوان'])}</button><button class="btn" data-act="corepeat">${ic('speaker')} ${tr(['Repeat step','تکرار این گام'])}</button></div>
+    <div class="spread"><b>${tr(['Reading speed','سرعت خواندن'])}</b><div class="seg">${[[.8,['Slow','آهسته']],[.95,['Normal','معمولی']],[1.1,['Fast','تند']]].map(o=>`<button data-act="corate" data-v="${o[0]}" aria-pressed="${Math.abs(rate-o[0])<.01}">${tr(o[1])}</button>`).join('')}</div></div></div>`
+    :`<p class="small muted" id="conovoice">${ic('mute')} ${tr(['This phone has no English voice installed, so the coach shows the steps as text.','روی این گوشی صدای فارسی نصب نیست، پس مربی گام‌ها را به‌صورت متن نشان می‌دهد.'])}</p>`;
+  const info=`<div class="card"><h3>${ic('leaf')} ${esc(E.label.breath)}</h3><p>${esc(E.breath)}</p></div>
+   <div class="card" id="comist"><h3>${ic('target')} ${esc(E.label.mist)}</h3>${E.mistakes.map(m=>`<div class="comist"><p><b>${esc(m[0])}</b></p><p><span class="tag good">${esc(E.label.fix)}</span> ${esc(m[1])}</p></div>`).join('')}</div>
+   <div class="card" id="cosafe"><h3>${ic('shield')} ${esc(E.label.safe)}</h3><p>${esc(E.safety)}</p><p class="small muted">${esc(E.stop)}</p></div>
+   <div class="card" id="coopts"><h3>${ic('down')} ${esc(E.label.easier)}</h3><p>${esc(X.prev?exOf(X.prev).n:tr(COACH_GEN.easier))}</p><h3>${ic('up')} ${esc(E.label.harder)}</h3><p>${esc(lv==='clearance'?tr(COACH_GEN.stay):X.next?exOf(X.next).n:tr(COACH_GEN.harder))}</p></div>`;
+  const help=`<div class="card" id="cohelp"><h3>${ic('info')} ${tr(['Quick help','کمک سریع'])}</h3><div class="cohelp">${['hurt','hard','easy','noeq'].map(k=>`<button class="btn" data-act="cohelp" data-v="${k}" aria-pressed="${CO.help===k}">${ic({hurt:'hurt',hard:'down',easy:'up',noeq:'noeq'}[k])} ${tr(COACH_HELP[k].n)}</button>`).join('')}</div>${CO.help?coachHelpAnswer(E,X,lv):''}</div>`;
+  const keep=el.scrollTop;
+  el.innerHTML=`<div class="layer-in">${top}<p class="coopen">${esc(E.open)}</p>${caut}${seg}${steps}${nav}${voice}${info}${help}<p class="small muted coclose">${esc(E.close)}</p></div>`;digitize(el);el.scrollTop=keep}
+try{if('speechSynthesis' in window)speechSynthesis.addEventListener('voiceschanged',()=>{if(CO.open)renderCoach()})}catch(e){}
 
 /* ============ routing, install, offline ============ */
 function hashView(){const h=(location.hash||'').slice(1);return ['today','progress','library','plan'].includes(h)?h:'today'}
 window.addEventListener('hashchange',()=>{view=hashView();if(S&&!obOpen)render();$('scroller').scrollTop=0});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(obOpen)renderOB();else if(S)render()});
 window.addEventListener('appinstalled',()=>{deferredPrompt=null;if(obOpen)renderOB();else if(S)render()});
+function busy(){return PL.open||obOpen||CO.open||!$('sheetbg').hidden||!$('pinlayer').hidden}
 function registerSW(){if(!('serviceWorker' in navigator)||location.protocol==='file:')return;
-  navigator.serviceWorker.register('sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller)toast(tr(['A new version is ready','نسخه جدید آماده است']),tr(['Update','به‌روزرسانی']),()=>nw.postMessage('skip'))})})}).catch(()=>{});
-  let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()})}
-function boot(){registerSW();view=hashView();
+  /* A new version installs in the background. If nobody is in the middle of something it switches over at once; otherwise it asks first. */
+  const offer=nw=>{if(!nw||!navigator.serviceWorker.controller)return;if(busy())toast(tr(['A new version is ready','نسخه جدید آماده است']),tr(['Update','به‌روزرسانی']),()=>nw.postMessage('skip'));else nw.postMessage('skip')};
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    if(reg.waiting)offer(reg.waiting);
+    reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',()=>{if(nw.state==='installed')offer(nw)})});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{reg.update().catch(()=>{})}catch(e){}if(reg.waiting)offer(reg.waiting)}})}).catch(()=>{});
+  /* Reload only when a newer version takes over, not when the app is saved for offline use on the very first visit. */
+  const had=!!navigator.serviceWorker.controller;let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading||!had)return;reloading=true;location.reload()})}
+function boot(){registerSW();view=hashView();if(D.ver!==VERSION){D.ver=VERSION;if(D.profiles.length)saveDevice()}
   if(!D.profiles.length){newPerson();return}
   const last=D.profiles.find(p=>p.id===D.last);
   if(D.profiles.length===1&&!D.profiles[0].pin){openProfile(D.profiles[0].id);return}

@@ -42,9 +42,18 @@ Or scan the QR code above with your phone camera.
 - **Uses only what you have:** bodyweight, bands, kettlebells, a suspension trainer or a pull-up bar.
 - **Change anything.** Easier, Harder or Swap on every exercise, plus *Short on time*, *Feeling tired*, *No equipment today* and *Something hurts*.
 - **A giant rest timer** you can read from across the room. The screen stays on while you train.
+- **A step-by-step coach for every exercise.** Tap **Coach** for short, simple steps, when to breathe, common mistakes and a safety note, in your coach's style. It can read the steps aloud and works without internet.
 - **A voice coach** that reads tips aloud in your language, with your choice of voice and coaching style.
 - **Goals and rewards.** 3-month goals, quick fitness checks such as the 30-second chair stand, points, levels and badges.
 - **Easy to see and tap.** Large text and buttons for older users, six colour themes, and the whole app in English or Farsi.
+
+#### New in version 3.1
+
+- A **Coach** button on every exercise, in the workout and in the library: one step at a time in large text, or all steps in one list.
+- Read aloud in your chosen voice, with play, pause, repeat and three speeds.
+- An extra caution line when an exercise needs care for a health answer you gave.
+- Quick help for *It hurts*, *Too hard*, *Too easy* and *No equipment*.
+- The update arrives by itself and keeps everything you entered.
 
 #### Several people, one phone
 
@@ -80,8 +89,9 @@ Everything stays on the phone: no accounts, no adverts, no tracking. After the f
 
 - **Publish:** Settings → Pages → Source: **Deploy from a branch**, Branch: **main**, folder **/ (root)** → **Save**. The app appears at https://shahin-execloud.github.io/iron-years/ within a minute or two.
 - **QR code:** an automatic task (`.github/workflows/qr-code.yml`) redraws `docs/qr-code.svg` and `docs/qr-code.png` and corrects the links on this page after every change, so a renamed or copied repository always gets the right code. To run it yourself: `node .github/make-qr.js https://shahin-execloud.github.io/iron-years/`
-- **Update the app:** change the files, then raise the version in `sw.js` (`CACHE`) and in `js/app.js` (`VERSION`). Installed apps pick up the update the next time they open with internet.
-- **Files:** `index.html` is the app; `js/app.js` the logic, `js/data.js` the exercises and texts in both languages, `js/icons.js` the drawings; `sw.js` makes it work offline; `manifest-*.webmanifest` hold the home-screen settings; `poster.html` is the printable poster.
+- **Update the app:** change the files, then raise the version in `sw.js` (`CACHE`) and in `js/app.js` (`VERSION`), and add any new file to the list in `sw.js`. Installed apps pick up the update the next time they open with internet.
+- **Tests:** `cd tests && npm install && npm test`. GitHub runs the same checks on every push (see the Actions tab). How the project is organised, and how to release: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+- **Files:** `index.html` is the app; `js/app.js` the logic, `js/data.js` the exercises and texts in both languages, `js/coach.js` and `js/coach-steps.js` the coach text, `js/icons.js` the drawings; `sw.js` makes it work offline; `manifest-*.webmanifest` hold the home-screen settings; `poster.html` is the printable poster.
 - Plain HTML, CSS and JavaScript: no build step and no server code.
 - **Licence:** MIT (see `LICENSE`). The Vazirmatn font is under the SIL Open Font Licence and the QR generator under MIT.
 
@@ -121,9 +131,18 @@ Everything stays on the phone: no accounts, no adverts, no tracking. After the f
 - **فقط از وسایلی که دارید استفاده می‌کند:** وزن بدن، کش، کتل‌بل، بند تعلیقی یا میله بارفیکس.
 - **هر چیزی را عوض کنید.** «آسان‌تر»، «سخت‌تر» یا «عوض کردن» برای هر حرکت، به‌اضافه «وقت کم دارم»، «خسته‌ام»، «امروز وسیله ندارم» و «جایی درد می‌کند».
 - **زمان‌سنج بزرگ استراحت** که از آن سر اتاق هم خوانده می‌شود. صفحه در طول تمرین خاموش نمی‌شود.
+- **مربی گام‌به‌گام برای هر حرکت.** روی **«مربی»** بزنید تا گام‌های کوتاه و ساده، زمان دم و بازدم، اشتباه‌های رایج و نکته ایمنی را به سبک مربی خودتان ببینید. می‌تواند گام‌ها را بلند بخواند و بدون اینترنت کار می‌کند.
 - **مربی صوتی** که نکته‌ها را به زبان خودتان بلند می‌خواند، با صدا و سبک مربی دلخواه شما.
 - **هدف و جایزه.** هدف‌های سه‌ماهه، سنجش‌های سریع آمادگی مثل آزمون ۳۰ ثانیه‌ای نشست و برخاست، امتیاز، سطح و نشان.
 - **راحت برای دیدن و لمس کردن.** نوشته و دکمه‌های بزرگ برای افراد مسن‌تر، شش رنگ‌بندی، و کل برنامه به فارسی یا انگلیسی.
+
+#### تازه‌های نسخه ۳٫۱
+
+- دکمه **«مربی»** روی هر حرکت، هم در تمرین و هم در بخش آموزش: هر بار یک گام با نوشته بزرگ، یا همه گام‌ها در یک فهرست.
+- خواندن با صدای دلخواه شما، با پخش، مکث، تکرار و سه سرعت.
+- یک خط احتیاط اضافه، هر جا حرکتی با پاسخ‌های سلامت شما نیاز به مراقبت دارد.
+- کمک سریع برای «درد دارد»، «خیلی سخت است»، «خیلی آسان است» و «وسیله ندارم».
+- به‌روزرسانی خودش می‌رسد و هر چه وارد کرده‌اید سر جایش می‌ماند.
 
 #### چند نفر، یک گوشی
 

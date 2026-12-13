@@ -1,6 +1,7 @@
 /* Iron Years: line icons (24 grid) and movement pictograms (64 grid). All drawn here, no outside files. */
 'use strict';
 const ICONS={
+ coach:'<circle cx="8.5" cy="9" r="3.5"/><path d="M2 21a6.5 6.5 0 0 1 13 0"/><path d="M14 3h8v6h-4l-2.5 2.5V9H14z"/>',
  home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
  chart:'<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/>',
  book:'<path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-4a3 3 0 0 0-3 3"/><path d="M20 4v14h-6"/>',
