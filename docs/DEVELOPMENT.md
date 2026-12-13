@@ -20,7 +20,7 @@ Plain HTML, CSS and JavaScript. No build step, no server. `main` is the live app
 
 1. Work on a branch (`feature/...` or `fix/...`).
 2. Raise `VERSION` in `js/app.js` and `CACHE` in `sw.js`. Add any new file to `FILES` in `sw.js`.
-3. Run `cd tests && npm install && npm test`. GitHub runs the same checks on every push.
+3. Run `cd tests && npm install && npm test`, and the browser journeys in `tests/suite.py` (see `tests/README.md`). GitHub runs all of them on every push.
 4. Merge into `main`. GitHub Pages publishes it within a minute or two.
 5. The owner tags the release on GitHub (`v3.1.0`).
 

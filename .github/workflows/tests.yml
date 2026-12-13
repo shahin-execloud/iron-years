@@ -17,3 +17,20 @@ jobs:
       - name: Run all checks
         run: npm test
         working-directory: tests
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the browser test tools
+        run: pip install playwright
+      - name: Run the browser journeys in Chrome
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 &
+          sleep 2
+          python3 tests/suite.py
+          python3 tests/devices.py
