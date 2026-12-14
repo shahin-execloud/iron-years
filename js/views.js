@@ -76,13 +76,13 @@ function schedule(from,to){const t=today();const pref=trainDays();const n=prof()
   return out}
 const planMin=i=>plan(i).secs.reduce((a,s)=>a+s.min,0);
 const actMin=o=>o.acts.reduce((a,x)=>a+(x.min||0),0);
-const KIND={done:['Completed','انجام شد'],plan:['Planned','برنامه‌ریزی‌شده'],rest:['Rest day','روز استراحت']};
+const KIND={done:['Completed','انجام شد'],plan:['Planned','در برنامه'],rest:['Rest day','روز استراحت']};
 function kindTag(k){return k==='done'?`<span class="tag good">${ic('check')} ${tr(KIND.done)}</span>`:k==='plan'?`<span class="tag plan">${ic('kb')} ${tr(KIND.plan)}</span>`:`<span class="tag">${ic('leaf')} ${tr(KIND.rest)}</span>`}
 
 /* ---------- Today: every part of today's workout, in order, with its status ---------- */
 function exProgress(x,c){const st=c.sets[x.key]||{};let d=0;for(let i=0;i<x.p.s;i++)if((st.reps||[])[i]!=null||(st.skip||[])[i])d++;return d}
 function exMeta(x){const [lo,hi]=range(x.e,x.p);return `${x.p.s} × ${lo}–${hi} ${unitLabel(x.e)} · ${esc(tr(EQL[x.e.eq]))}`}
-function statusTag(k,started){return k==='done'?`<span class="tag good">${ic('check')} ${tr(['Done','انجام شد'])}</span>`:k==='cur'?`<span class="tag now">${ic('play')} ${tr(started?['Now','الان']:['First','اول'])}</span>`:`<span class="tag">${ic('clock')} ${tr(['Upcoming','در پیش'])}</span>`}
+function statusTag(k,started){return k==='done'?`<span class="tag good">${ic('check')} ${tr(['Done','انجام شد'])}</span>`:k==='cur'?`<span class="tag now">${ic('play')} ${tr(started?['Now','الان']:['First','اول'])}</span>`:`<span class="tag">${ic('clock')} ${tr(['Upcoming','بعداً'])}</span>`}
 function todayList(pl,c){const steps=buildSteps(pl);const all=steps.every(s=>stepDone(s,c));const cs=all?null:steps[PL.open&&!PL.end?Math.min(PL.idx,steps.length-1):firstOpen(steps)];const started=!!c.t0;
   return `<div class="secs" id="daylist">${pl.secs.map(s=>{
     if(!s.ex){const k=c.secDone[s.id]?'done':cs&&cs.sec===s?'cur':'up';
@@ -107,7 +107,7 @@ function renderWeek(){const t=today();const wk=weekKey(t);const sch=schedule(wk,
    <button class="btn" data-act="activity">${ic('plus')} ${tr(['Log a walk or activity','ثبت پیاده‌روی یا فعالیت'])}</button></section>
   <div class="days" id="weekdays">${[0,1,2,3,4,5,6].map(k=>dayRow(sch[addDays(wk,k)])).join('')}</div>
   ${typeof weekMap==='function'?weekMap():''}
-  <p class="small muted">${tr(['Sessions are counted, not dated. Train on any day and the plan moves with you.','جلسه‌ها شمرده می‌شوند، نه تاریخ‌گذاری. هر روزی تمرین کنید، برنامه با شما جابه‌جا می‌شود.'])}</p>`}
+  <p class="small muted">${tr(['Sessions are counted, not dated. Train on any day and the plan moves with you.','جلسه‌ها به ترتیب شمرده می‌شوند و به تاریخ بسته نیستند. هر روزی تمرین کنید، برنامه با شما جلو می‌آید.'])}</p>`}
 
 /* ---------- Month: a calendar of completed, planned and rest days, with the training phase ---------- */
 function renderMonth(){const t=today();const M=monthSpan(monthAt||t);const sch=schedule(M.first,M.last);const P=prog();const start=isFa()?5:0;const lead=(dowOf(M.first)-start+7)%7;
@@ -116,20 +116,20 @@ function renderMonth(){const t=today();const M=monthSpan(monthAt||t);const sch=s
   for(let k=0;k<M.len;k++){const d=addDays(M.first,k);const o=sch[d];if(o.kind!=='rest')n[o.kind]++;
     cells+=`<button class="mcell ${o.kind}${o.today?' today':''}" data-act="day" data-d="${d}" aria-label="${esc(dfmt(d,{day:'numeric',month:'long'}))}: ${tr(KIND[o.kind])}${o.today?sep()+tr(['today','امروز']):''}"><b>${calParts(d).day}</b>${o.kind==='done'?ic('check'):o.kind==='plan'?ic('kb'):'<i></i>'}</button>`}
   const canNext=M.first<addDays(t,75);
-  return `<section class="card" id="monthhead"><div class="spread"><h1>${esc(dfmt(M.first,{month:'long',year:'numeric'}))}</h1><span class="small muted">${tr([`${n.done} completed · ${n.plan} planned`,`${n.done} انجام‌شده · ${n.plan} برنامه‌ریزی‌شده`])}</span></div>
+  return `<section class="card" id="monthhead"><div class="spread"><h1>${esc(dfmt(M.first,{month:'long',year:'numeric'}))}</h1><span class="small muted">${tr([`${n.done} completed · ${n.plan} planned`,`${n.done} انجام‌شده · ${n.plan} در برنامه`])}</span></div>
     <div class="mnav"><button class="btn sm" data-act="mnav" data-v="-1">${ic('back','flip')} ${tr(['Earlier','قبل‌تر'])}</button>${monthAt?`<button class="btn sm" data-act="mnav" data-v="0">${tr(['This month','این ماه'])}</button>`:'<span></span>'}<button class="btn sm" data-act="mnav" data-v="1"${canNext?'':' disabled'}>${tr(['Later','بعدتر'])} ${ic('fwd','flip')}</button></div></section>
    <div class="card" id="phase"><div class="eyebrow">${ic('mountain')} ${tr(['Training phase','مرحله تمرین'])}</div><div class="spread"><h2>${tr(PHASES[P.phase].n)}</h2><span class="tag gold">${tr(['week','هفته'])} ${P.wib+1}/4${P.deload?' · '+tr(['lighter week','هفته سبک']):''}</span></div>
-    <div class="dots">${[0,1,2,3].map(k=>`<i class="${k<=P.wib?'on':''}"></i>`).join('')}</div><p class="small muted">${tr(['Each phase lasts 4 weeks. The fourth week is lighter, so your body can recover.','هر مرحله ۴ هفته طول می‌کشد. هفته چهارم سبک‌تر است تا بدن بازیابی شود.'])}</p></div>
+    <div class="dots">${[0,1,2,3].map(k=>`<i class="${k<=P.wib?'on':''}"></i>`).join('')}</div><p class="small muted">${tr(['Each phase lasts 4 weeks. The fourth week is lighter, so your body can recover.','هر مرحله ۴ هفته طول می‌کشد. هفته چهارم سبک‌تر است تا بدن فرصت بازیابی داشته باشد.'])}</p></div>
    <div class="card"><div class="mgrid" id="mgrid">${heads}${cells}</div>
     <div class="legend"><span>${ic('check')} ${tr(KIND.done)}</span><span>${ic('kb')} ${tr(KIND.plan)}</span><span><i class="lgrest"></i> ${tr(KIND.rest)}</span><span><i class="lgtoday"></i> ${tr(['Today','امروز'])}</span></div>
-    <p class="small muted">${tr(['Future sessions are planned, not fixed: the plan adapts to your progress.','جلسه‌های آینده برنامه‌ریزی شده‌اند، نه قطعی: برنامه با پیشرفت شما تنظیم می‌شود.'])}</p></div>`}
+    <p class="small muted">${tr(['Future sessions are planned, not fixed: the plan adapts to your progress.','جلسه‌های آینده پیشنهادی‌اند، نه قطعی: برنامه با پیشرفت شما تنظیم می‌شود.'])}</p></div>`}
 
 /* ---------- one day's programme, opened from the Week or Month view ---------- */
 function daySheet(d){const o=schedule(d,d)[d];const t=today();let b=`<h2>${esc(weekdayName(d))}${sep()}${esc(dfmt(d,{day:'numeric',month:'long'}))}</h2>`;
   if(o.kind==='done')b+=`<p>${kindTag('done')}</p>`+o.logs.map(l=>`<div class="exrow"><span class="picbox">${ic('trophy')}</span><div class="grow"><b>${esc(lname(l))}</b><br><span class="small muted">${l.dur||0} ${tr(['min','دقیقه'])} · ${l.sets||0} ${tr(['sets','ست'])}${l.light?' · '+tr(['lighter session','جلسه سبک']):''}</span></div></div>`).join('');
   else if(o.kind==='plan'){const pl=plan(o.i);const tot=pl.secs.reduce((a,s)=>a+s.min,0);const mine=d===t;const c=mine?cur():null;const any=c&&buildSteps(pl).some(s=>stepDone(s,c));
     b+=`<p class="row">${kindTag('plan')}<b>${esc(tr(pl.T.n))}</b><span class="small muted">${tr([`About ${tot} minutes`,`حدود ${tot} دقیقه`])}${pl.P.deload?' · '+tr(['lighter week','هفته سبک']):''}</span></p>
-     ${mine?'':`<p class="small muted">${tr(['Planned, not fixed: the plan adapts to your progress, so exercises can change before this day.','برنامه‌ریزی‌شده، نه قطعی: برنامه با پیشرفت شما تنظیم می‌شود و حرکات تا آن روز ممکن است عوض شوند.'])}</p>`}
+     ${mine?'':`<p class="small muted">${tr(['Planned, not fixed: the plan adapts to your progress, so exercises can change before this day.','پیشنهادی، نه قطعی: برنامه با پیشرفت شما تنظیم می‌شود و حرکات تا آن روز ممکن است عوض شوند.'])}</p>`}
      <div class="list" id="dayplan">${pl.secs.map(s=>s.ex?s.ex.map(x=>`<button class="alt" data-act="preview" data-id="${x.e.id}" data-k="${x.key}" data-i="${o.i}">${exFig(x.e.id)}<span class="grow"><b>${esc(x.e.n)}</b><br><span class="small muted">${exMeta(x)}</span></span>${ic('fwd','flip')}</button>`).join(''):`<div class="exrow"><span class="picbox">${ic(s.id==='warm'?'sun':s.id==='cool'?'leaf':'bolt')}</span><div class="grow"><b>${tr(s.name)}</b><br><span class="small muted">${s.min} ${tr(['min','دقیقه'])}</span></div></div>`).join('')}</div>
      ${mine?`<button class="btn huge primary" data-act="dayplay">${ic('play')} ${tr(PL.open&&!PL.end?['Back to my workout','برگشت به تمرین']:any?['Continue workout','ادامه تمرین']:['Start workout','شروع تمرین'])}</button>`:''}`}
   else b+=`<p>${kindTag('rest')}</p><p class="small">${tr(['Rest is part of training. A walk still counts towards your active minutes.','استراحت بخشی از تمرین است. پیاده‌روی همچنان در دقیقه‌های تحرک شما حساب می‌شود.'])}</p>${d===t?`<button class="btn" data-act="go" data-v="today">${ic('list')} ${tr(['See your next workout','دیدن تمرین بعدی'])}</button>`:''}`;
@@ -156,7 +156,7 @@ function renderPreview(){const el=$('preview');if(!PV.open||!S){el.hidden=true;r
    <h1 class="cohead">${esc(e.n)}</h1>${exFigBig(PV.id)}
    <div class="pvfacts" id="pvfacts">${facts.map(f=>`<div class="stat"><b>${f[0]}</b><span>${f[1]}</span></div>`).join('')}</div>
    ${COACH_EX[PV.id]?`<button class="btn huge primary" data-act="coach" data-id="${PV.id}"${mine?` data-k="${PV.key}"`:''}>${ic('coach')} ${tr(['Coach: show me how','مربی: نشانم بده چطور'])}</button>`:''}
-   <div class="cues"><b>${tr(['How to do it','چطور انجام دهیم'])}</b><ul>${e.cues.map(cu=>`<li>${esc(cu)}</li>`).join('')}</ul></div>
+   <div class="cues"><b>${tr(['How to do it','روش انجام'])}</b><ul>${e.cues.map(cu=>`<li>${esc(cu)}</li>`).join('')}</ul></div>
    ${mine&&!live?`<button class="btn wide" data-act="pvstart" data-k="${PV.key}">${ic('play')} ${tr(['Do this exercise now','همین حالا این حرکت را انجام بده'])}</button>`:''}
    <p class="small muted" style="text-align:center">${live?tr(['This is only a preview. Your current set and timer carry on.','این فقط پیش‌نمایش است. ست فعلی و زمان‌سنج شما ادامه دارد.']):tr(['This is only a preview. Nothing is changed.','این فقط پیش‌نمایش است. چیزی تغییر نمی‌کند.'])}</p></div>`;
   digitize(el)}

@@ -6,11 +6,13 @@ Automated checks. Run them before merging any change into `main`. GitHub also ru
 | --- | --- |
 | `run.js` | 150 checks first written for version 3.1, named after the requirement they prove (US-, FR-, NFR-): coach content for every exercise in both languages and all four styles, the coach panel, rest timer, voice, quick help, health cautions, language mixing, the upgrade from saved 3.0.2 data, and backup codes. |
 | `v4.js` | 191 checks for version 4.0 (US-201 to US-211): the view switcher, swipe and back, the Now view keeping its state, the Next strip and preview, Today, Week and Month (on a fixed test date), Farsi and the Persian calendar, design values and contrast, the anatomy figure and the muscle map for every exercise, icons with words, the three looks, and the upgrade from saved 3.1.0 and 3.0.2 data. |
+| `v41.js` | 221 checks for version 4.1 (US-301 to US-314): one health question per page, several goals and how they combine (all 259 combinations, and 140 plans compared with 4.0), the 25 targets and own numbers, set feedback, the day streak and small wins, badges, Farsi wording, and the upgrade from saved 4.0.0, 3.1.0 and 3.0.2 data. Three of the checks need `IRON_YEARS_PREV`. |
 | `suite.py` | 86 browser checks: three full user journeys (Farsi older beginner, English veteran with PIN and backup, a person needing medical clearance), offline use, desktop layout and the three looks, language mixing in both languages, and the voice coach. |
 | `views.py` | 83 browser checks for 4.0: the switcher at the same height on all four views, the real back action and real swipes, painted muscle colours, button sizes, extra-large text, the giant gym timer width, reduced motion, speed, and offline use with the new files. |
+| `v41.py` | 234 browser checks for 4.1: the whole setup by hand in English and Farsi, touch sizes, what fits on the first screen, a 320 px screen with extra-large text, the press and burst effects, reduced motion, the real update from 4.0 data, and offline use with the new file. |
 | `devices.py` | The welcome screen on an emulated iPhone and Android phone: install tip, language mixing, JavaScript errors. |
 
-`run.js` and `v4.js` run in a simulated browser, so they need only Node.
+`run.js`, `v4.js` and `v41.js` run in a simulated browser, so they need only Node.
 
 ## Run
 
@@ -33,6 +35,7 @@ python3 -m http.server 8765
 python3 tests/suite.py
 python3 tests/devices.py
 python3 tests/views.py
+python3 tests/v41.py
 ```
 
 Each script prints its results and exits with code 0 when everything passes.
@@ -43,7 +46,8 @@ Each script prints its results and exits with code 0 when everything passes.
 | --- | --- | --- |
 | `IRON_YEARS_URL` | `http://127.0.0.1:8765/` | Address of the app to test |
 | `CHROME_PATH` | Playwright's own Chromium | Path to a Chrome program to use instead |
-| `IRON_YEARS_OLD` | not set | Folder with the previous version's code. When set, `v4.js` also checks that the old version can open data saved by the new one (rollback). |
+| `IRON_YEARS_PREV` | not set | Folder with the 4.0.0 code (`git worktree add /tmp/iy400 v4.0.0`). When set, `v41.js` also checks that 4.0.0 can open data saved by 4.1 (rollback). GitHub sets it on every push. |
+| `IRON_YEARS_OLD` | not set | Folder with the 3.1.0 code. When set, `v4.js` runs the same rollback check for 3.1.0. |
 
 Screenshots taken during a run are saved to `tests/screenshots/`, which is not committed.
 
@@ -55,4 +59,6 @@ Screenshots taken during a run are saved to `tests/screenshots/`, which is not c
 
 ## Saved data from older versions
 
-`fixtures/v3.0.2.json` and `fixtures/v3.1.0.json` are what those versions really stored on a phone (two people, a PIN, progress, a backup code). The checks load them into the new version and compare every value. Before each release, save a fixture of the current version with `make-fixture.js` (see `docs/DEVELOPMENT.md`).
+`fixtures/v3.0.2.json`, `fixtures/v3.1.0.json` and `fixtures/v4.0.0.json` are what those versions really stored on a phone (two people, a PIN, progress, targets, a backup code). The checks load them into the new version and compare every value. Before each release, save a fixture of the current version with `make-fixture.js` (see `docs/DEVELOPMENT.md`).
+
+`fixtures/plans-v4.0.0.json` is a fingerprint of 140 plans built by 4.0.0, one goal each. `v41.js` rebuilds them and proves that a person with one goal still gets the same plan (`make-plan-fixture.js`).

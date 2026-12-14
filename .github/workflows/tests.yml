@@ -14,9 +14,13 @@ jobs:
       - name: Install the test tools
         run: npm ci
         working-directory: tests
+      - name: Fetch the previous version for the rollback check
+        run: git fetch --depth 1 origin tag v4.0.0 && git worktree add /tmp/iy400 v4.0.0
       - name: Run all checks
         run: npm test
         working-directory: tests
+        env:
+          IRON_YEARS_PREV: /tmp/iy400
   browser:
     runs-on: ubuntu-latest
     steps:
@@ -35,3 +39,4 @@ jobs:
           python3 tests/suite.py
           python3 tests/devices.py
           python3 tests/views.py
+          python3 tests/v41.py
