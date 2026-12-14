@@ -27,7 +27,7 @@ function figSvg(v,main,sup,o){o=o||{};const has=k=>ANAT[v][k];const lv=o.lv;let 
     main.forEach(k=>{if(has(k))hi+=(o.glow?`<use href="#m${v}-${k}" class="glow" style="fill:var(--hot)" filter="url(#fGlow)" opacity=".75"/>`:'')+`<use href="#m${v}-${k}" class="hot" fill="url(#gHot)"/>`})}
   let vb=FIG_VB;if(o.crop&&main.length){const up=main.every(k=>FIG_UP.includes(k)),low=main.every(k=>!FIG_UP.includes(k));vb=up?'8 24 84 98':low?'14 88 72 124':FIG_VB}
   return `<svg class="fig${o.cls?' '+o.cls:''}" viewBox="${vb}" aria-hidden="true" focusable="false" data-view="${v}"><use href="#fg${v}"/>${hi}<use href="#ln${v}"/></svg>`}
-/* 4.1: an exercise is shown in its position, from two angles, drawn by js/figure.js from js/figure-data.js.
+/* 4.2: an exercise is shown in its position, from two angles, drawn by js/figure.js from js/figure-data.js.
    The flat front-and-back figure above is still used for the body maps (Today's muscles, the weekly map),
    and for an exercise that has no pose yet. */
 const hasPose=id=>typeof IYFigure!=='undefined'&&IYFigure.has(id);

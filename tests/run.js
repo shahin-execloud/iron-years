@@ -39,7 +39,7 @@ const data=A0.ev('({EXD,COACH_EX,COACH_FAM,COACH_STYLE,COACH_HELP,COACH_GEN,COAC
 const ids=Object.keys(data.EXD);
 const entry=(id,l,s)=>A0.ev(`coachEntry(${JSON.stringify(id)},'${l}','${s}')`);
 t('app starts with no JavaScript errors',()=>eq(A0.errors,[]));
-t('the app is version 4.1.0 with stored-data format 3',()=>{assert.strictEqual(data.VERSION,'4.1.0');assert.strictEqual(data.DATA,3)});
+t('the app is version 4.2.0 with stored-data format 4',()=>{assert.strictEqual(data.VERSION,'4.2.0');assert.strictEqual(data.DATA,4)});
 t('FR-103 every exercise in the app has coach steps',()=>{const miss=ids.filter(i=>!data.COACH_EX[i]);eq(miss,[])});
 t('FR-103 no coach steps for exercises that do not exist',()=>eq(Object.keys(data.COACH_EX).filter(i=>!data.EXD[i]),[]));
 t('FR-103 every exercise belongs to a known family',()=>eq(ids.filter(i=>!data.COACH_FAM[data.COACH_EX[i][0]]),[]));
@@ -251,7 +251,7 @@ const after=U.storage();
 t('the fixture is real 3.0.2 data with two people',()=>{assert.strictEqual(FX.version,'3.0.2');assert.strictEqual(JSON.parse(FX.storage['iy.device']).profiles.length,2)});
 t('US-107 the upgraded app starts with no errors',()=>eq(U.errors,[]));
 t('NFR-01 every value stored by 3.0.2 is unchanged after the upgrade',()=>{const out=[];for(const k of Object.keys(FX.storage)){assert(after[k]!=null,k+' missing');deepKept(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k,out)}eq(out,[])});
-t('FR-113 the upgrade only adds the new settings and the data version',()=>{const out=[];for(const k of Object.keys(FX.storage))addedKeys(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k.startsWith('iy.p.')?'profile':'device',out);eq([...new Set(out)].sort(),['device.dv','device.ver','profile.dv','profile.news','profile.seen','profile.ui.look','profile.voice.auto'])});
+t('FR-113 the upgrade only adds the new settings and the data version',()=>{const out=[];for(const k of Object.keys(FX.storage))addedKeys(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k.startsWith('iy.p.')?'profile':'device',out);eq([...new Set(out)].sort(),['device.dv','device.ver','profile.dv','profile.news','profile.seen','profile.ui.look','profile.voice.auto','profile.badges','profile.bestDays','profile.msAt','profile.profile.goals','profile.profile.msT','profile.wins'].sort())});
 t('FR-113 new settings get their default values',()=>{for(const id of Object.values(FX.people)){const p=JSON.parse(after['iy.p.'+id]);assert.strictEqual(p.voice.auto,false);assert.strictEqual(p.dv,data.DATA)}});
 t('FR-113 an untouched copy of the 3.0.2 data is kept on the phone',()=>{const b=JSON.parse(after['iy.bak']);eq(b.data,FX.storage);assert.strictEqual(b.dv,1)});
 t('US-107 no set-up question is asked again',()=>assert(U.$('#ob').hidden));

@@ -1,4 +1,4 @@
-"""Browser checks for versions 4.0 and 4.1: programme views, the exercise figures and the three looks, in a real browser.
+"""Browser checks for version 4.0, with the exercise figures of 4.2: programme views, the figures and the three looks, in a real browser.
 
 Covers what a simulated browser cannot measure: where things sit on the screen, sizes, real swipes,
 the phone's back action, painted colours and offline use. See tests/README.md.

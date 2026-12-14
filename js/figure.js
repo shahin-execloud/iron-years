@@ -599,7 +599,7 @@ function watch() {
   const queue = []; let busy = false;
   const pump = () => { const c = queue.shift(); if (!c) { busy = false; return; } if (c.dataset.drawn !== look()) paint(c); setTimeout(pump, 0); };
   const later = c => { if (queue.indexOf(c) < 0) queue.push(c); if (!busy) { busy = true; setTimeout(pump, 0); } };
-  const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && e.target.dataset.drawn !== look()) later(e.target); }), { rootMargin: '250px' }) : null;
+  const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && e.target.dataset.drawn !== look()) later(e.target); }), { rootMargin: '250px', scrollMargin: '250px' }) : null; /* scrollMargin: the same head start inside the app's own scrolling area, where the browser supports it */
   const take = c => { if (c.dataset.drawn === look()) return; const o = opts(c), k = c.clientWidth > 7 ? drawKey(c, c.dataset.pose, o) : null;
     if (k && cache.has(k.key)) { paint(c); return; } if (io) io.observe(c); else later(c); };
   const scan = n => { if (n.nodeType !== 1) return; if (n.matches && n.matches('canvas[data-pose]')) take(n); else if (n.querySelectorAll) n.querySelectorAll('canvas[data-pose]').forEach(take); };

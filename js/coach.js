@@ -38,7 +38,7 @@ const COACH_STYLE={
   safe:['Safety. No arguments','ایمنی. بدون چون‌وچرا'],
   easier:['Too much today? Use this','امروز زیاده؟ اینو انجام بده'],
   harder:['Earned more? Take this','حقت بیشتره؟ برو سراغ این'],
-  close:['Now do the work. Clean repetitions only.','حالا برو سر کار. فقط تکرار تمیز.'],
+  close:['Now do the work. Clean repetitions only.','حالا شروع کن. فقط تکرار تمیز.'],
   help:{hurt:['Pain is not something to push through.','درد چیزی نیست که بخوای باهاش لج کنی.'],hard:['Then step back and do it right.','پس یه پله برگرد و درست انجامش بده.'],easy:['Good. Then it is time to move up.','خوبه. پس وقتشه بری بالاتر.'],noeq:['No equipment is no excuse.','نبودِ وسیله بهانه نیست.']}},
  science:{
   open:['{0}: the movement, broken into clear steps.','{0}: حرکت، در چند گام روشن.'],
@@ -80,7 +80,7 @@ const COACH_FAM={
  pike:{g:'push',t:['Breathe in on the way down. Breathe out as you push up.|Elbows flaring wide.|Point your elbows back towards your knees.|Dropping onto your head.|Lower slowly and touch down lightly.|Stop if your neck, shoulders or wrists hurt. Come up slowly, as being head-down can make you dizzy.',
   'هنگام پایین رفتن دم بگیرید. هنگام بالا آمدن بازدم کنید.|آرنج‌ها به طرفین باز می‌شوند.|آرنج‌ها را رو به عقب، به سمت زانوها بگیرید.|افتادن روی سر.|آرام پایین بروید و سر را نرم به زمین برسانید.|اگر گردن، شانه یا مچ درد گرفت متوقف شوید. آرام بلند شوید، چون سرِ پایین می‌تواند سرگیجه بیاورد.']},
  row:{g:'pull',t:['Breathe out as you pull. Breathe in as you return.|Shoulders creeping up to your ears.|Pull your shoulders down and back first.|Jerking with your hips or lower back.|Keep your body still, and let your arms and back do the work.|Check that the anchor, door or table is solid before every set.',
-  'هنگام کشیدن بازدم کنید. هنگام برگشت دم بگیرید.|شانه‌ها به سمت گوش‌ها بالا می‌آیند.|اول شانه‌ها را پایین و عقب بکشید.|تکان دادن ناگهانی لگن یا کمر.|بدن را ثابت نگه دارید و بگذارید دست‌ها و پشت کار کنند.|پیش از هر ست مطمئن شوید نقطه اتصال، در یا میز محکم است.']},
+  'هنگام کشیدن بازدم کنید. هنگام برگشت دم بگیرید.|شانه‌ها به سمت گوش‌ها بالا می‌آیند.|اول شانه‌ها را پایین و عقب بکشید.|تکان دادن ناگهانی لگن یا کمر.|بدن را ثابت نگه دارید تا فشار روی دست‌ها و پشت بیفتد.|پیش از هر ست مطمئن شوید نقطه اتصال، در یا میز محکم است.']},
  hang:{g:'pull',t:['Breathe out as you pull up. Breathe in as you lower.|Swinging or kicking to get up.|Start every pull from a still hang.|Dropping fast from the top.|Lower slowly until your arms are straight.|Check that the bar or anchor holds your full weight. Step down, do not drop.',
   'هنگام بالا کشیدن بازدم کنید. هنگام پایین آمدن دم بگیرید.|تاب خوردن یا لگد زدن برای بالا رفتن.|هر کشش را از آویزانِ بی‌حرکت شروع کنید.|افتادن سریع از بالا.|آرام پایین بیایید تا دست‌ها صاف شوند.|مطمئن شوید میله یا نقطه اتصال همه وزن شما را تحمل می‌کند. با پا پایین بیایید، نپرید.']},
  pulldown:{g:'pull',t:['Breathe out as you pull. Breathe in as you reach back.|Arching your lower back.|Keep your ribs down and your belly gently tight.|Tensing your neck.|Keep your neck long and your shoulders away from your ears.|Stay in a range that feels comfortable for your shoulders.',
@@ -122,7 +122,7 @@ const COACH_FAM={
 /* Health cautions: reported condition -> body group -> one extra line. "all" applies when no group line matches.
    The app only reads answers already stored on the phone. It never diagnoses. */
 const COACH_CAUTION={
- bp:{all:['High blood pressure: breathe out on the effort and never hold your breath.','فشار خون بالا: در بخش سخت حرکت بازدم کنید و هرگز نفس را حبس نکنید.'],
+ bp:{all:['High blood pressure: breathe out on the effort and never hold your breath.','فشار خون بالا: هنگام فشار آوردن نفس را بیرون بدهید و هرگز نفس را حبس نکنید.'],
   core:['High blood pressure: keep breathing during holds. Stop if you feel dizzy or get a headache.','فشار خون بالا: هنگام نگه داشتن، نفس بکشید. اگر سرگیجه یا سردرد گرفتید متوقف شوید.']},
  heart:{all:['Heart condition: keep the effort moderate. Stop at once for chest pain, breathlessness or dizziness.','بیماری قلبی: فشار را متوسط نگه دارید. با درد قفسه سینه، تنگی نفس یا سرگیجه فوراً متوقف شوید.']},
  diabetes:{all:['Diabetes: keep a sugary snack nearby. Stop if you feel shaky, sweaty or confused.','دیابت: یک خوراکی شیرین دمِ دست داشته باشید. اگر لرزش، عرق سرد یا گیجی حس کردید متوقف شوید.']},

@@ -1,6 +1,6 @@
 # Iron Years: anatomy figures
 
-Every exercise has a figure: a 3D body in the exercise position, shown from two angles, with the main muscles in red and the supporting muscles in a lighter red. The figures are drawn by the app from a short data entry per exercise. There are no image files. They are part of the app from version 4.1.
+Every exercise has a figure: a 3D body in the exercise position, shown from two angles, with the main muscles in red and the supporting muscles in a lighter red. The figures are drawn by the app from a short data entry per exercise. There are no image files. They are part of the app from version 4.2.
 
 | File | Holds |
 | --- | --- |

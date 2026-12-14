@@ -339,7 +339,7 @@ button.nextup{color:inherit;min-height:calc(var(--tap) + 14px)}
 :root.simple .pmain .fignames p+p{display:none}
 .nextup{padding:var(--g4) var(--g6)}
 .nextup .figbox{width:46px;height:56px}.nextup .figbox .fig{height:50px;max-width:42px}
-/* exercise figures (4.1): the exercise position from two angles, drawn on a canvas by js/figure.js in the colours of the look */
+/* exercise figures (4.2): the exercise position from two angles, drawn on a canvas by js/figure.js in the colours of the look */
 .posecv{display:block;width:100%;height:100%;animation:figin var(--fast) ease-out}
 .figbox.pose{width:68px;height:68px}
 .nextup .figbox.pose{width:58px;height:58px}
@@ -349,3 +349,150 @@ button.nextup{color:inherit;min-height:calc(var(--tap) + 14px)}
 .nextup .picbox{width:46px;height:46px}
 .nxlab{color:var(--accent);font-weight:800}
 .nextup .grow{line-height:1.4}
+
+/* ===== version 4.1: controls that respond, a lighter setup, set feedback, the day streak and small wins ===== */
+/* every control reacts under the finger */
+.btn,.opt,.chip,.seg button,.tog,.alt,.person,.stepper button,.vsw button,.ptools button,.effort button,.checklist button,.dayrow,.mcell,.pinpad button,button.nextup{transition:transform .12s ease,filter .12s ease,background-color .2s ease,border-color .2s ease,box-shadow .2s ease}
+.btn:active:not(:disabled),.opt:active,.chip:active,.seg button:active,.tog:active,.alt:active,.person:active,.stepper button:active:not(:disabled),.vsw button:active,.ptools button:active:not(:disabled),.effort button:active,.checklist button:active,.dayrow:active,.mcell:active,.pinpad button:active,button.nextup:active{transform:scale(var(--press));filter:brightness(.9)}
+.btn.primary,.btn.good,.btn.white{background-image:var(--shine)}
+.stepper button:disabled{opacity:.4;cursor:default}
+.pbar i{transition:width .4s ease}
+
+/* choices: an icon, a tick when chosen, an order mark on goals */
+.opt{position:relative;padding-inline-end:calc(var(--g7) + 1.5em)}
+.opt.hasic{grid-template-columns:auto minmax(0,1fr);column-gap:var(--g6);align-items:center}
+.opt.hasic>.ic{grid-row:1/span 2;width:2em;height:2em;padding:var(--g3);border-radius:var(--r-s);background:var(--panel2);box-sizing:content-box}
+.opt.hasic[aria-pressed=true]>.ic{background:var(--bg)}
+.opt.hasic>b,.opt.hasic>span,.opt.hasic>em{grid-column:2}
+.opt[aria-pressed=true]::after{content:'';position:absolute;top:var(--g4);inset-inline-end:var(--g4);width:1.35em;height:1.35em;border-radius:50%;background:var(--accent)}
+.opt[aria-pressed=true]::before{content:'';position:absolute;z-index:1;top:calc(var(--g4) + .3em);inset-inline-end:calc(var(--g4) + .48em);width:.38em;height:.68em;border:solid var(--on);border-width:0 .16em .16em 0;transform:rotate(45deg)}
+.opt.goalopt::after,.opt.goalopt::before,.opts.skins .opt::after,.opts.skins .opt::before{display:none}
+.opt .ord{position:absolute;top:var(--g4);inset-inline-end:var(--g4);font-style:normal;font-size:var(--fs-xs);font-weight:800;background:var(--accent);color:var(--on);border-radius:var(--r-pill);padding:0 var(--g4);line-height:1.8;min-width:1.8em;text-align:center;opacity:1}
+.mixrow{display:flex;flex-wrap:wrap;gap:var(--g3) var(--g5);align-items:center;justify-content:space-between}
+.mixrow .btn{flex:none}
+.mixrow>span{flex:1 1 12rem}
+.newslist{margin:0;padding-inline-start:1.2em;display:grid;gap:var(--g2)}
+
+/* setup: chapter, one progress bar, an icon above the heading, one health question per page */
+.obprog{display:grid;gap:var(--g3)}
+.obprog .pbar{height:8px}
+.obprog .spread{min-height:calc(var(--tap) - 10px)}
+.obstep{display:flex;flex-direction:column;gap:var(--g8)}
+.obstep.slide{animation:obin .28s ease-out}
+@keyframes obin{from{opacity:0;transform:translateX(18px)}}
+html[dir=rtl] .obstep.slide{animation-name:obinr}
+@keyframes obinr{from{opacity:0;transform:translateX(-18px)}}
+.obicon{display:grid;place-items:center;width:64px;height:64px;border-radius:var(--r-l);background:var(--shade),var(--panel2);border:1px solid var(--line);color:var(--accent);box-shadow:var(--glow)}
+.obicon .ic{width:34px;height:34px}
+.obstep h1:focus{outline:none}
+.obqn{align-self:flex-start;font-size:var(--fs-s);padding:var(--g2) var(--g6)}
+.layer h1.obq{font-size:clamp(1.4rem,6vw,1.95rem);line-height:1.4}
+.ynbig{display:grid;grid-template-columns:1fr 1fr;gap:var(--g6)}
+.ynbig .btn{min-height:calc(var(--tap) + 34px);font-size:1.45rem}
+
+/* target picker */
+.mstabs{gap:var(--g3)}
+.mslist{grid-template-columns:minmax(0,1fr)}
+.mscard{display:grid;border-radius:var(--r-l)}
+.mscard .opt{width:100%}
+.mscard.on{background:var(--panel2);box-shadow:0 0 0 2px var(--accent)}
+.mscard.on .opt{border-color:transparent;box-shadow:none;background:transparent}
+.msnum{display:flex;align-items:center;justify-content:space-between;gap:var(--g6);padding:0 var(--g7) var(--g6)}
+.stepper.sm{gap:var(--g5)}
+.stepper.sm button{width:var(--tap);height:var(--tap);font-size:1.5rem}
+.stepper.sm output{min-width:3ch;font-size:1.6rem;text-align:center}
+.tgt.done .bar i{background:var(--good)}
+
+/* a finished set: tick, words, pips, and a burst where the finger was */
+.pips{display:inline-flex;gap:var(--g3);justify-content:center}
+.pips i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line)}
+.pips i.on{background:var(--good);border-color:var(--good)}
+.pips i.cur{border-color:var(--accent);box-shadow:var(--glow)}
+.setdone{display:flex;gap:var(--g6);align-items:center;text-align:start;width:100%;background:color-mix(in srgb,var(--good) 12%,var(--panel));border:1px solid var(--good);border-radius:var(--r-l);padding:var(--g6) var(--g8)}
+.setdone.big{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--panel))}
+.tickring{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--good);color:var(--on)}
+.setdone.big .tickring{background:var(--gold)}
+.tickring .ic{width:30px;height:30px;stroke-width:2.6}
+.setdonetext{display:grid;gap:1px}
+.setdonetext b{font-size:1.15rem;line-height:1.3}
+.setdone .encour{font-size:1rem}
+.donebtn{font-size:1.45rem;min-height:calc(var(--tap) + 38px)}
+.donebtn .ic{width:1.6em;height:1.6em}
+.burst{position:fixed;z-index:96;width:0;height:0;pointer-events:none}
+.burst i{position:absolute;left:0;top:0;width:0;height:0}
+.burst u{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;animation:burst .65s cubic-bezier(.2,.8,.3,1) forwards}
+.burst b{position:absolute;left:-28px;top:-28px;width:56px;height:56px;border-radius:50%;border:3px solid var(--gold);animation:ring .55s ease-out forwards}
+.burst.big u{width:12px;height:12px;animation-name:burstbig;animation-duration:.8s}
+@keyframes burst{to{transform:translateX(72px) scale(.2);opacity:0}}
+@keyframes burstbig{to{transform:translateX(116px) scale(.2);opacity:0}}
+@keyframes ring{from{transform:scale(.3);opacity:.9}to{transform:scale(1.8);opacity:0}}
+.trophyring{display:grid;place-items:center;width:104px;height:104px;border-radius:50%;background:color-mix(in srgb,var(--gold) 16%,var(--panel));border:2px solid var(--gold);color:var(--gold);box-shadow:var(--glow)}
+.trophyring .ic{width:56px;height:56px}
+
+/* day streak and this week's seven days: one compact row, so the Start button stays in view */
+.daystrip{gap:var(--g4);padding:var(--g6) var(--g7)}
+.dayrow1{display:flex;flex-wrap:wrap;gap:var(--g4) var(--g7);align-items:center}
+.streak{display:flex;gap:var(--g4);align-items:center;flex:none}
+.streak>div{display:grid;line-height:1.15}
+.streak b{font-size:1.5rem;font-variant-numeric:tabular-nums}
+.streak>div>span{font-size:.7rem;color:var(--muted);font-weight:700;white-space:nowrap}
+.flamebox{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+.flamebox .ic{width:24px;height:24px}
+.streak.lit .flamebox{color:var(--gold);border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--panel))}
+.wdots{flex:1 1 168px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--g1)}
+.wd{display:grid;justify-items:center;gap:1px}
+.wd i{display:grid;place-items:center;width:100%;max-width:26px;aspect-ratio:1;border-radius:50%;border:2px solid var(--line);font-style:normal}
+.wd i .ic{width:62%;height:62%}
+.wd.on i{background:var(--good);border-color:var(--good);color:var(--on)}
+.wd.now i{border-color:var(--accent);box-shadow:var(--glow)}
+.wd.next i{border-style:dashed;opacity:.6}
+.wd em{font-style:normal;font-size:.68rem;font-weight:700;color:var(--muted);line-height:1.3}
+.wd.now em{color:var(--accent)}
+.daystrip .spread{flex-wrap:nowrap;align-items:flex-start}
+.daystrip .spread .ic{width:1.1em;height:1.1em;vertical-align:-.2em;color:var(--good)}
+#streakbest{flex:none;white-space:nowrap}
+.finstreak{width:100%;display:flex;gap:var(--g7);align-items:center}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* centred while it fits, never cut off at the top when it does not */
+.pmain{flex:none;margin-block:auto}
+
+/* small win */
+.card.win{border-color:var(--good);background:var(--shade),color-mix(in srgb,var(--good) 9%,var(--panel))}
+.card.win .eyebrow,.card.win .picbox{color:var(--good)}
+.winrow{display:flex;gap:var(--g6);align-items:center}
+.winrow h3{font-size:1.1rem;line-height:1.45}
+.card.win .btn.good{flex:1 1 auto}
+.wd i .ic circle,.tickring .ic circle{display:none}
+.facts li>span:first-child{flex:none}
+.facts li>b{text-align:end}
+
+/* touch size (4.1): nothing a finger has to hit is under 44 px; the new controls are full size */
+.chip,.btn.sm{min-height:calc(var(--tap) - 6px)}
+button.av{width:44px;height:44px}
+.mstabs .chip,.mixrow .btn{min-height:var(--tap)}
+/* a message never blocks the button underneath it (in 4.0 it swallowed taps for two and a half seconds) */
+.toast{pointer-events:none}
+.toast button{pointer-events:auto}
+/* the facts in the preview (4.2): a box grows with a long word such as "equipment" instead of letting it run over its edge */
+.pvfacts{display:flex;flex-wrap:wrap}
+.pvfacts .stat{flex:1 1 5.5rem;min-width:min-content;align-content:start}
+.pvfacts .stat b{min-width:min-content}
+.pvfacts .stat.num b{white-space:nowrap}
+/* the header of the preview and the coach: on a narrow screen with large text the rest timer drops to a line of its own instead of covering the label */
+.ptop:not(.topbar){flex-wrap:wrap}
+.ptop .cotag{min-width:min-content;white-space:nowrap}
+.ptop .cotimer{margin-inline-start:auto}
+/* short phones (4.2): the exercise screen is packed tighter so that Done stays on the first screen,
+   and the rest ring leaves room for Skip rest. The muscle names of the supporting muscles stay in the preview. */
+@media (max-height:780px){
+ .pmain{gap:var(--g5)}
+ .pmain .figviews.pose{height:min(18vh,128px)}
+ .phead+.layer-in{padding-top:var(--g5)}
+}
+@media (max-height:700px){
+ .pmain{gap:var(--g4)}
+ .pmain .figviews.pose{height:min(16vh,104px)}
+ .pmain .fignames p+p{display:none}
+ #player .btn.huge{min-height:calc(var(--tap) + 16px)}
+ .restring{width:min(86vw,38vh);height:min(86vw,38vh)}
+}

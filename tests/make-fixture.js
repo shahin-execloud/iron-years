@@ -16,23 +16,28 @@ const workout=`(function(n){openPlayer();let logged=0;
     else{cur().secDone[s.sec.id]=true;save();advance()}}
   if(!n&&!PL.end)finishWorkout();closePlayer()})`;
 
-/* Person 1: English, older, health answers, tough coach, large text, a PIN, one finished workout and one half done */
-a.ev(`OB.lang='en';Object.assign(OB.profile,{name:'Maryam',age:'60',exp:'new',goal:GOALS[0][0],days:3,mins:30,coach:'tough',lim:['knees']});
+/* Person 1: English, older, health answers, tough coach, large text, a PIN, two targets (one reached), one finished workout and one half done.
+   From 4.1 also three goals and a small win. */
+a.ev(`OB.lang='en';Object.assign(OB.profile,{name:'Maryam',age:'60',exp:'new',goal:GOALS[0][0],ms:['chair','oneleg'],days:3,mins:30,coach:'tough',lim:['knees']});
   OB.profile.health.q={heart:true,joint:true};OB.profile.health.cond=['bp','arthritis'];OB.profile.eq.band=true;
   OB.ui.skin='ocean';OB.ui.size='l';OB.ui.tap='big';OB.ui.gym=true;OB.voice.on=true;OB.voice.rate=0.8;OB.voice.uri='Test English Voice';
   finishOB();`);
 a.ev(workout+'(0)');
-a.ev(`S.tests.push({d:today(),k:'chair30',v:11});S.acts.push({d:today(),type:'walk',min:30});checkMilestones();save();`);
+a.ev(`S.tests.push({d:today(),k:'chair30',v:15});S.acts.push({d:today(),type:'walk',min:30});checkMilestones();save();`);
 a.ev(workout+'(3)');
+/* from 4.1: a second and a third goal, and today's small win */
+a.ev(`if(typeof goalsOf==='function'){S.profile.goals=[S.profile.goal,'mobility','health'];syncGoals(S.profile);const w=winToday();if(w)doWin(w[0]);save()}`);
 a.ev(`D.profiles.find(p=>p.id===S.id).pin=hashPin('1234',S.id);saveDevice();`);
 const backup=a.ev('backupCode()');
 const first=a.ev('S.id');
 
-/* Person 2: Farsi, younger, more equipment, cheerful coach */
-a.ev(`save();newPerson();OB.lang='fa';Object.assign(OB.profile,{name:'رضا',age:'30',exp:'exp',goal:GOALS[1][0],days:4,mins:45,coach:'cheer'});
+/* Person 2: Farsi, younger, more equipment, cheerful coach, two targets. From 4.1 also two goals and a target with his own number. */
+a.ev(`save();newPerson();OB.lang='fa';Object.assign(OB.profile,{name:'رضا',age:'30',exp:'exp',goal:GOALS[1][0],ms:['pushup20','weeks12'],days:4,mins:45,coach:'cheer'});
   OB.profile.eq.kb=true;OB.profile.eq.trx=true;OB.profile.eq.bar=true;OB.profile.kbs=[8,12,16];OB.ui.skin='day';OB.voice.on=false;
   finishOB();`);
 a.ev(workout+'(0)');
+/* from 4.1: two goals, and a target with a number of his own */
+a.ev(`if(typeof goalsOf==='function'){S.profile.goals=[S.profile.goal,'strength'];syncGoals(S.profile);S.profile.ms=['pushup20','pullupsN'];S.profile.msT=Object.assign({},S.profile.msT,{pullupsN:12});S.msAt=Object.assign({},S.msAt,{pullupsN:{d:today(),n:S.n}});checkMilestones()}`);
 a.ev('save()');
 
 if(a.errors.length){console.error(a.errors.join('\n'));process.exit(1)}
