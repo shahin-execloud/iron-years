@@ -339,6 +339,13 @@ button.nextup{color:inherit;min-height:calc(var(--tap) + 14px)}
 :root.simple .pmain .fignames p+p{display:none}
 .nextup{padding:var(--g4) var(--g6)}
 .nextup .figbox{width:46px;height:56px}.nextup .figbox .fig{height:50px;max-width:42px}
+/* exercise figures (4.2): the exercise position from two angles, drawn on a canvas by js/figure.js in the colours of the look */
+.posecv{display:block;width:100%;height:100%;animation:figin var(--fast) ease-out}
+.figbox.pose{width:68px;height:68px}
+.nextup .figbox.pose{width:58px;height:58px}
+.figviews.pose{display:block;width:100%;max-width:560px;height:min(30vh,230px);border-radius:var(--r-m);border:1px solid var(--line);overflow:hidden;background:var(--panel)}
+.figpair.big .figviews.pose{height:min(40vh,320px)}
+.pmain .figviews.pose{height:min(22vh,164px);max-width:430px}
 .nextup .picbox{width:46px;height:46px}
 .nxlab{color:var(--accent);font-weight:800}
 .nextup .grow{line-height:1.4}
@@ -466,3 +473,26 @@ button.av{width:44px;height:44px}
 /* a message never blocks the button underneath it (in 4.0 it swallowed taps for two and a half seconds) */
 .toast{pointer-events:none}
 .toast button{pointer-events:auto}
+/* the facts in the preview (4.2): a box grows with a long word such as "equipment" instead of letting it run over its edge */
+.pvfacts{display:flex;flex-wrap:wrap}
+.pvfacts .stat{flex:1 1 5.5rem;min-width:min-content;align-content:start}
+.pvfacts .stat b{min-width:min-content}
+.pvfacts .stat.num b{white-space:nowrap}
+/* the header of the preview and the coach: on a narrow screen with large text the rest timer drops to a line of its own instead of covering the label */
+.ptop:not(.topbar){flex-wrap:wrap}
+.ptop .cotag{min-width:min-content;white-space:nowrap}
+.ptop .cotimer{margin-inline-start:auto}
+/* short phones (4.2): the exercise screen is packed tighter so that Done stays on the first screen,
+   and the rest ring leaves room for Skip rest. The muscle names of the supporting muscles stay in the preview. */
+@media (max-height:780px){
+ .pmain{gap:var(--g5)}
+ .pmain .figviews.pose{height:min(18vh,128px)}
+ .phead+.layer-in{padding-top:var(--g5)}
+}
+@media (max-height:700px){
+ .pmain{gap:var(--g4)}
+ .pmain .figviews.pose{height:min(16vh,104px)}
+ .pmain .fignames p+p{display:none}
+ #player .btn.huge{min-height:calc(var(--tap) + 16px)}
+ .restring{width:min(86vw,38vh);height:min(86vw,38vh)}
+}

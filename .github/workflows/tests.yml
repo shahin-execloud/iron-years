@@ -14,13 +14,16 @@ jobs:
       - name: Install the test tools
         run: npm ci
         working-directory: tests
-      - name: Fetch the previous version for the rollback check
-        run: git fetch --depth 1 origin tag v4.0.0 && git worktree add /tmp/iy400 v4.0.0
+      - name: Fetch the two previous versions for the rollback checks
+        run: |
+          git fetch --depth 1 origin tag v4.0.0 && git worktree add /tmp/iy400 v4.0.0
+          git fetch --depth 1 origin tag v4.1.0 && git worktree add /tmp/iy410 v4.1.0
       - name: Run all checks
         run: npm test
         working-directory: tests
         env:
           IRON_YEARS_PREV: /tmp/iy400
+          IRON_YEARS_PREV41: /tmp/iy410
   browser:
     runs-on: ubuntu-latest
     steps:
@@ -30,9 +33,12 @@ jobs:
           python-version: '3.12'
       - name: Install the browser test tools
         run: pip install playwright pillow
+      - name: Fetch the previous version for the update rehearsal
+        run: git fetch --depth 1 origin tag v4.1.0 && git worktree add /tmp/iy410 v4.1.0
       - name: Run the browser journeys in Chrome
         env:
           CHROME_PATH: /usr/bin/google-chrome
+          IRON_YEARS_PREV41: /tmp/iy410
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 &
           sleep 2
@@ -40,3 +46,4 @@ jobs:
           python3 tests/devices.py
           python3 tests/views.py
           python3 tests/v41.py
+          python3 tests/v42.py

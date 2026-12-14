@@ -4,12 +4,53 @@ Every released version has a tag on GitHub (for example `v3.1.0`), created autom
 
 | Version | Released | Tag | Built on branch | Stored data format |
 | --- | --- | --- | --- | --- |
+| 4.2.0 | 2026-12-14 | `v4.2.0` | `feature/exercise-figures` | 4 |
 | 4.1.0 | 2026-12-14 | `v4.1.0` | `feature/goals-targets-habit` | 4 |
 | 4.0.0 | 2026-12-14 | `v4.0.0` | `feature/programme-views`, then `feature/anatomy-design` | 3 |
 | 3.1.0 | 2026-12-13 | `v3.1.0` | `feature/offline-coach` | 2 |
 | 3.0.2 | 2026-12-07 | `v3.0.2` | `main` | 1 |
 
 Version numbers: the first number changes for a big change, the second for a new feature, the third for a bug fix. An upgrade never changes or removes what a person entered; it only adds new settings.
+
+## 4.2.0 · 2026-12-14 · Exercise figures
+
+**Open the app:** https://shahin-execloud.github.io/iron-years/
+
+### New
+- **Every exercise in its position.** All 134 exercises now have a 3D figure that shows the position from two angles, with the equipment: weights, bands, suspension straps, pull-up bar, chairs, benches, walls and steps.
+- **Trained muscles in red.** Main muscles are red and supporting muscles a lighter red on the posed figure, with the names in words underneath as before. The view that shows more of the main muscles comes first.
+- The figures are on the exercise screen, the preview, the Next strip, Today's list, the library, the swap list and the progress tab, and they follow the deep blue, light and high-contrast looks.
+- Some second views look up from floor level, to show muscles that face the floor, such as the chest in a push-up.
+- People who already use the app are told once about the figures. Nobody is told twice: a person who has not yet closed the 4.1 card reads about the figures on that card.
+
+### Improved
+- **Done stays within reach on small phones.** On short screens the exercise screen is packed tighter, so the figure, the exercise name and Done fit on the first screen of a 360 × 640 phone. Before, Done was below the edge on phones shorter than about 740 px.
+- Where Done still cannot fit (extra-large text, or a set with weight buttons), a new set opens scrolled just far enough to show it.
+- On short screens the rest ring is smaller, so Skip rest is on the first screen.
+- Figures in a list are drawn shortly before they scroll into view, where the browser supports it.
+
+### Fixed
+- Every new screen of a workout (the next set, a rest, the finish) now starts at its top. Before, it kept the scroll position of the screen before it.
+- In the preview, a long word such as "equipment" no longer runs over the edge of its box.
+- In the preview and the coach, the rest timer no longer covers the title on a narrow screen with large text.
+- `figures.html` opens as its own page on a phone that has the app installed. The offline cache would have answered with the app.
+
+### Unchanged
+- Everything from 4.1: the setup, several goals, targets, the feedback after a set, the day streak and the small win.
+- The flat front-and-back figure still shows today's muscles and the weekly body map.
+- Nothing new is stored on the phone, and the data format stays 4. Data saved by 4.1.0 opens as it is; upgrades from 4.0.0, 3.1.0 and 3.0.2 work as they did in 4.1.
+- Version 4.1.0 can open data saved by 4.2, so a rollback is possible.
+
+### Under the hood
+- The figures are drawn by the app from one short pose entry per exercise (`js/figure-data.js`). There are no image files; the two new files add about 88 KB and work offline.
+- Adding a figure for a new exercise is one line. `figures.html` shows every figure and lets you try a new one; `docs/FIGURES.md` explains the format, for people and for an AI assistant.
+- The figures were built on 4.0.0 on a branch first numbered 4.1.0. That number went to the release above, so the work was brought onto 4.1.0 and released as 4.2.0.
+- 169 new checks: 21 for the figures themselves (`tests/figures.js`), 49 in a simulated browser (`tests/v42.js`) and 99 in Chrome (`tests/v42.py`), including a real update from an installed 4.1.0. With the earlier ones, 636 simulated and 505 browser checks run on every change.
+
+### Known gaps
+- The figures were checked by eye and in desktop Chrome, not on a real iPhone or Android phone.
+- On a slow phone a large figure may take about half a second to appear the first time it is shown, and the very first one about a second (measured in Chrome slowed down four to six times). The screen itself appears at once, and a figure that was shown before appears at once too.
+- No trainer has reviewed the poses. The muscle map is unchanged from 4.0 and has not been reviewed by a trainer either.
 
 ## 4.1.0 · 2026-12-14 · Friendlier setup, several goals and a daily habit
 

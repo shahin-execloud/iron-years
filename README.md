@@ -22,7 +22,7 @@
 
 Or scan the QR code above with your phone camera.
 
-<img src="docs/screens-en.jpg" alt="Today with the day streak, an exercise with its muscles, the rest timer after a finished set, and the goals page">
+<img src="docs/screens-en.jpg" alt="Today with the day streak, an exercise with its figure from two angles, the rest timer after a finished set, and the goals page">
 
 #### Start in one minute
 
@@ -46,9 +46,15 @@ Or scan the QR code above with your phone camera.
 - **A voice coach** that reads tips aloud in your language, with your choice of voice and coaching style.
 - **Targets and rewards.** 25 targets from a first push-up to a one-arm push-up, with numbers you set yourself, quick fitness checks such as the 30-second chair stand, points, levels and badges.
 - **A daily habit.** A day streak that forgives one missed day a week, and one small win of a few minutes for rest days.
-- **See what you are working.** A body figure lights up the muscles each exercise trains, and the muscle names are written underneath.
+- **See every exercise.** A 3D figure shows the position from two angles, with the equipment, and lights up the muscles the exercise trains. The muscle names are written underneath.
 - **Your whole programme.** Now, Today, Week and Month, one tap apart.
 - **Easy to see and tap.** Large text and buttons for older users, three looks (deep blue, light, high contrast), and the whole app in English or Farsi.
+
+#### New in version 4.2
+
+- **Every exercise in its position.** All 134 exercises have a 3D figure that shows the position from two angles, with the trained muscles in red and the equipment drawn in.
+- The figures are on the exercise screen, the preview, the Next strip, today's list, the library and the swap list, in all three looks.
+- The update arrives by itself and keeps everything you entered.
 
 #### New in version 4.1
 
@@ -113,7 +119,7 @@ Everything stays on the phone: no accounts, no adverts, no tracking. After the f
 - **QR code:** an automatic task (`.github/workflows/qr-code.yml`) redraws `docs/qr-code.svg` and `docs/qr-code.png` and corrects the links on this page after every change, so a renamed or copied repository always gets the right code. To run it yourself: `node .github/make-qr.js https://shahin-execloud.github.io/iron-years/`
 - **Update the app:** change the files, then raise the version in `sw.js` (`CACHE`) and in `js/app.js` (`VERSION`), and add any new file to the list in `sw.js`. Installed apps pick up the update the next time they open with internet.
 - **Tests:** `cd tests && npm install && npm test`. GitHub runs the same checks on every push (see the Actions tab). How the project is organised, and how to release: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
-- **Files:** `index.html` is the app; `js/app.js` the logic, `js/data.js` the exercises and texts in both languages, `js/coach.js` and `js/coach-steps.js` the coach text, `js/icons.js` the drawings; `sw.js` makes it work offline; `manifest-*.webmanifest` hold the home-screen settings; `poster.html` is the printable poster.
+- **Files:** `index.html` is the app; `js/app.js` the logic, `js/data.js` the exercises and texts in both languages, `js/coach.js` and `js/coach-steps.js` the coach text, `js/icons.js` the icons, `js/figure.js` and `js/figure-data.js` the exercise figures; `sw.js` makes it work offline; `manifest-*.webmanifest` hold the home-screen settings; `poster.html` is the printable poster and [`figures.html`](https://shahin-execloud.github.io/iron-years/figures.html) shows every exercise figure.
 - Plain HTML, CSS and JavaScript: no build step and no server code.
 - **Licence:** MIT (see `LICENSE`). The Vazirmatn font is under the SIL Open Font Licence and the QR generator under MIT.
 
@@ -133,7 +139,7 @@ Everything stays on the phone: no accounts, no adverts, no tracking. After the f
 
 یا کد بالا را با دوربین گوشی اسکن کنید.
 
-<img src="docs/screens-fa.jpg" alt="صفحه امروز با روزهای پیاپی، یک حرکت با عضلاتش، زمان‌سنج استراحت بعد از یک ست، و صفحه اولویت‌ها">
+<img src="docs/screens-fa.jpg" alt="صفحه امروز با روزهای پیاپی، یک حرکت با تصویرش از دو زاویه، زمان‌سنج استراحت بعد از یک ست، و صفحه اولویت‌ها">
 
 #### در یک دقیقه شروع کنید
 
@@ -157,9 +163,15 @@ Everything stays on the phone: no accounts, no adverts, no tracking. After the f
 - **مربی صوتی** که نکته‌ها را به زبان خودتان بلند می‌خواند، با صدا و سبک مربی دلخواه شما.
 - **هدف و جایزه.** ۲۵ هدف، از اولین شنا سوئدی تا شنا سوئدی تک‌دست، با عددهایی که خودتان تعیین می‌کنید، سنجش‌های سریع آمادگی مثل آزمون ۳۰ ثانیه‌ای نشست و برخاست، امتیاز، سطح و نشان.
 - **عادت روزانه.** شمارش روزهای پیاپی که یک روز غیبت در هفته را می‌بخشد، و یک قدم کوچک چنددقیقه‌ای برای روزهای استراحت.
-- **ببینید کدام عضله تمرین می‌بیند.** تصویر بدن، عضلاتی را که هر حرکت به کار می‌گیرد روشن می‌کند و نام عضلات زیر آن نوشته می‌شود.
+- **هر حرکت را ببینید.** یک تصویر سه‌بعدی، وضعیت بدن را از دو زاویه همراه با وسایل نشان می‌دهد و عضلاتی را که در آن حرکت تمرین می‌بینند روشن می‌کند. نام عضلات زیر آن نوشته می‌شود.
 - **همه برنامه شما.** «الان»، «امروز»، «هفته» و «ماه»، تنها با یک لمس.
 - **راحت برای دیدن و لمس کردن.** نوشته و دکمه‌های بزرگ برای افراد مسن‌تر، سه ظاهر (آبی تیره، روشن، کنتراست بالا)، و کل برنامه به فارسی یا انگلیسی.
+
+#### تازه‌های نسخه ۴٫۲
+
+- **هر حرکت در وضعیت خودش.** هر ۱۳۴ حرکت یک تصویر سه‌بعدی دارند که وضعیت بدن را از دو زاویه نشان می‌دهد؛ عضلاتی که تمرین می‌بینند قرمز هستند و وسایل هم کشیده شده‌اند.
+- تصویرها روی صفحه حرکت، پیش‌نمایش، نوار «بعدی»، فهرست امروز، بخش آموزش و فهرست جایگزین‌ها دیده می‌شوند و با هر سه ظاهر هماهنگ‌اند.
+- به‌روزرسانی خودش می‌رسد و هر چه وارد کرده‌اید سر جایش می‌ماند.
 
 #### تازه‌های نسخه ۴٫۱
 

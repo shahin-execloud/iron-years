@@ -1,6 +1,6 @@
 /* Iron Years app logic. Everything runs on the device; each person has their own profile. */
 'use strict';
-const VERSION='4.1.0';
+const VERSION='4.2.0';
 /* ============ storage: device list of people + one state per person ============ */
 const DKEY='iy.device';
 function readLS(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
@@ -13,7 +13,8 @@ const DATA=4,BKEY='iy.bak';
 const UPGRADES=[
  {to:2,profile(s){if(!s.voice||typeof s.voice!=='object')s.voice={};if(!('auto' in s.voice))s.voice.auto=false;if(!('news' in s))s.news='3.1'}},
  /* 4.0: the saved colour theme (ui.skin) is kept as it is. The new look is stored next to it as ui.look.
-    seen lists the "what is new" cards a person has closed; it starts empty so the 4.0 card is shown once. */
+    seen lists the "what is new" cards a person has closed; it starts empty so the 4.0 card is shown once.
+    4.2 (exercise figures) stores nothing new: closing its card adds '4.2' to the same list. */
  {to:3,profile(s){if(!s.ui||typeof s.ui!=='object')s.ui={};if(!('look' in s.ui))s.ui.look=LOOKMAP[s.ui.skin]||'navy';if(!Array.isArray(s.seen))s.seen=[]}},
  /* 4.1: several goals, own target numbers, small wins, earned badges and the longest day streak.
     The single goal (profile.goal) is kept as it is; the list of goals is stored next to it as profile.goals. */
@@ -37,8 +38,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function parse(s){const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)}
 function addDays(s,n){return new Date(parse(s)+n*864e5).toISOString().slice(0,10)}
-function blank(id){return{v:3,dv:DATA,id,created:Date.now(),updated:0,lang:curLang(),color:AVCOL[Math.floor(Math.random()*AVCOL.length)],ui:Object.assign({},UIDEF),voice:Object.assign({},VOICEDEF),profile:null,start:today(),n:0,log:[],lv:{},load:{},hist:{},prs:[],swings:0,tests:[],acts:[],cur:null,msDone:{},balN:0,wins:[],badges:{},msAt:{},bestDays:0,seen:['4.0','4.1']}}
-function norm(o,id){const s=Object.assign(blank(id),o||{});if(o&&(o.dv||1)<DATA){s.dv=o.dv||1;if(!('seen' in o))delete s.seen;upgradeProfile(s)}if(!Array.isArray(s.seen))s.seen=['4.0','4.1'];s.ui=Object.assign({},UIDEF,s.ui||{});s.voice=Object.assign({},VOICEDEF,s.voice||{});['log','prs','tests','acts','wins'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});['lv','load','hist','msDone','badges','msAt'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});if(typeof s.bestDays!=='number')s.bestDays=0;return s}
+function blank(id){return{v:3,dv:DATA,id,created:Date.now(),updated:0,lang:curLang(),color:AVCOL[Math.floor(Math.random()*AVCOL.length)],ui:Object.assign({},UIDEF),voice:Object.assign({},VOICEDEF),profile:null,start:today(),n:0,log:[],lv:{},load:{},hist:{},prs:[],swings:0,tests:[],acts:[],cur:null,msDone:{},balN:0,wins:[],badges:{},msAt:{},bestDays:0,seen:['4.0','4.1','4.2']}}
+function norm(o,id){const s=Object.assign(blank(id),o||{});if(o&&(o.dv||1)<DATA){s.dv=o.dv||1;if(!('seen' in o))delete s.seen;upgradeProfile(s)}if(!Array.isArray(s.seen))s.seen=['4.0','4.1','4.2'];s.ui=Object.assign({},UIDEF,s.ui||{});s.voice=Object.assign({},VOICEDEF,s.voice||{});['log','prs','tests','acts','wins'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});['lv','load','hist','msDone','badges','msAt'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});if(typeof s.bestDays!=='number')s.bestDays=0;return s}
 
 /* ============ language helpers: one language at a time ============ */
 function defLang(){return (navigator.language||'').toLowerCase().startsWith('fa')?'fa':'en'}
@@ -320,9 +321,14 @@ function installCard(force){if(isStandalone())return force?`<p class="small mute
 function topbar(){const R=rank();const ds=dayStreak();return `<button class="who" data-act="switch" aria-label="${tr(['Switch person','تغییر فرد'])}">${avatar(prof().name,S.color)}<span style="display:grid;text-align:start;line-height:1.25"><b>${esc(prof().name||tr(['Iron Years','سال‌های آهنین']))}</b><span class="tiny muted">${esc(R.name)}</span></span></button><span style="flex:1"></span><span class="chipstat" id="topstreak">${ic('flame')}<b>${ds}</b><span>${tr(ds===1?['day','روز']:['days','روز'])}</span></span><span class="chipstat">${ic('star')}<b>${R.x.toLocaleString(isFa()?'fa-IR':'en-GB')}</b><span>${tr(['points','امتیاز'])}</span></span>`}
 /* The one-time note for people who upgrade to 4.1. */
 function news41(){return `<div class="card news" id="news41"><h3>${ic('sparkle')} ${tr(['New: several goals, more targets, a day streak','تازه: چند اولویت، هدف‌های بیشتر و روزهای پیاپی'])}</h3>
-  <ul class="newslist small"><li>${tr(['Pick up to three goals. Your plan blends them.','تا سه اولویت انتخاب کنید. برنامه آن‌ها را با هم ترکیب می‌کند.'])}</li><li>${tr(['More targets for every level, with numbers you set yourself.','هدف‌های بیشتر برای هر سطح، با عددهایی که خودتان تعیین می‌کنید.'])}</li><li>${tr(['A day streak, and a small win for rest days.','شمارش روزهای پیاپی، و یک قدم کوچک برای روزهای استراحت.'])}</li></ul>
+  <ul class="newslist small"><li>${tr(['Pick up to three goals. Your plan blends them.','تا سه اولویت انتخاب کنید. برنامه آن‌ها را با هم ترکیب می‌کند.'])}</li><li>${tr(['More targets for every level, with numbers you set yourself.','هدف‌های بیشتر برای هر سطح، با عددهایی که خودتان تعیین می‌کنید.'])}</li><li>${tr(['A day streak, and a small win for rest days.','شمارش روزهای پیاپی، و یک قدم کوچک برای روزهای استراحت.'])}</li>${S.seen.includes('4.2')?'':`<li id="news41fig">${tr(['Every exercise now has a figure that shows the position from two angles.','هر حرکت حالا تصویری دارد که وضعیت بدن را از دو زاویه نشان می‌دهد.'])}</li>`}</ul>
   <p class="small muted">${tr(['Everything you entered is still here.','هر چه وارد کرده بودید سر جایش است.'])}</p>
   <div class="row"><button class="btn primary" data-act="news41goals">${ic('target')} ${tr(['Add goals','افزودن اولویت'])}</button><button class="btn" data-act="news41ok">${ic('check')} ${tr(['Got it','فهمیدم'])}</button></div></div>`}
+/* The one-time note about the exercise figures (4.2), for people who have closed the earlier cards.
+   The 4.0 and the 4.1 card both mention the figures and close this one with them, so nobody is told twice. */
+function news42(){return `<div class="card news" id="news42"><h3>${ic('sparkle')} ${tr(['New: see every exercise','تازه: هر حرکت را ببینید'])}</h3>
+  <p class="small">${tr(['Each exercise now has a figure that shows the position from two angles, with the muscles it trains in red. Tap an exercise to see it larger.','هر حرکت حالا تصویری دارد که وضعیت بدن را از دو زاویه نشان می‌دهد و عضلاتی را که تمرین می‌بینند قرمز می‌کند. برای دیدن تصویر بزرگ‌تر روی حرکت بزنید.'])}</p>
+  <div class="row"><button class="btn primary" data-act="news42ok">${ic('check')} ${tr(['Got it','فهمیدم'])}</button></div></div>`}
 function renderToday(){
   const c=cur();const pl=plan();const P=pl.P;const m=c.mod||{};const tot=pl.secs.reduce((a,s)=>a+s.min,0);
   const exs=pl.secs.flatMap(s=>s.ex||[]);const steps=buildSteps(pl);const done=steps.filter(s=>stepDone(s,c)).length;
@@ -331,11 +337,12 @@ function renderToday(){
   if(healthLevel()==='clearance')h+=`<div class="warn"><h3>${ic('shield')} ${tr(['Please check with your doctor first','لطفاً اول با پزشک خود مشورت کنید'])}</h3><p class="small">${tr(['Some of your answers mean a doctor should check you before you exercise harder. Until then the app keeps sessions gentle: light strength, balance and walking.','بعضی از پاسخ‌هایتان یعنی پیش از ورزش سخت‌تر، بهتر است پزشک شما را معاینه کند. تا آن زمان برنامه جلسه‌ها را ملایم نگه می‌دارد: قدرتی سبک، تعادل و پیاده‌روی.'])}</p><button class="btn sm" data-act="cleared">${ic('check')} ${tr(['My doctor has cleared me','پزشکم اجازه داده است'])}</button></div>`;
   if(!S.seen.includes('4.0')){const lk=LOOKS.find(l=>l[0]===lookOf(S.ui))||LOOKS[0];const coachNew=S.news==='3.1';
     h+=`<div class="card news" id="news"><h3>${ic('sparkle')} ${tr(['New: a fresh look, and your whole programme','تازه: ظاهری نو و همه برنامه شما'])}</h3>
-     <p class="small">${tr([`The app has a new look. Your colour theme is now “${lk[1][0]}”; you can change it under Me. A body figure shows which muscles each exercise works.`,`برنامه ظاهر تازه‌ای دارد. رنگ‌بندی شما حالا «${lk[1][1]}» است و می‌توانید آن را در بخش «من» تغییر دهید. تصویر بدن نشان می‌دهد هر حرکت کدام عضلات را به کار می‌گیرد.`])}</p>
+     <p class="small">${tr([`The app has a new look. Your colour theme is now “${lk[1][0]}”; you can change it under Me. Every exercise has a figure that shows the position from two angles and the muscles it works.`,`برنامه ظاهر تازه‌ای دارد. رنگ‌بندی شما حالا «${lk[1][1]}» است و می‌توانید آن را در بخش «من» تغییر دهید. هر حرکت تصویری دارد که وضعیت بدن را از دو زاویه و عضلات درگیر را نشان می‌دهد.`])}</p>
      <p class="small">${tr(['Use Now, Today, Week and Month at the top to see what comes next. Everything you entered is still here.','با «الان»، «امروز»، «هفته» و «ماه» در بالای صفحه ببینید چه چیزی در پیش است. هر چه وارد کرده بودید سر جایش است.'])}</p>
      ${coachNew?`<p class="small">${tr(['Also new: your step-by-step coach. Tap Coach on any exercise for short, simple steps, read aloud if you like.','همچنین تازه: مربی گام‌به‌گام شما. روی هر حرکت «مربی» را بزنید تا گام‌های کوتاه و ساده را ببینید و اگر خواستید بشنوید.'])}</p>`:''}
      <div class="row"><button class="btn primary" data-act="newsweek">${ic('week')} ${tr(['Show my week','هفته‌ام را نشان بده'])}</button>${coachNew?`<button class="btn" data-act="newsshow">${ic('coach')} ${tr(['Show me the coach','مربی را نشانم بده'])}</button>`:''}<button class="btn" data-act="newsok">${ic('check')} ${tr(['Got it','فهمیدم'])}</button></div></div>`}
   else if(!S.seen.includes('4.1'))h+=news41();
+  else if(!S.seen.includes('4.2'))h+=news42();
   /* a workout that is under way makes today a workout day, whatever the calendar says */
   const kind=done||(PL.open&&!PL.end)?'plan':todayKind();
   h+=dayStrip();if(kind!=='plan')h+=winCard();
@@ -441,7 +448,7 @@ function render(){
   digitize($('top'));digitize(sw);digitize(app)}
 
 /* ============ guided workout player ============ */
-const PL={open:false,vis:false,idx:0,rest:0,restTotal:0,effKey:null,enc:'',hold:0,holdOn:false,timer:0,timerOn:false,t0:0,end:null,last:null};
+const PL={open:false,vis:false,idx:0,rest:0,restTotal:0,effKey:null,enc:'',hold:0,holdOn:false,timer:0,timerOn:false,t0:0,end:null,last:null,scr:null};
 function buildSteps(pl){const st=[];pl.secs.forEach(sec=>{if(sec.list)st.push({t:'list',sec});else if(sec.fin)st.push({t:'timer',sec});else{const n=Math.max(...sec.ex.map(x=>x.p.s));for(let i=0;i<n;i++)sec.ex.forEach(x=>{if(i<x.p.s)st.push({t:'set',sec,x,i})})}});return st}
 function stepDone(s,c){if(s.t==='set'){const st=c.sets[s.x.key];return !!(st&&((st.reps||[])[s.i]!=null||(st.skip||[])[s.i]))}return !!c.secDone[s.sec.id]}
 function plSteps(){return buildSteps(plan())}
@@ -482,7 +489,10 @@ function logSet(s,val,quiet){const st=setEntry(s.x.key);st.reps[s.i]=val;st.skip
 function advance(){const {st}=curStep();PL.effOnly=false;const c=cur();let j=PL.idx+1;while(j<st.length&&stepDone(st[j],c))j++;
   if(j>=st.length){const k=st.findIndex(s=>!stepDone(s,c));if(k<0){finishWorkout();return}j=k}PL.idx=j;PL.rest=0;renderPlayer();announce()}
 function renderPlayer(){const el=$('player');if(!PL.open){el.hidden=true;return}const c=cur();
-  if(PL.end){el.innerHTML=PL.end;digitize(el);return}
+  /* a new screen (the next set, a rest, the finish) starts at its top; the same screen drawn again keeps its place.
+     If Done does not fit on a small phone or with large text, the new set starts scrolled just far enough to show it. */
+  const top0=k=>{if(PL.scr===k)return;PL.scr=k;el.scrollTop=0;const d=el.querySelector('[data-act=pdone]');if(d){const over=Math.ceil(d.getBoundingClientRect().bottom-(window.innerHeight-10));if(over>0)el.scrollTop=over}};
+  if(PL.end){el.innerHTML=PL.end;digitize(el);top0('end');return}
   const {st,s}=curStep();if(!s){closePlayer();return}const doneN=st.filter(z=>stepDone(z,c)).length;const pct=Math.round(100*doneN/st.length);
   const top=`<div class="ptop topbar"><button class="btn sm" data-act="pclose" aria-label="${tr(['Pause and close','توقف و بستن'])}">${ic('close')}<span>${tr(['Close','بستن'])}</span></button><div class="grow"><div class="spread small"><b>${esc(tr(s.sec.name))}</b><span class="muted">${ic('clock')} <span id="elapsed">0:00</span></span></div><div class="pbar"><i style="width:${pct}%"></i></div></div><button class="btn sm" data-act="pfinish">${ic('check')} ${tr(['Finish','پایان'])}</button></div>`;
   let body='';
@@ -521,7 +531,7 @@ function renderPlayer(){const el=$('player');if(!PL.open){el.hidden=true;return}
       <button data-act="pmore" data-k="${x.key}">${ic('more')}${tr(['More','بیشتر'])}</button></div>
      ${nextStrip(st,PL.idx,c)}
      <div class="cues"><b>${tr(['How to do it','روش انجام'])}</b><ul>${e.cues.map(cu=>`<li>${esc(cu)}</li>`).join('')}</ul><span class="small">${link(tr(['Watch a video','دیدن ویدیو']),demo(e))}</span></div></div>`}
-  el.innerHTML=`<div class="phead">${top}<div class="vswbar">${vsw('now')}</div></div><div class="layer-in">${body}</div>`;digitize(el);const e2=$('elapsed');if(e2&&c.t0)e2.textContent=nf(fmt(Math.round((Date.now()-c.t0)/1000)))}
+  el.innerHTML=`<div class="phead">${top}<div class="vswbar">${vsw('now')}</div></div><div class="layer-in">${body}</div>`;digitize(el);top0(PL.idx+(PL.rest>0||PL.effOnly?'r':'s'));const e2=$('elapsed');if(e2&&c.t0)e2.textContent=nf(fmt(Math.round((Date.now()-c.t0)/1000)))}
 
 /* ============ finishing ============ */
 function finishWorkout(){
@@ -805,12 +815,13 @@ document.addEventListener('click',async e=>{
   if(a==='colevel'){const X=coachCtx();const id=+v<0?X.prev:X.next;if(!id||(+v>0&&healthLevel()==='clearance'))return;S.lv[X.p]=X.L.indexOf(id)+1;if(CO.key){const c=cur();delete c.swap[CO.key]}save();closeCoach();if(PL.open){renderPlayer();announce()}else render();toast(tr(+v<0?['Easier version for this exercise from now on','از این به بعد نسخه آسان‌تر این حرکت']:['Harder version from now on. You have got this!','از این به بعد نسخه سخت‌تر. از پسش برمی‌آیید!']));return}
   if(a==='coswap'){const k=CO.key;closeCoach();if(k)swapSheet(k);return}
   if(a==='conoeq'){const c=cur();c.mod.noEq=true;save();closeCoach();closePreview();if(PL.vis)hidePlayer();go('today');toast(tr(['Today uses no equipment','امروز بدون وسیله تمرین می‌کنید']));return}
-  if(a==='newsok'||a==='newsweek'||a==='newsshow'){if(S.news)S.news='';if(!S.seen.includes('4.0'))S.seen.push('4.0');save();if(a==='newsweek'){go('week');return}render();if(a==='newsshow'){const x=plan().secs.flatMap(z=>z.ex||[])[0];if(x)openCoach(x.e.id,x.key)}return}
+  if(a==='newsok'||a==='newsweek'||a==='newsshow'){if(S.news)S.news='';['4.0','4.2'].forEach(v=>{if(!S.seen.includes(v))S.seen.push(v)});save();if(a==='newsweek'){go('week');return}render();if(a==='newsshow'){const x=plan().secs.flatMap(z=>z.ex||[])[0];if(x)openCoach(x.e.id,x.key)}return}
   /* daily habit and targets (4.1) */
   if(a==='windone'){ensureAudio();if(doWin(t.dataset.k)){const got=checkMilestones();save();cheer('win');render();toast(tr([`+${WINPTS} points. Today counts!`,`+${WINPTS} امتیاز. امروز حساب شد!`]));if(got.length)confetti()}return}
   if(a==='winnext'){WINOFF++;render();return}
   if(a==='msmore'){if(msMore(t.dataset.id)){save();render();toast(tr(['New target set. Go for it!','هدف تازه ثبت شد. موفق باشید!']))}return}
-  if(a==='news41ok'||a==='news41goals'){if(!S.seen.includes('4.1'))S.seen.push('4.1');save();if(a==='news41goals'){openOB(true,false,'goal');return}render();return}
+  if(a==='news41ok'||a==='news41goals'){['4.1','4.2'].forEach(v=>{if(!S.seen.includes(v))S.seen.push(v)});save();if(a==='news41goals'){openOB(true,false,'goal');return}render();return}
+  if(a==='news42ok'){if(!S.seen.includes('4.2'))S.seen.push('4.2');save();render();return}
   /* workout player */
   if(a==='play'){openPlayer();return}
   if(a==='playkey'){openPlayer(t.dataset.k);return}

@@ -206,7 +206,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(900); ready = pg.evaluate("async()=>{const r=await navigator.serviceWorker.ready;return !!r.active}")
     cached = pg.evaluate("async()=>{const ks=await caches.keys();const c=await caches.open(ks[0]);return [ks[0],(await c.keys()).map(r=>new URL(r.url).pathname).join(' ')]}")
     ok('NFR-36 the new file is saved for offline use', ready and 'js/habit.js' in cached[1], cached)
-    ok('FR-324 the offline cache carries version 4.1.0', cached[0] == 'iron-years-v4.1.0', cached[0])
+    ok('FR-324 the offline cache carries the app version', cached[0] == 'iron-years-v' + pg.evaluate('()=>VERSION'), cached[0])
     ctx.set_offline(True); pg.reload(); pg.wait_for_timeout(900)
     ok('NFR-36 the app opens without a connection', pg.is_visible('#picker') or pg.is_visible('#daystrip'))
     if pg.is_visible('#picker'): pg.click(f"#picker [data-act=pick][data-id=\"{FX['people']['second']}\"]"); pg.wait_for_timeout(300)

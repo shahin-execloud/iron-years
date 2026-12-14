@@ -14,7 +14,9 @@ Plain HTML, CSS and JavaScript. No build step, no server. `main` is the live app
 | `js/habit.js` | Day streak, small wins, earned badges, and the feedback after a finished set (4.1) |
 | `js/data.js` | Exercises, ladders, questions, goals, targets, small wins and texts in both languages; the list of looks |
 | `js/muscles.js` | The 15 muscle groups and the main and supporting muscles of every exercise |
-| `js/anatomy.js` | The anatomy figure (shapes and drawing) |
+| `js/anatomy.js` | The flat anatomy figure for the body maps (shapes and drawing), and the helpers that put a figure on a screen |
+| `js/figure.js`, `js/figure-data.js` | The exercise figures (4.2): every exercise in its position from two angles, drawn from one pose entry each. See `docs/FIGURES.md` |
+| `figures.html` | Shows every exercise figure, and lets you try a new one. Not part of the installed app |
 | `js/coach.js`, `js/coach-steps.js` | Coach wording, advice, health cautions and the steps for every exercise |
 | `js/icons.js` | Icons |
 | `sw.js` | Offline cache: `CACHE` name and the `FILES` list |
@@ -40,19 +42,22 @@ a form, the app asks first. A rollback must be published under a new, higher ver
 ## Stored data never gets lost
 
 - Storage keys: `iy.device` (people, language, last look), `iy.p.<id>` (one person), `iy.bak` (copy kept before an upgrade).
-- `DATA` in `js/app.js` counts changes to the stored format (1 = 3.0.x, 2 = 3.1, 3 = 4.0, 4 = 4.1). To change the format, raise
+- `DATA` in `js/app.js` counts changes to the stored format (1 = 3.0.x, 2 = 3.1, 3 = 4.0, 4 = 4.1 and 4.2). To change the format, raise
   `DATA` and add one entry to `UPGRADES`. A step may only add settings with default values. It never changes a stored value:
   4.0 keeps the old theme in `ui.skin` and stores the new look next to it as `ui.look`. 4.1 keeps the single goal in
   `profile.goal` and stores the list of goals next to it as `profile.goals`; it also adds `profile.msT` (own target numbers),
   `msAt` (when a target was picked), `wins` (small wins), `badges` (earned badges) and `bestDays` (longest day streak).
-- `seen` lists the "what is new" cards a person has closed. An upgrade leaves it empty so the card shows once; a new person starts with it filled.
-- Before a new release, save what the current version stores:
-  `git worktree add /tmp/old v4.1.0 && node tests/make-fixture.js /tmp/old tests/fixtures/v4.1.0.json`,
+- `seen` lists the "what is new" cards a person has closed (`'4.0'`, `'4.1'`, `'4.2'`). An upgrade leaves it empty so the card shows once; a new person starts with it filled.
+  One card is shown at a time, oldest first. A card that already mentions a later feature closes the later card with it, so nobody is told twice:
+  the 4.0 and the 4.1 card both mention the exercise figures and add `'4.2'` when they are closed. A release that stores nothing new, such as 4.2, adds no upgrade step.
+- Before a new release, save what the current version stores (here for 4.2.0, the version on `main`):
+  `git worktree add /tmp/old v4.2.0 && node tests/make-fixture.js /tmp/old tests/fixtures/v4.2.0.json`,
   then add an upgrade section for that fixture in the newest test file. The older fixtures stay, so every
   release proves it can upgrade from every earlier one.
-- Rollback check: `IRON_YEARS_PREV=/tmp/old npm test` opens data saved by the new version in the previous version's code
-  (GitHub does this on every push with the `v4.0.0` tag).
-- When the plan engine changes, `node tests/make-plan-fixture.js /tmp/old tests/fixtures/plans-v4.1.0.json` saves a fingerprint of the
+- Rollback check: the checks open data saved by the new version in the code of earlier versions. `IRON_YEARS_PREV` is a folder with
+  the 4.0.0 code and `IRON_YEARS_PREV41` one with the 4.1.0 code (GitHub fetches both tags on every push). `tests/v42.py` also uses the
+  4.1.0 folder to rehearse a real update: it installs 4.1.0 in Chrome, then publishes the new version at the same address.
+- When the plan engine changes, `node tests/make-plan-fixture.js /tmp/old tests/fixtures/plans-v4.2.0.json` saves a fingerprint of the
   plans the old version builds, so the checks can prove which plans changed and which did not.
 
 ## Programme views
@@ -68,11 +73,23 @@ a form, the app asks first. A rollback must be published under a new, higher ver
 ## The figure and the looks
 
 - `musclesOf(id)` reads `js/muscles.js`. To add an exercise, add one line there; the tests fail if an exercise has no main muscle.
-- `figThumb(id)` is the small picture for lists, `figPair(id, lang)` the front and back views with the muscle names, `figSvg(view, main, supporting)` one view.
-  All figures on a page refer to one set of shapes that `figDefs()` puts in the page once.
+- `figThumb(id)` is the small picture for lists and `figPair(id, lang)` the large one with the muscle names. From 4.2 both show the exercise in its
+  position from two angles: they write a `<canvas data-pose="id">` that `js/figure.js` draws in the colours of the look. See `docs/FIGURES.md`.
+- `figSvg(view, main, supporting)` is one view of the flat front-and-back figure. It is used for the body maps (Today's muscles, the weekly map)
+  and for an exercise that has no pose yet. All flat figures on a page refer to one set of shapes that `figDefs()` puts in the page once.
 - To redraw the figure, edit the point lists in `tools/make-anatomy.js` and run it. See `docs/ARTWORK.md`.
 - Red (`--hot`, `--warm`) is only for muscles. Warnings use `--bad` (amber) with an icon and words.
 - A new look is one more block in `css/tokens.css` with the same names, plus one line in `LOOKS` in `js/data.js`.
+- A figure is drawn when it comes on or near the screen, one per turn of the event loop, and the picture is remembered, so a screen that is
+  drawn again (a tick of the timer, a changed number) shows it at once. `data-drawn` on the canvas names the look it was drawn in.
+
+## The workout player on short phones (4.2)
+
+- `renderPlayer()` starts every new screen (the next set, a rest, the finish) at its top; `PL.scr` names the screen last drawn, so a screen
+  that is only drawn again keeps its place. If Done does not fit, a new set is scrolled just far enough to show it.
+- `css/app.css` packs the exercise screen tighter when the screen is under 780 px high, and again under 700 px (smaller figure, smaller gaps,
+  only the main muscles named, a smaller rest ring). `tests/v42.py` measures 360 × 640, 375 × 667 and 360 × 740: the figure, the name
+  and Done must be on the first screen with nothing to scroll.
 
 ## Goals, targets and the daily habit (4.1)
 
@@ -101,5 +118,5 @@ a form, the app asks first. A rollback must be published under a new, higher ver
 `openCoach(id, key)` shows any exercise in the `#coach` layer; `key` is the workout slot when it is opened
 from a workout. The layer sits above the player and the preview, so the timer and the current set carry on underneath.
 
-To add an exercise: add it to `EXD` and a ladder in `js/data.js`, its steps to `js/coach-steps.js`, and its muscles to `js/muscles.js`.
-The tests fail if an exercise has no steps, a step is longer than 15 words, the two languages are mixed, or it has no main muscle.
+To add an exercise: add it to `EXD` and a ladder in `js/data.js`, its steps to `js/coach-steps.js`, its muscles to `js/muscles.js`, and its pose to `js/figure-data.js`.
+The tests fail if an exercise has no steps, a step is longer than 15 words, the two languages are mixed, it has no main muscle, or it has no figure.

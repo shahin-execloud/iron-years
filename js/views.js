@@ -150,11 +150,11 @@ function openPreview(id,key,i){if(!S||!S.profile||!EXD[id])return;closeSheet();P
 function closePreview(){if(!PV.open)return;PV.open=false;const el=$('preview');el.hidden=true;el.innerHTML=''}
 function renderPreview(){const el=$('preview');if(!PV.open||!S){el.hidden=true;return}
   const e=exOf(PV.id);const x=previewX();const tt=coachTimerText();const live=PL.open&&!PL.end;const mine=x&&(PV.i==null||PV.i===S.n);
-  const facts=[];if(x){const [lo,hi]=range(x.e,x.p);facts.push([`${x.p.s} × ${lo}–${hi}`,tr(['sets','ست'])+' × '+unitLabel(x.e)])}
-  facts.push([esc(tr(EQL[e.eq])),tr(['equipment','وسیله'])]);if(x&&x.e.lv)facts.push([`${x.e.lv}/${x.e.max}`,tr(['level','سطح'])]);
+  const facts=[];if(x){const [lo,hi]=range(x.e,x.p);facts.push([`${x.p.s} × ${lo}–${hi}`,tr(['sets','ست'])+' × '+unitLabel(x.e),1])}
+  facts.push([esc(tr(EQL[e.eq])),tr(['equipment','وسیله'])]);if(x&&x.e.lv)facts.push([`${x.e.lv}/${x.e.max}`,tr(['level','سطح']),1]);
   el.innerHTML=`<div class="layer-in"><div class="ptop"><button class="btn" data-act="pvclose">${ic('close')} ${tr(['Close','بستن'])}</button><span class="grow small muted cotag">${ic('expand')} ${tr(['Preview','پیش‌نمایش'])}</span><span class="tag good cotimer" id="pvtimer" ${tt?'':'hidden'}>${tt}</span></div>
    <h1 class="cohead">${esc(e.n)}</h1>${exFigBig(PV.id)}
-   <div class="pvfacts" id="pvfacts">${facts.map(f=>`<div class="stat"><b>${f[0]}</b><span>${f[1]}</span></div>`).join('')}</div>
+   <div class="pvfacts" id="pvfacts">${facts.map(f=>`<div class="stat${f[2]?' num':''}"><b>${f[0]}</b><span>${f[1]}</span></div>`).join('')}</div>
    ${COACH_EX[PV.id]?`<button class="btn huge primary" data-act="coach" data-id="${PV.id}"${mine?` data-k="${PV.key}"`:''}>${ic('coach')} ${tr(['Coach: show me how','مربی: نشانم بده چطور'])}</button>`:''}
    <div class="cues"><b>${tr(['How to do it','روش انجام'])}</b><ul>${e.cues.map(cu=>`<li>${esc(cu)}</li>`).join('')}</ul></div>
    ${mine&&!live?`<button class="btn wide" data-act="pvstart" data-k="${PV.key}">${ic('play')} ${tr(['Do this exercise now','همین حالا این حرکت را انجام بده'])}</button>`:''}

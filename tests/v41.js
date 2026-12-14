@@ -40,12 +40,12 @@ const setDays=(a,days,extra)=>{a.w.__d=days;a.ev(`S.log=window.__d.map((d,i)=>({
 /* ================= 1. version and files ================= */
 section('Version and files (FR-322, FR-324)');
 const data=loadApp({lang:'en'});
-t('FR-324 the app is version 4.1.0 and the offline cache carries the same number',()=>{assert.strictEqual(data.ev('VERSION'),'4.1.0');assert(read('sw.js').includes("const CACHE='iron-years-v4.1.0'"))});
+t('FR-324 the app and the offline cache carry the same version number, 4.1.0 or later',()=>{const v=data.ev('VERSION');assert(/^\d+\.\d+\.\d+$/.test(v));const [a,b]=v.split('.').map(Number);assert(a>4||(a===4&&b>=1),v);assert(read('sw.js').includes("const CACHE='iron-years-v"+v+"'"))});
 t('FR-322 the stored-data format is 4 and one upgrade step leads to it',()=>{assert.strictEqual(data.ev('DATA'),4);eq(data.ev('UPGRADES.map(u=>u.to)'),[2,3,4])});
 t('FR-324 the new file is loaded before the app starts and is saved for offline use',()=>{const ix=read('index.html');assert(ix.indexOf('js/habit.js')>0&&ix.indexOf('js/habit.js')<ix.indexOf('js/app.js'));assert(/'\.\/js\/habit\.js'/.test(read('sw.js')))});
 t('FR-324 every file the page loads is in the offline list',()=>{const sw=read('sw.js');[...read('index.html').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).forEach(f=>assert(sw.includes("'./"+f+"'"),f+' is not saved for offline use'))});
 t('the version history has a section for 4.1.0',()=>{const c=read('CHANGELOG.md');assert(/^## 4\.1\.0 · \d{4}-\d{2}-\d{2} · /m.test(c));assert(/\| 4\.1\.0 \|/.test(c))});
-t('NFR-40 the release adds less than 60 KB to the app',()=>{const size=['index.html','poster.html','sw.js'].concat(fs.readdirSync(path.join(ROOT,'js')).map(f=>'js/'+f),fs.readdirSync(path.join(ROOT,'css')).map(f=>'css/'+f)).reduce((a,f)=>a+fs.statSync(path.join(ROOT,f)).size,0);assert(size-418331<60000,'added '+(size-418331)+' bytes')});
+t('NFR-40 the release adds less than 60 KB to the app (the exercise figures of 4.2 are counted in v42.js)',()=>{const size=['index.html','poster.html','sw.js'].concat(fs.readdirSync(path.join(ROOT,'js')).filter(f=>!/^figure/.test(f)).map(f=>'js/'+f),fs.readdirSync(path.join(ROOT,'css')).map(f=>'css/'+f)).reduce((a,f)=>a+fs.statSync(path.join(ROOT,f)).size,0);assert(size-418331<60000,'added '+(size-418331)+' bytes')});
 data.close();
 
 /* ================= 2. one health question at a time ================= */
@@ -402,7 +402,7 @@ t('the fixture is real 4.0.0 data with two people',()=>{assert.strictEqual(FX.ve
 t('US-313 the upgraded app starts with no errors',()=>eq(U.errors,[]));
 t('NFR-37 every value stored by 4.0 is unchanged after the upgrade',()=>{const out=[];for(const k of Object.keys(FX.storage)){assert(after[k]!=null,k+' missing');deepKept(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k,out)}eq(out.filter(x=>!MARK.test(x.split(':')[0])),[])});
 t('FR-322 the upgrade only adds the list of goals, target numbers, target start marks, small wins, badges and the best streak',()=>{const out=[];for(const k of Object.keys(FX.storage))addedKeys(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k.startsWith('iy.p.')?'profile':'device',out);eq([...new Set(out)].sort(),['profile.badges','profile.bestDays','profile.msAt','profile.profile.goals','profile.profile.msT','profile.wins'])});
-t('FR-322 the version markers are raised',()=>{const d=JSON.parse(after['iy.device']);assert.strictEqual(d.dv,4);assert.strictEqual(d.ver,'4.1.0');assert.strictEqual(JSON.parse(after['iy.p.'+FX.people.first]).dv,4)});
+t('FR-322 the version markers are raised',()=>{const d=JSON.parse(after['iy.device']);assert.strictEqual(d.dv,4);assert.strictEqual(d.ver,data.ev('VERSION'));assert.strictEqual(JSON.parse(after['iy.p.'+FX.people.first]).dv,4)});
 t('US-313 an untouched copy of the 4.0 data is kept on the phone',()=>{const b=JSON.parse(after['iy.bak']);eq(b.data,FX.storage);assert.strictEqual(b.dv,3);assert.strictEqual(b.from,'4.0.0')});
 t('US-313 my stored goal becomes the first of my goals',()=>{const a=JSON.parse(after['iy.p.'+FX.people.first]),b=JSON.parse(after['iy.p.'+FX.people.second]);eq(a.profile.goals,[old1.profile.goal]);eq(b.profile.goals,[old2.profile.goal]);assert.strictEqual(a.profile.goal,old1.profile.goal);eq(a.profile.ms,old1.profile.ms)});
 t('US-313 no setup question is asked again, and both people are listed',()=>{assert(U.$('#ob').hidden);assert(!U.$('#picker').hidden);const s=U.text('#picker');assert(s.includes('Maryam')&&s.includes('رضا'))});
@@ -411,12 +411,13 @@ t('US-313 the PIN is still required and still works',()=>{assert(!U.$('#pinlayer
 t('US-313 targets, progress, points and the half-finished workout are as she left them',()=>{assert.strictEqual(U.ev('S.n'),old1.n);eq(U.ev('JSON.parse(JSON.stringify(S.log))'),old1.log);eq(U.ev('JSON.parse(JSON.stringify(S.lv))'),old1.lv);eq(U.ev('JSON.parse(JSON.stringify(S.hist))'),old1.hist);eq(U.ev('JSON.parse(JSON.stringify(S.msDone))'),old1.msDone);eq(U.ev('JSON.parse(JSON.stringify(cur().sets))'),old1.cur.sets);assert(/Continue workout/.test(U.text('#app .hero')))});
 t('US-313 language, look, text size and voice are as she left them',()=>{assert.strictEqual(U.ev('S.lang'),'en');const out=[];deepKept(old1.ui,U.ev('JSON.parse(JSON.stringify(S.ui))'),'ui',out);deepKept(old1.voice,U.ev('JSON.parse(JSON.stringify(S.voice))'),'voice',out);eq(out,[]);const c=U.w.document.documentElement.classList;assert(c.contains('fs-l')&&c.contains('big'))});
 t('US-313 her targets keep their numbers and show under the new name',()=>{const tg=U.$('#targets');assert(tg);assert(/Your targets/.test(tg.textContent));assert.strictEqual(tg.querySelectorAll('.tgt').length,old1.profile.ms.length)});
-t('US-314 she is told once what is new, in her language',()=>{const n=U.$('#news41');assert(n);assert(!U.$('#news'));assert(/several goals/.test(n.textContent));assert(/targets/.test(n.textContent));assert(/day streak/.test(n.textContent));assert(/Everything you entered is still here/.test(n.textContent));assert.strictEqual(n.querySelectorAll('li').length,3);assertEnglishOnly(U,n,'news')});
+t('US-314 she is told once what is new, in her language',()=>{const n=U.$('#news41');assert(n);assert(!U.$('#news'));assert(/several goals/.test(n.textContent));assert(/targets/.test(n.textContent));assert(/day streak/.test(n.textContent));assert(/Everything you entered is still here/.test(n.textContent));assert.strictEqual(n.querySelectorAll('li:not(#news41fig)').length,3);assertEnglishOnly(U,n,'news')});
+t('US-314 coming from 4.0, the same card also tells her about the exercise figures, so she gets one card and not two',()=>{const f=U.$('#news41 #news41fig');assert(f);assert(/position from two angles/.test(f.textContent));assert(!U.$('#news42'))});
 U.click('#news41 [data-act=news41goals]');
 t('US-314 one button opens the goals page, with her goal chosen as the main one',()=>{assert(!U.$('#ob').hidden);assert.strictEqual(U.ev('obSteps()[OB.step]'),'goal');const on=U.$$('#ob [data-act=obgoal][aria-pressed=true]');assert.strictEqual(on.length,1);assert.strictEqual(on[0].dataset.v,old1.profile.goal);assert.strictEqual(on[0].querySelector('.ord').textContent,'Main')});
 U.click('#ob [data-act=obgoal][data-v=muscle]');U.ev("OB.step=obSteps().indexOf('ready');renderOB()");U.click('#ob [data-act=obdone]');
 t('US-313 she can add a goal without answering anything again',()=>{eq(U.ev('S.profile.goals'),[old1.profile.goal,'muscle']);assert.strictEqual(U.ev('S.profile.goal'),old1.profile.goal);assert.strictEqual(U.ev('S.n'),old1.n);eq(U.ev('S.profile.ms'),old1.profile.ms)});
-t('FR-323 the card is closed for good',()=>{assert(!U.$('#news41'));eq(JSON.parse(U.storage()['iy.p.'+FX.people.first]).seen,['4.0','4.1'])});
+t('FR-323 the card is closed for good, and the figures card with it',()=>{assert(!U.$('#news41'));assert(!U.$('#news42'));eq(JSON.parse(U.storage()['iy.p.'+FX.people.first]).seen,['4.0','4.1','4.2'])});
 const stored41=U.storage();
 t('US-313 the second person is untouched until they open the app, and sees the card too',()=>{U.ev('showPicker()');U.click(`#picker [data-act=pick][data-id="${FX.people.second}"]`);assert.strictEqual(U.ev('S.profile.name'),'رضا');assert(U.$('#news41'));assertFarsiOnly(U,U.$('#news41'),'news fa');U.click('#news41 [data-act=news41ok]');assert(!U.$('#news41'));assert(U.$('#ob').hidden)});
 t('no JavaScript errors after the upgrade',()=>eq(U.errors,[]));
@@ -427,7 +428,7 @@ t('US-313 a backup code made in 4.0 restores and is upgraded the same way',()=>{
   t(`US-313 a backup code made in ${v.slice(1)} still restores`,()=>{const R0=loadApp({voices:[EN],now:WED});assert.strictEqual(R0.ev(`restoreFrom(${JSON.stringify(fx.backup)})`),true);assert.strictEqual(R0.ev('S.dv'),4);assert(R0.ev('S.profile.goals.length')===1);R0.close()});
   V.close()});
 {const N=loadApp({lang:'en',now:WED});onboard(N,{goals:['lean','power']});
- t('FR-323 a person who starts with 4.1 sees no "what is new" card',()=>{assert(!N.$('#news41'));assert(!N.$('#news'));eq(N.ev('S.seen'),['4.0','4.1'])});
+ t('FR-323 a person who starts with the current version sees no "what is new" card',()=>{assert(!N.$('#news41'));assert(!N.$('#news'));assert(!N.$('#news42'));eq(N.ev('S.seen'),['4.0','4.1','4.2'])});
  t('FR-303 if an earlier version changed the single goal, that goal leads the list again',()=>{N.ev("S.profile.goal='health'");eq(N.ev('goalsOf()'),['health','lean','power']);N.ev("S.profile.goal='power'");eq(N.ev('goalsOf()'),['power','lean']);N.ev("S.profile.goals=['lean','nonsense','lean','power','muscle','health'];S.profile.goal='lean'");eq(N.ev('goalsOf()'),['lean','power','muscle'])});
  N.close()}
 /* Rollback: version 4.0 must be able to read what 4.1 stores. Needs the 4.0 code in a folder:

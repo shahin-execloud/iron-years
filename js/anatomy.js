@@ -1,4 +1,4 @@
-/* Iron Years: the anatomy figure. One original body figure, front and back, drawn here as vector shapes.
+/* Iron Years: the anatomy figure and the muscle names. One original body figure, front and back, drawn here as vector shapes.
    Each of the 15 muscle groups is its own region. Main muscles are filled red, supporting muscles a lighter red.
    The shapes are made with tools/make-anatomy.js; the muscles per exercise are in js/muscles.js. Nothing is loaded from outside. */
 'use strict';
@@ -27,11 +27,18 @@ function figSvg(v,main,sup,o){o=o||{};const has=k=>ANAT[v][k];const lv=o.lv;let 
     main.forEach(k=>{if(has(k))hi+=(o.glow?`<use href="#m${v}-${k}" class="glow" style="fill:var(--hot)" filter="url(#fGlow)" opacity=".75"/>`:'')+`<use href="#m${v}-${k}" class="hot" fill="url(#gHot)"/>`})}
   let vb=FIG_VB;if(o.crop&&main.length){const up=main.every(k=>FIG_UP.includes(k)),low=main.every(k=>!FIG_UP.includes(k));vb=up?'8 24 84 98':low?'14 88 72 124':FIG_VB}
   return `<svg class="fig${o.cls?' '+o.cls:''}" viewBox="${vb}" aria-hidden="true" focusable="false" data-view="${v}"><use href="#fg${v}"/>${hi}<use href="#ln${v}"/></svg>`}
-/* small picture for lists: the view that shows the main muscles, cropped to the half of the body that works */
-function figThumb(id){const m=musclesOf(id);return `<span class="figbox" data-fig="${id}">${figSvg(figSide(m.main),m.main,m.sup,{crop:true})}</span>`}
+/* 4.2: an exercise is shown in its position, from two angles, drawn by js/figure.js from js/figure-data.js.
+   The flat front-and-back figure above is still used for the body maps (Today's muscles, the weekly map),
+   and for an exercise that has no pose yet. */
+const hasPose=id=>typeof IYFigure!=='undefined'&&IYFigure.has(id);
+const poseCv=(id,one)=>`<canvas class="posecv" data-pose="${id}"${one?' data-view="0"':''} aria-hidden="true"></canvas>`;
+/* small picture for lists: the exercise position, one view */
+function figThumb(id){if(hasPose(id))return `<span class="figbox pose" data-fig="${id}">${poseCv(id,true)}</span>`;
+  const m=musclesOf(id);return `<span class="figbox" data-fig="${id}">${figSvg(figSide(m.main),m.main,m.sup,{crop:true})}</span>`}
 const muscleNames=(list,li)=>list.map(k=>MUSCLES[k][li]);
-/* both views, the one with the main muscles first, and the muscle names in words underneath */
+/* two views, the one that shows more of the main muscles first, and the muscle names in words underneath */
 function figPair(id,li,big){const m=musclesOf(id);const a=figSide(m.main),b=a==='f'?'b':'f';const side={f:['Front','جلو'],b:['Back','پشت']};const sepr=li?'، ':', ';
-  return `<div class="figpair${big?' big':''}" data-fig="${id}"><div class="figviews">${[a,b].map(v=>`<figure>${figSvg(v,m.main,m.sup,{glow:true})}<figcaption>${side[v][li]}</figcaption></figure>`).join('')}</div>
+  const views=hasPose(id)?`<div class="figviews pose">${poseCv(id)}</div>`:`<div class="figviews">${[a,b].map(v=>`<figure>${figSvg(v,m.main,m.sup,{glow:true})}<figcaption>${side[v][li]}</figcaption></figure>`).join('')}</div>`;
+  return `<div class="figpair${big?' big':''}" data-fig="${id}">${views}
    <div class="fignames"><p><span class="mkey hot"></span><b>${['Main muscles','عضلات اصلی'][li]}:</b> ${muscleNames(m.main,li).join(sepr)}</p>${m.sup.length?`<p><span class="mkey warm"></span><b>${['Also working','عضلات کمکی'][li]}:</b> ${muscleNames(m.sup,li).join(sepr)}</p>`:''}</div></div>`}
 if(typeof document!=='undefined'&&document.body&&!document.getElementById('figdefs'))document.body.insertAdjacentHTML('afterbegin',figDefs());
