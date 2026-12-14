@@ -45,7 +45,18 @@ Or scan the QR code above with your phone camera.
 - **A step-by-step coach for every exercise.** Tap **Coach** for short, simple steps, when to breathe, common mistakes and a safety note, in your coach's style. It can read the steps aloud and works without internet.
 - **A voice coach** that reads tips aloud in your language, with your choice of voice and coaching style.
 - **Goals and rewards.** 3-month goals, quick fitness checks such as the 30-second chair stand, points, levels and badges.
-- **Easy to see and tap.** Large text and buttons for older users, six colour themes, and the whole app in English or Farsi.
+- **See what you are working.** A body figure lights up the muscles each exercise trains, and the muscle names are written underneath.
+- **Your whole programme.** Now, Today, Week and Month, one tap apart.
+- **Easy to see and tap.** Large text and buttons for older users, three looks (deep blue, light, high contrast), and the whole app in English or Farsi.
+
+#### New in version 4.0
+
+- **A new look.** Deep blue, with fine white lines and one clear main button on every screen. Light and high-contrast looks are still there.
+- **A body figure** shows the muscles each exercise works: main muscles in red, supporting muscles in a lighter red, with the names in words.
+- **Now, Today, Week, Month.** See the next exercise, today's full workout, your week and the month ahead. Swipe or tap to move between them; your set and timer carry on.
+- **Next strip.** While you train, see what comes next and what equipment to get ready. Tap it for a preview.
+- **Clearer buttons.** Every icon is redrawn and has a word next to it.
+- The update arrives by itself and keeps everything you entered. Your earlier colour theme becomes the closest new look.
 
 #### New in version 3.1
 
@@ -134,7 +145,18 @@ Everything stays on the phone: no accounts, no adverts, no tracking. After the f
 - **مربی گام‌به‌گام برای هر حرکت.** روی **«مربی»** بزنید تا گام‌های کوتاه و ساده، زمان دم و بازدم، اشتباه‌های رایج و نکته ایمنی را به سبک مربی خودتان ببینید. می‌تواند گام‌ها را بلند بخواند و بدون اینترنت کار می‌کند.
 - **مربی صوتی** که نکته‌ها را به زبان خودتان بلند می‌خواند، با صدا و سبک مربی دلخواه شما.
 - **هدف و جایزه.** هدف‌های سه‌ماهه، سنجش‌های سریع آمادگی مثل آزمون ۳۰ ثانیه‌ای نشست و برخاست، امتیاز، سطح و نشان.
-- **راحت برای دیدن و لمس کردن.** نوشته و دکمه‌های بزرگ برای افراد مسن‌تر، شش رنگ‌بندی، و کل برنامه به فارسی یا انگلیسی.
+- **ببینید کدام عضله کار می‌کند.** یک پیکره، عضلاتی را که هر حرکت به کار می‌گیرد روشن می‌کند و نام عضلات زیر آن نوشته می‌شود.
+- **همه برنامه شما.** «الان»، «امروز»، «هفته» و «ماه»، تنها با یک لمس.
+- **راحت برای دیدن و لمس کردن.** نوشته و دکمه‌های بزرگ برای افراد مسن‌تر، سه ظاهر (آبی تیره، روشن، کنتراست بالا)، و کل برنامه به فارسی یا انگلیسی.
+
+#### تازه‌های نسخه ۴٫۰
+
+- **ظاهر تازه.** آبی تیره با خط‌های سفید ظریف و یک دکمه اصلی روشن در هر صفحه. ظاهر روشن و کنتراست بالا هم سر جایشان هستند.
+- **پیکره بدن** نشان می‌دهد هر حرکت کدام عضلات را به کار می‌گیرد: عضلات اصلی با قرمز، عضلات کمکی با قرمز روشن‌تر، همراه با نام آن‌ها.
+- **الان، امروز، هفته، ماه.** حرکت بعدی، کل تمرین امروز، هفته و ماه پیش رو را ببینید. با کشیدن انگشت یا یک لمس جابه‌جا شوید؛ ست و زمان‌سنج شما ادامه پیدا می‌کند.
+- **نوار «بعدی».** هنگام تمرین ببینید چه چیزی در پیش است و چه وسیله‌ای را آماده کنید. برای پیش‌نمایش روی آن بزنید.
+- **دکمه‌های روشن‌تر.** همه آیکون‌ها از نو کشیده شده‌اند و کنار هر کدام یک کلمه هست.
+- به‌روزرسانی خودش می‌رسد و هر چه وارد کرده‌اید سر جایش می‌ماند. رنگ‌بندی قبلی شما به نزدیک‌ترین ظاهر تازه تبدیل می‌شود.
 
 #### تازه‌های نسخه ۳٫۱
 

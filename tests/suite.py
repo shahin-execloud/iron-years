@@ -143,13 +143,13 @@ with sync_playwright() as p:
     pg.click('[data-act=vo][data-k=on]'); pg.wait_for_timeout(100)
     ok('S2 English voice list shows the English voice', pg.is_visible('#vosel'))
     purity(pg,'en','coach and voice')
-    pg.click('[data-act=obnext]'); pg.click('[data-act=ui][data-k=skin][data-v=ocean]'); purity(pg,'en','look')
+    pg.click('[data-act=obnext]'); pg.click('[data-act=ui][data-k=look][data-v=light]'); purity(pg,'en','look')
     pg.click('[data-act=obnext]'); pg.click('[data-act=obdone]'); pg.wait_for_timeout(500)
     ex2=plan_ex(pg); sid=secs(pg)
     ok('S2 full kit uses weighted and strap moves', any(e['eq'] in ('kb','trx','bar') for e in ex2), ex2)
     ok('S2 60-minute plan has power, three pairs and a finisher', all(k in sid for k in ['pow','A','B','C','fin']), sid)
     ok('S2 veteran starts mid-ladder', pg.evaluate("()=>S.lv.squat")>2, pg.evaluate("()=>S.lv"))
-    ok('S2 has its own look (ocean) and language (English)', pg.evaluate("()=>[document.documentElement.dataset.skin,document.documentElement.dir]")==['ocean','ltr'])
+    ok('S2 has its own look (light) and language (English)', pg.evaluate("()=>[document.documentElement.dataset.look,document.documentElement.dir]")==['light','ltr'])
     for v in ['today','progress','library','plan']:
         pg.goto(URL+'#'+v); pg.wait_for_timeout(250); purity(pg,'en',f'tab {v}'); pg.screenshot(path=os.path.join(SHOTS,f's2-{v}.png'))
     # full workout through the player
@@ -181,7 +181,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300)
     ok('S2 PIN saved', pg.evaluate(f"()=>!!D.profiles.find(p=>p.id==='{s2_id}').pin"))
     # separation
-    ok('Profiles are stored separately', pg.evaluate(f"()=>{{const a=JSON.parse(localStorage.getItem('iy.p.{s1_id}'));const b=JSON.parse(localStorage.getItem('iy.p.{s2_id}'));return a.n===1&&b.n===1&&a.ui.skin!==b.ui.skin&&a.lang==='fa'&&b.lang==='en'&&a.acts.length===1&&b.acts.length===0}}"))
+    ok('Profiles are stored separately', pg.evaluate(f"()=>{{const a=JSON.parse(localStorage.getItem('iy.p.{s1_id}'));const b=JSON.parse(localStorage.getItem('iy.p.{s2_id}'));return a.n===1&&b.n===1&&a.ui.look!==b.ui.look&&a.lang==='fa'&&b.lang==='en'&&a.acts.length===1&&b.acts.length===0}}"))
     pg.click('[data-act=switch] >> nth=0'); pg.wait_for_timeout(200)
     pg.click(f'[data-act=pick][data-id="{s2_id}"]'); pg.wait_for_timeout(200)
     ok('PIN pad appears for a protected person', pg.is_visible('.pinpad'))
@@ -235,11 +235,11 @@ with sync_playwright() as p:
     ok('Bundled font works offline', fonts>=1, fonts)
     ctx.set_offline(False)
 
-    # ---------- Scenario 5: desktop width and every skin ----------
+    # ---------- Scenario 5: desktop width and every look ----------
     pg2=ctx.new_page(); hook(pg2,'desk'); pg2.set_viewport_size({'width':1200,'height':900}); pg2.goto(URL); pg2.wait_for_timeout(500)
     if pg2.is_visible('#picker'): pg2.click(f'[data-act=pick][data-id="{s1_id}"]'); pg2.wait_for_timeout(300)
-    for sk in ['night','day','ocean','forest','rose','contrast']:
-        pg2.evaluate(f"()=>{{S.ui.skin='{sk}';render()}}"); pg2.wait_for_timeout(60)
+    for sk in ['navy','light','contrast']:
+        pg2.evaluate(f"()=>{{S.ui.look='{sk}';render()}}"); pg2.wait_for_timeout(60)
     pg2.screenshot(path=os.path.join(SHOTS,'desk.png'))
     ok('No horizontal overflow on phone or desktop', pg2.evaluate("()=>document.documentElement.scrollWidth<=innerWidth+1") and pg.evaluate("()=>document.documentElement.scrollWidth<=innerWidth+1"))
     b.close()

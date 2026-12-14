@@ -1,6 +1,6 @@
 /* Iron Years offline support: keeps the whole app on the device so it opens without internet. */
-const CACHE='iron-years-v3.1.0';
-const FILES=['./','./index.html','./css/app.css','./js/data.js','./js/icons.js','./js/coach.js','./js/coach-steps.js','./js/app.js','./vendor/qrcode.js','./fonts/vazirmatn-arabic.woff2','./fonts/vazirmatn-latin.woff2','./manifest-en.webmanifest','./manifest-fa.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/apple-touch-icon.png','./icons/favicon-32.png'];
+const CACHE='iron-years-v4.0.0';
+const FILES=['./','./index.html','./css/tokens.css','./css/app.css','./js/data.js','./js/icons.js','./js/muscles.js','./js/anatomy.js','./js/coach.js','./js/coach-steps.js','./js/views.js','./js/app.js','./vendor/qrcode.js','./fonts/vazirmatn-arabic.woff2','./fonts/vazirmatn-latin.woff2','./manifest-en.webmanifest','./manifest-fa.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/apple-touch-icon.png','./icons/favicon-32.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});

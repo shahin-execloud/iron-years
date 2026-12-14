@@ -251,8 +251,10 @@ const COACHES={
   done:[['Stimulus delivered, {0}. Recovery now drives the gains.','Data logged, {0}. Protein and sleep do the rest.'],['محرک وارد شد، {0}. حالا ریکاوری پیشرفت را می‌سازد.','داده‌ها ثبت شد، {0}. پروتئین و خواب بقیه کار را انجام می‌دهند.']],
   set:[['Set logged.','Good stimulus.','Effort noted.','Clean repetition quality.'],['ست ثبت شد.','محرک خوبی بود.','تلاش ثبت شد.','کیفیت تکرارها خوب بود.']]}
 };
-const SKINS=[['night',['Night','شب'],'#0d121b','#f0814f'],['day',['Daylight','روز'],'#f5f2ec','#c2410c'],['ocean',['Ocean','اقیانوس'],'#0b1d2a','#38bdf8'],['forest',['Forest','جنگل'],'#0e1a15','#f4a259'],['rose',['Rose','گل‌سرخ'],'#1a1117','#ff7aa8'],['contrast',['High contrast','کنتراست بالا'],'#000000','#ffd60a']];
-const UIDEF={skin:'night',size:'m',tap:'std',gym:false,sound:true,vibe:true,beeps:true,motion:true,simple:false};
+/* The three looks of version 4.0, and the look each earlier colour theme maps to. */
+const LOOKS=[['navy',['Deep blue','آبی تیره'],'#050d1c','#6fd0ff'],['light',['Light','روشن'],'#edf2fa','#0a56c2'],['contrast',['High contrast','کنتراست بالا'],'#000000','#ffd60a']];
+const LOOKMAP={night:'navy',ocean:'navy',forest:'navy',rose:'navy',day:'light',contrast:'contrast'};
+const UIDEF={look:'navy',skin:'night',size:'m',tap:'std',gym:false,sound:true,vibe:true,beeps:true,motion:true,simple:false};
 const VOICEDEF={on:false,uri:'',rate:0.95,count:true,tips:true,auto:false};
 
 /* Programme */

@@ -9,7 +9,7 @@ const URL_='https://shahin-execloud.github.io/iron-years/';
 
 function voice(name,lang){return{name,lang,voiceURI:name,default:false,localService:true}}
 
-/* opt: storage {key:rawString}, voices [voice()], lang 'en'|'fa' (browser language), root (folder with the app) */
+/* opt: storage {key:rawString}, voices [voice()], lang 'en'|'fa' (browser language), root (folder with the app), now (fixed date) */
 function loadApp(opt){
   opt=opt||{};const root=opt.root||ROOT;
   let html=fs.readFileSync(path.join(root,'index.html'),'utf8');
@@ -23,6 +23,8 @@ function loadApp(opt){
   const dom=new JSDOM(html,{url:URL_,runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
     for(const k of Object.keys(opt.storage||{}))w.localStorage.setItem(k,opt.storage[k]);
     w.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}});
+    /* opt.now: a fixed date and time, so views that depend on the day of the week can be checked on any day */
+    if(opt.now){const R=w.Date,fixed=new R(opt.now).getTime();w.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(fixed)}static now(){return fixed}}}
     w.scrollTo=()=>{};
     Object.defineProperty(w.navigator,'language',{value:opt.lang==='fa'?'fa-IR':'en-GB',configurable:true});
     /* speech: records what would be spoken; tests finish an utterance with w.__endSpeech() */

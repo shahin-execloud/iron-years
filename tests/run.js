@@ -39,7 +39,7 @@ const data=A0.ev('({EXD,COACH_EX,COACH_FAM,COACH_STYLE,COACH_HELP,COACH_GEN,COAC
 const ids=Object.keys(data.EXD);
 const entry=(id,l,s)=>A0.ev(`coachEntry(${JSON.stringify(id)},'${l}','${s}')`);
 t('app starts with no JavaScript errors',()=>eq(A0.errors,[]));
-t('version is 3.1.0',()=>assert.strictEqual(data.VERSION,'3.1.0'));
+t('the app is version 4.0.0 with stored-data format 3',()=>{assert.strictEqual(data.VERSION,'4.0.0');assert.strictEqual(data.DATA,3)});
 t('FR-103 every exercise in the app has coach steps',()=>{const miss=ids.filter(i=>!data.COACH_EX[i]);eq(miss,[])});
 t('FR-103 no coach steps for exercises that do not exist',()=>eq(Object.keys(data.COACH_EX).filter(i=>!data.EXD[i]),[]));
 t('FR-103 every exercise belongs to a known family',()=>eq(ids.filter(i=>!data.COACH_FAM[data.COACH_EX[i][0]]),[]));
@@ -75,7 +75,7 @@ t('NFR-02 every file in the offline list exists',()=>eq(FILES.filter(f=>f!=='./'
 t('NFR-02 the page is served from the same saved set as its scripts',()=>assert(/caches\.open\(CACHE\)\.then\(c=>c\.match\('\.\/index\.html'\)\)/.test(sw)));
 t('NFR-12 the whole app downloads in under 3 MB',()=>{const n=FILES.filter(f=>f!=='./').reduce((s,f)=>s+fs.statSync(path.join(ROOT,f)).size,0);assert(n<3*1024*1024,'size is '+n)});
 t('NFR-03 the page loads nothing from other websites',()=>assert(!/(?:src|href)="https?:/.test(index)));
-t('NFR-03 the app code never calls the network',()=>['js/app.js','js/coach.js','js/coach-steps.js','js/data.js','js/icons.js'].forEach(f=>assert(!/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource/.test(read(f)),f)));
+t('NFR-03 the app code never calls the network',()=>['js/app.js','js/views.js','js/anatomy.js','js/muscles.js','js/coach.js','js/coach-steps.js','js/data.js','js/icons.js'].forEach(f=>assert(!/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource/.test(read(f)),f)));
 t('FR-102 coach text ships as data files, separate from the logic',()=>{assert(!/COACH_EX\s*=/.test(appjs));assert(/const COACH_EX=/.test(read('js/coach-steps.js')))});
 t('FR-114 new versions switch in by themselves when nobody is mid-task',()=>assert(/if\(busy\(\)\)toast\(/.test(appjs)&&/else nw\.postMessage\('skip'\)/.test(appjs)));
 t('the app shell has the coach layer and loads the coach files before the logic',()=>{assert(index.includes('id="coach"'));assert(index.indexOf('js/coach-steps.js')<index.indexOf('js/app.js'))});
@@ -251,7 +251,7 @@ const after=U.storage();
 t('the fixture is real 3.0.2 data with two people',()=>{assert.strictEqual(FX.version,'3.0.2');assert.strictEqual(JSON.parse(FX.storage['iy.device']).profiles.length,2)});
 t('US-107 the upgraded app starts with no errors',()=>eq(U.errors,[]));
 t('NFR-01 every value stored by 3.0.2 is unchanged after the upgrade',()=>{const out=[];for(const k of Object.keys(FX.storage)){assert(after[k]!=null,k+' missing');deepKept(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k,out)}eq(out,[])});
-t('FR-113 the upgrade only adds the new settings and the data version',()=>{const out=[];for(const k of Object.keys(FX.storage))addedKeys(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k.startsWith('iy.p.')?'profile':'device',out);eq([...new Set(out)].sort(),['device.dv','device.ver','profile.dv','profile.news','profile.voice.auto'])});
+t('FR-113 the upgrade only adds the new settings and the data version',()=>{const out=[];for(const k of Object.keys(FX.storage))addedKeys(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k.startsWith('iy.p.')?'profile':'device',out);eq([...new Set(out)].sort(),['device.dv','device.ver','profile.dv','profile.news','profile.seen','profile.ui.look','profile.voice.auto'])});
 t('FR-113 new settings get their default values',()=>{for(const id of Object.values(FX.people)){const p=JSON.parse(after['iy.p.'+id]);assert.strictEqual(p.voice.auto,false);assert.strictEqual(p.dv,data.DATA)}});
 t('FR-113 an untouched copy of the 3.0.2 data is kept on the phone',()=>{const b=JSON.parse(after['iy.bak']);eq(b.data,FX.storage);assert.strictEqual(b.dv,1)});
 t('US-107 no set-up question is asked again',()=>assert(U.$('#ob').hidden));
@@ -261,7 +261,7 @@ t('US-107 the PIN is still required',()=>{assert(!U.$('#pinlayer').hidden);asser
 FX.pin.split('').forEach(d=>U.click(`#pinlayer [data-act=pin][data-v="${d}"]`));
 t('US-107 the old PIN still opens the profile',()=>{assert(U.$('#pinlayer').hidden);assert.strictEqual(U.ev('S.profile.name'),'Maryam')});
 const old1=JSON.parse(FX.storage['iy.p.'+FX.people.first]);
-t('US-107 language, look and voice are as she left them',()=>{assert.strictEqual(U.ev('S.lang'),'en');eq(U.ev('JSON.parse(JSON.stringify(S.ui))'),old1.ui);assert.strictEqual(U.ev('S.voice.uri'),old1.voice.uri);assert.strictEqual(U.ev('S.voice.rate'),old1.voice.rate);assert.strictEqual(U.w.document.documentElement.dataset.skin,'ocean')});
+t('US-107 language, look and voice are as she left them',()=>{assert.strictEqual(U.ev('S.lang'),'en');{const out=[];deepKept(old1.ui,U.ev('JSON.parse(JSON.stringify(S.ui))'),'ui',out);eq(out,[])}assert.strictEqual(U.ev('S.voice.uri'),old1.voice.uri);assert.strictEqual(U.ev('S.voice.rate'),old1.voice.rate);assert.strictEqual(U.w.document.documentElement.dataset.skin,'ocean')});
 t('US-107 plan and progress are as she left them',()=>{assert.strictEqual(U.ev('S.n'),old1.n);assert.strictEqual(U.ev('S.log.length'),old1.log.length);eq(U.ev('JSON.parse(JSON.stringify(S.lv))'),old1.lv);eq(U.ev('JSON.parse(JSON.stringify(S.tests))'),old1.tests);eq(U.ev('JSON.parse(JSON.stringify(S.msDone))'),old1.msDone)});
 t('US-107 her half-finished workout is still there',()=>{eq(U.ev('JSON.parse(JSON.stringify(cur().sets))'),old1.cur.sets);assert(/Continue workout/.test(U.text('#app')))});
 t('US-110 the "what is new" card appears once, in her language',()=>{assert(U.$('#news'));assert(/step-by-step coach/.test(U.text('#news')));assertEnglishOnly(U,U.$('#news'),'news')});

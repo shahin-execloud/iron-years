@@ -1,0 +1,46 @@
+/* Iron Years design values (version 4.0). Every colour, size, spacing, corner, shading and glow is named here once.
+   css/app.css uses only these names, so a change here changes every screen.
+   LOOK: deep navy, blue surfaces with soft shading, fine white contour lines. Red is kept for highlighted muscles only;
+   warnings are amber with an icon and words. Three looks: navy (default), light and high contrast.
+   TYPE: Vazirmatn for both languages, bundled for offline use. */
+@font-face{font-family:'Vazirmatn';font-style:normal;font-display:swap;font-weight:100 900;src:url(../fonts/vazirmatn-arabic.woff2) format('woff2-variations'),url(../fonts/vazirmatn-arabic.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'Vazirmatn';font-style:normal;font-display:swap;font-weight:100 900;src:url(../fonts/vazirmatn-latin.woff2) format('woff2-variations'),url(../fonts/vazirmatn-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+/* ---- colour: navy (default) ---- */
+:root,[data-look=navy]{
+ --bg:#050d1c;--panel:#0b1a33;--panel2:#132a4d;--line:#2a4672;--text:#edf4ff;--muted:#a9bddb;
+ --accent:#6fd0ff;--accent2:#a9e4ff;--on:#04162b;--good:#46e0ae;--gold:#ffcf5a;--bad:#ffa033;
+ --hero:linear-gradient(160deg,#143462 0%,#0a1c3a 55%,#07142b 100%);--onhero:#edf4ff;--hero-line:#3d67a6;--hero-tint:rgba(111,208,255,.12);--hero-accent:#6fd0ff;--hero-on:#04162b;
+ --fig-hi:#3f76c2;--fig-lo:#0c2147;--mus-hi:#5596e8;--mus-lo:#143463;--fig-line:#eef5ff;
+ --hot:#e0142c;--hot-hi:#ff7a86;--warm:#d2566a;--warm-hi:#ffaab4;
+ --shade:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,0) 62%);--edge:inset 0 1px 0 rgba(255,255,255,.09);
+ --glow:0 0 18px rgba(111,208,255,.38);--glow-hot:0 0 14px rgba(224,20,44,.6);--lift:0 10px 30px rgba(0,0,0,.45);--scrim:rgba(1,6,16,.66);
+ --av-ink:#07142b;--qr-bg:#ffffff;--swatch-line:rgba(160,185,220,.5);color-scheme:dark}
+/* ---- colour: light ---- */
+[data-look=light]{
+ --bg:#edf2fa;--panel:#ffffff;--panel2:#dfe8f6;--line:#a9bcd8;--text:#08182f;--muted:#40567a;
+ --accent:#0a56c2;--accent2:#0a56c2;--on:#ffffff;--good:#096b4a;--gold:#855700;--bad:#a04a00;
+ --hero:linear-gradient(160deg,#17407a 0%,#0c2550 60%,#0a1c3a 100%);--onhero:#edf4ff;--hero-line:#5f8fd0;--hero-tint:rgba(255,255,255,.14);--hero-accent:#8fdcff;--hero-on:#04162b;
+ --fig-hi:#8fb3e6;--fig-lo:#2f5391;--mus-hi:#a9c8f4;--mus-lo:#3f68ab;--fig-line:#ffffff;
+ --hot:#d3122a;--hot-hi:#ff7a86;--warm:#e07585;--warm-hi:#ffc4cb;
+ --shade:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0) 62%);--edge:inset 0 1px 0 rgba(255,255,255,.9);
+ --glow:0 0 14px rgba(10,86,194,.3);--glow-hot:0 0 12px rgba(211,18,42,.45);--lift:0 10px 26px rgba(20,45,90,.22);--scrim:rgba(8,24,47,.5);
+ --av-ink:#07142b;--qr-bg:#ffffff;--swatch-line:rgba(60,90,140,.5);color-scheme:light}
+/* ---- colour: high contrast ---- */
+[data-look=contrast]{
+ --bg:#000000;--panel:#0a0a0a;--panel2:#1c1c1c;--line:#bdbdbd;--text:#ffffff;--muted:#f0f0f0;
+ --accent:#ffd60a;--accent2:#ffe55c;--on:#000000;--good:#3ee09a;--gold:#ffd60a;--bad:#ffb347;
+ --hero:linear-gradient(160deg,#0a0a0a 0%,#0a0a0a 100%);--onhero:#ffffff;--hero-line:#ffd60a;--hero-tint:rgba(255,255,255,.16);--hero-accent:#ffd60a;--hero-on:#000000;
+ --fig-hi:#8fb4ff;--fig-lo:#1d3a7a;--mus-hi:#a9c6ff;--mus-lo:#2a4f9c;--fig-line:#ffffff;
+ --hot:#ff2640;--hot-hi:#ff8a94;--warm:#e87f8c;--warm-hi:#ffd0d5;
+ --shade:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,0));--edge:inset 0 0 0 0 rgba(255,255,255,0);
+ --glow:0 0 0 2px #ffd60a;--glow-hot:0 0 12px rgba(255,38,64,.7);--lift:0 10px 30px rgba(0,0,0,.6);--scrim:rgba(0,0,0,.8);
+ --av-ink:#000000;--qr-bg:#ffffff;--swatch-line:rgba(255,255,255,.7);color-scheme:dark}
+
+/* ---- type, spacing, corners, touch size: the same in every look ---- */
+:root{--font:'Vazirmatn',Tahoma,system-ui,-apple-system,'Segoe UI',sans-serif;
+ --fs-xs:.78rem;--fs-s:.86rem;--fs-m:1rem;--fs-h3:1.04rem;--fs-h2:1.2rem;--fs-h1:1.55rem;
+ --g1:2px;--g2:4px;--g3:6px;--g4:8px;--g5:10px;--g6:12px;--g7:14px;--g8:16px;--g9:18px;
+ --r-xs:6px;--r-s:12px;--r-m:16px;--r-l:22px;--r-pill:999px;
+ --fast:.28s;--tap:50px;font-size:17px}
+:root.fs-l{font-size:20px}:root.fs-xl{font-size:23px}:root.big{--tap:62px}
