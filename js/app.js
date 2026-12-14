@@ -184,7 +184,7 @@ function chime(){try{if(S.ui.sound)[660,880,990].forEach((f,i)=>tone(f,i*.18,.6,
 function beep(){try{if(S.ui.sound&&S.ui.beeps)tone(880,0,.14,.22)}catch(e){}}
 async function wakeOn(){try{if(navigator.wakeLock&&!WAKE)WAKE=await navigator.wakeLock.request('screen')}catch(e){}}
 function wakeOff(){try{WAKE&&WAKE.release()}catch(e){}WAKE=null}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&PL.open){WAKE=null;wakeOn()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&PL.open&&PL.vis){WAKE=null;wakeOn()}});
 
 /* ============ look and feel ============ */
 function applyUI(){const src=obOpen&&OB?OB:S;const u=Object.assign({},UIDEF,(src&&src.ui)||{});const h=document.documentElement;const f=curLang()==='fa';
@@ -211,6 +211,8 @@ function voiceUI(vs,lang){const L=langVoices(lang);const ok=('speechSynthesis' i
   <button class="btn" data-act="votest">${ic('speaker')} ${tr(['Test the voice','امتحان صدا'])}</button>`:''}`}
 
 /* ============ small UI helpers ============ */
+function exFig(id,pat,bare){const p=picto(pat||patOf(id));return bare?p:`<span class="picbox">${p}</span>`}
+function exFigBig(id,pat){return `<div class="pvfig">${picto(pat||patOf(id))}</div>`}
 function ringSvg(v,max,col){const r=26,c=2*Math.PI*r,p=Math.min(1,max?v/max:0);return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--panel2)" stroke-width="8"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(c*p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/></svg>`}
 function avatar(name,color,cls){const ch=(String(name||'').trim()[0]||'?').toUpperCase();return `<span class="av ${cls||''}" style="background:${esc(color||AVCOL[0])}" aria-hidden="true">${esc(ch)}</span>`}
 function link(n,u){return `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`}
@@ -233,7 +235,6 @@ function installCard(force){if(isStandalone())return force?`<p class="small mute
 function topbar(){const R=rank();return `<button class="who" data-act="switch" aria-label="${tr(['Switch person','تغییر فرد'])}">${avatar(prof().name,S.color)}<span style="display:grid;text-align:start;line-height:1.25"><b>${esc(prof().name||tr(['Iron Years','سال‌های آهنین']))}</b><span class="tiny muted">${esc(R.name)}</span></span></button><span style="flex:1"></span><span class="chipstat" title="${tr(['Week streak','هفته پیاپی'])}">${ic('flame')}${weekStreak()}</span><span class="chipstat">${ic('star')}${R.x.toLocaleString(isFa()?'fa-IR':'en-GB')}</span>`}
 function renderToday(){
   const c=cur();const pl=plan();const P=pl.P;const m=c.mod||{};const tot=pl.secs.reduce((a,s)=>a+s.min,0);
-  const wk=weekCounts()[weekKey(today())]||0;const act=weekActive();const bal=needBal();
   const exs=pl.secs.flatMap(s=>s.ex||[]);const steps=buildSteps(pl);const done=steps.filter(s=>stepDone(s,c)).length;
   const lessonIx=P.w%LESSONS.length;const Ls=LESSONS[lessonIx];const Lt=Ls[LI()+1];
   let h='';
@@ -241,10 +242,11 @@ function renderToday(){
   if(S.news==='3.1')h+=`<div class="card news" id="news"><h3>${ic('sparkle')} ${tr(['New: your step-by-step coach','تازه: مربی گام‌به‌گام شما'])}</h3><p class="small">${tr(['Tap Coach on any exercise for short, simple steps, read aloud if you like. It works without internet, and everything you entered is still here.','روی هر حرکت «مربی» را بزنید تا گام‌های کوتاه و ساده را ببینید و اگر خواستید بشنوید. بدون اینترنت کار می‌کند و هر چه وارد کرده بودید سر جایش است.'])}</p><div class="row"><button class="btn primary" data-act="newsshow">${ic('coach')} ${tr(['Show me','نشانم بده'])}</button><button class="btn" data-act="newsok">${ic('check')} ${tr(['Got it','فهمیدم'])}</button></div></div>`;
   h+=`<section class="hero"><div class="eyebrow">${ic('sparkle')} ${greetWord()}${prof().name?(isFa()?'، ':', ')+'<span data-raw>'+esc(prof().name)+'</span>':''}</div>
    <h1>${tr(["Today's workout","تمرین امروز"])}: ${esc(tr(pl.T.n))}</h1><p class="small muted">${coachLine('hi')}</p>
-   <div class="pics">${exs.slice(0,6).map(x=>`<span title="${esc(x.e.n)}">${picto(x.pat)}</span>`).join('')}</div>
+   <div class="pics">${exs.slice(0,6).map(x=>`<span title="${esc(x.e.n)}">${exFig(x.e.id,x.pat,true)}</span>`).join('')}</div>
    <div class="spread small"><span>${ic('clock')} ${tr([`About ${tot} minutes`,`حدود ${tot} دقیقه`])}</span><span>${tr([`Session ${S.n+1}`,`جلسه ${S.n+1}`])} · ${tr(PHASES[P.phase].n)} · ${tr(['week','هفته'])} ${P.wib+1}/4${P.deload?' · '+tr(['lighter week','هفته سبک']):''}</span></div>
    ${done?`<div class="bar"><i style="width:${Math.round(100*done/steps.length)}%"></i></div>`:''}
-   <button class="btn white" data-act="play">${ic('play')} ${tr(done?['Continue workout','ادامه تمرین']:['Start workout','شروع تمرین'])}</button></section>`;
+   <button class="btn white" data-act="play">${ic('play')} ${tr(PL.open&&!PL.end?['Back to my workout','برگشت به تمرین']:done?['Continue workout','ادامه تمرین']:['Start workout','شروع تمرین'])}</button></section>`;
+  h+=todayList(pl,c);
   h+=installCard();
   h+=`<div class="card"><b>${tr(['Adjust today','تنظیم امروز'])}</b><div class="chips">
    <button class="chip" data-act="mod" data-k="short" aria-pressed="${!!m.short}">${ic('clock')} ${tr(['Short on time','وقت کم دارم'])}</button>
@@ -252,16 +254,10 @@ function renderToday(){
    <button class="chip" data-act="mod" data-k="noEq" aria-pressed="${!!m.noEq}">${ic('noeq')} ${tr(['No equipment today','امروز وسیله ندارم'])}</button>
    <button class="chip" data-act="sore" aria-pressed="${!!(m.sore&&m.sore.length)}">${ic('hurt')} ${tr(['Something hurts','جایی درد می‌کند'])}</button></div></div>`;
   h+=`<div class="card"><div class="spread"><h2>${tr(['This week','این هفته'])}</h2><button class="btn sm" data-act="activity">${ic('plus')} ${tr(['Log a walk or activity','ثبت پیاده‌روی یا فعالیت'])}</button></div>
-   <div class="rings"><div class="ring">${ringSvg(wk,prof().days||3,'var(--accent)')}<div><b>${wk}/${prof().days||3}</b><span>${tr(['strength sessions','جلسه قدرتی'])}</span></div></div>
-   <div class="ring">${ringSvg(act,150,'var(--good)')}<div><b>${act}/150</b><span>${tr(['active minutes','دقیقه تحرک'])}</span></div></div>
-   ${bal?`<div class="ring">${ringSvg(weekBalance(),3,'var(--gold)')}<div><b>${weekBalance()}/3</b><span>${tr(['balance days','روز تعادل'])}</span></div></div>`:''}</div></div>`;
+   ${weekRings()}</div>`;
   const ms=(prof().ms||[]).map(id=>MILESTONES.find(x=>x[0]===id)).filter(Boolean);
   if(ms.length)h+=`<div class="card"><h2>${ic('mountain')} ${tr(['Your goals','اهداف شما'])}</h2>${ms.map(mm=>{const v=msProg(mm);const pc=Math.round(100*(v||0));return `<div class="stack" style="gap:6px"><div class="spread"><b>${tr(mm[1])}</b><span class="tag ${S.msDone[mm[0]]?'good':'gold'}">${S.msDone[mm[0]]?ic('check')+' '+tr(['Done','انجام شد']):pc+'%'}</span></div><div class="bar"><i style="width:${pc}%"></i></div><span class="small muted">${esc(msNext(mm))}</span></div>`}).join('')}</div>`;
   h+=`<div class="card adv"><div class="eyebrow">${ic('book')} ${tr(["Coach's note","نکته مربی"])}</div><h3>${esc(Lt[0])}</h3><p class="small">${esc(Lt[1])}</p><div class="row"><button class="btn sm" data-act="say" data-t="${esc(Lt[0]+'. '+Lt[1])}">${ic('speaker')} ${tr(['Listen','گوش دادن'])}</button><span class="small muted">${link(tr(SOURCES[Ls[0]][0]),SOURCES[Ls[0]][1])}</span></div></div>`;
-  h+=`<div class="secs">${pl.secs.map(s=>{const sd=s.ex?s.ex.every(x=>{const st=c.sets[x.key];return st&&Array.from({length:x.p.s},(_,i)=>(st.reps||[])[i]!=null||(st.skip||[])[i]).every(Boolean)}):!!c.secDone[s.id];
-    return `<section class="sec${sd?' done':''}"><div class="sh"><h3>${tr(s.name)}</h3><span class="tag">${s.min} ${tr(['min','دقیقه'])}</span></div>${
-     s.ex?s.ex.map(x=>{const [lo,hi]=range(x.e,x.p);return `<div class="exrow"><button class="picbox" data-act="playkey" data-k="${x.key}" aria-label="${esc(x.e.n)}">${picto(x.pat)}</button><div class="grow"><h3>${esc(x.e.n)}</h3><span class="small muted">${x.p.s} × ${lo}–${hi} ${unitLabel(x.e)}${x.e.swapped?' · '+tr(['swapped today','امروز عوض شده']):''}</span></div><button class="btn sm" data-act="swap" data-k="${x.key}" aria-label="${tr(['Swap exercise','عوض کردن حرکت'])}">${ic('swap')}</button></div>`}).join('')
-     :s.fin?`<p class="small">${esc(tr(s.fin.t))}</p>`:`<p class="small muted">${s.list.slice(0,3).map(tr).map(esc).join(' · ')}</p>`}</section>`}).join('')}</div>`;
   return h}
 function renderProgress(){
   const R=rank();const t=today();const days={},acts={};S.log.forEach(l=>days[l.d]=1);S.acts.forEach(a=>acts[a.d]=1);
@@ -332,27 +328,34 @@ function howItWorks(){const E=!isFa();
 function render(){
   if(!S)return;applyUI();
   $('top').innerHTML=topbar();
-  const app=$('app');app.innerHTML=view==='progress'?renderProgress():view==='library'?renderLibrary():view==='plan'?renderPlan():renderToday();
+  /* The Today tab comes back to the view the person was last on; tapped again, it goes to Today. */
+  const tt=document.querySelector('.tabs a[data-tab=today]');if(tt)tt.setAttribute('href',view==='today'||pview==='now'?'#today':'#'+pview);
+  const sw=$('vsw');sw.hidden=view!=='today';sw.innerHTML=view==='today'?vsw(pview):'';
+  const app=$('app');app.innerHTML=view==='progress'?renderProgress():view==='library'?renderLibrary():view==='plan'?renderPlan():pview==='week'?renderWeek():pview==='month'?renderMonth():renderToday();
   document.querySelectorAll('.tabs a').forEach(a=>a.toggleAttribute('aria-current',false));const t=document.querySelector(`.tabs a[data-tab="${view}"]`);if(t)t.setAttribute('aria-current','page');
-  digitize($('top'));digitize(app)}
+  digitize($('top'));digitize(sw);digitize(app)}
 
 /* ============ guided workout player ============ */
-const PL={open:false,idx:0,rest:0,restTotal:0,effKey:null,enc:'',hold:0,holdOn:false,timer:0,timerOn:false,t0:0,end:null};
+const PL={open:false,vis:false,idx:0,rest:0,restTotal:0,effKey:null,enc:'',hold:0,holdOn:false,timer:0,timerOn:false,t0:0,end:null};
 function buildSteps(pl){const st=[];pl.secs.forEach(sec=>{if(sec.list)st.push({t:'list',sec});else if(sec.fin)st.push({t:'timer',sec});else{const n=Math.max(...sec.ex.map(x=>x.p.s));for(let i=0;i<n;i++)sec.ex.forEach(x=>{if(i<x.p.s)st.push({t:'set',sec,x,i})})}});return st}
 function stepDone(s,c){if(s.t==='set'){const st=c.sets[s.x.key];return !!(st&&((st.reps||[])[s.i]!=null||(st.skip||[])[s.i]))}return !!c.secDone[s.sec.id]}
 function plSteps(){return buildSteps(plan())}
 function firstOpen(steps){const c=cur();const i=steps.findIndex(s=>!stepDone(s,c));return i<0?steps.length-1:i}
-function openPlayer(key){const c=cur();if(!c.t0){c.t0=Date.now();save()}ensureAudio();wakeOn();const st=plSteps();
-  PL.open=true;PL.end=null;PL.rest=0;PL.holdOn=false;PL.timerOn=false;PL.idx=key?Math.max(0,st.findIndex(s=>s.t==='set'&&s.x.key===key&&!stepDone(s,c))):firstOpen(st);if(PL.idx<0)PL.idx=firstOpen(st);
-  $('player').hidden=false;ensureTick();renderPlayer();announce()}
-function closePlayer(){PL.open=false;PL.rest=0;PL.holdOn=false;PL.timerOn=false;$('player').hidden=true;wakeOff();try{speechSynthesis.cancel()}catch(e){}render()}
+/* Now view. A workout that is already under way is shown exactly as it was left: same set, same timer. */
+function nowHash(){view='today';pview='now';if(location.hash!=='#now')location.hash='#now'}
+function openPlayer(key){const c=cur();
+  if(PL.open&&!PL.end){if(key){const st=plSteps();const k=st.findIndex(s=>s.t==='set'&&s.x.key===key&&!stepDone(s,c));if(k>=0&&k!==PL.idx){PL.idx=k;PL.rest=0;PL.effKey=null;PL.effOnly=false;PL.holdOn=false;showPlayer();nowHash();announce();return}}showPlayer();nowHash();return}
+  if(!c.t0){c.t0=Date.now();save()}ensureAudio();wakeOn();const st=plSteps();
+  PL.open=true;PL.vis=true;PL.end=null;PL.rest=0;PL.holdOn=false;PL.timerOn=false;PL.idx=key?Math.max(0,st.findIndex(s=>s.t==='set'&&s.x.key===key&&!stepDone(s,c))):firstOpen(st);if(PL.idx<0)PL.idx=firstOpen(st);
+  $('player').hidden=false;ensureTick();renderPlayer();nowHash();announce()}
+function closePlayer(){PL.open=false;PL.vis=false;PL.rest=0;PL.holdOn=false;PL.timerOn=false;$('player').hidden=true;wakeOff();try{speechSynthesis.cancel()}catch(e){}leaveNow();render()}
 function curStep(){const st=plSteps();return{st,s:st[Math.min(PL.idx,st.length-1)]}}
 function announce(){const {s}=curStep();if(!s||!S.voice.on||CO.open)return;
   if(s.t==='set'){const [lo,hi]=range(s.x.e,s.x.p);let t=`${s.x.e.n}. ${tr(['Set','ست'])} ${s.i+1} ${tr(['of','از'])} ${s.x.p.s}. ${lo} ${tr(['to','تا'])} ${hi} ${unitLabel(s.x.e)}.`;if(S.voice.tips&&s.i===0)t+=' '+s.x.e.cues[0]+'.';speak(t)}
   else if(s.t==='list')speak(tr(s.sec.name)+'. '+tr(s.sec.list[0])+'.');
   else speak(tr(s.sec.fin.n)+'. '+tr(s.sec.fin.t))}
 function ensureTick(){if(!TICK)TICK=setInterval(tick,1000)}
-function tick(){tickCore();if(CO.open)coachTick()}
+function tick(){tickCore();if(CO.open)coachTick();vswTick()}
 function tickCore(){
   if(PL.rest>0){PL.rest--;if(PL.rest===10&&S.voice.on)speak(tr(['Ten seconds','ده ثانیه']));if(PL.rest>0&&PL.rest<=3){beep();if(S.voice.on&&S.voice.count)speak(String(PL.rest))}if(PL.rest===0){chime();PL.effKey=null;advance();return}updRest()}
   if(PL.holdOn){PL.hold--;if(PL.hold>0&&PL.hold<=3){beep();if(S.voice.on&&S.voice.count)speak(String(PL.hold))}if(PL.hold<=0){PL.holdOn=false;chime();const {s}=curStep();if(s&&s.t==='set')logSet(s,PL.holdTarget);return}const g=$('holdnum');if(g)g.textContent=nf(fmt(PL.hold))}
@@ -374,21 +377,21 @@ function advance(){const {st}=curStep();PL.effOnly=false;const c=cur();let j=PL.
 function renderPlayer(){const el=$('player');if(!PL.open){el.hidden=true;return}const c=cur();
   if(PL.end){el.innerHTML=PL.end;digitize(el);return}
   const {st,s}=curStep();if(!s){closePlayer();return}const doneN=st.filter(z=>stepDone(z,c)).length;const pct=Math.round(100*doneN/st.length);
-  const top=`<div class="ptop"><button class="btn sm" data-act="pclose" aria-label="${tr(['Pause and close','توقف و بستن'])}">${ic('close')}</button><div class="grow"><div class="spread small"><b>${esc(tr(s.sec.name))}</b><span class="muted">${ic('clock')} <span id="elapsed">0:00</span></span></div><div class="pbar"><i style="width:${pct}%"></i></div></div><button class="btn sm" data-act="pfinish">${ic('check')} ${tr(['Finish','پایان'])}</button></div>`;
+  const top=`<div class="ptop topbar"><button class="btn sm" data-act="pclose" aria-label="${tr(['Pause and close','توقف و بستن'])}">${ic('close')}<span>${tr(['Close','بستن'])}</span></button><div class="grow"><div class="spread small"><b>${esc(tr(s.sec.name))}</b><span class="muted">${ic('clock')} <span id="elapsed">0:00</span></span></div><div class="pbar"><i style="width:${pct}%"></i></div></div><button class="btn sm" data-act="pfinish">${ic('check')} ${tr(['Finish','پایان'])}</button></div>`;
   let body='';
   if(PL.rest>0||PL.effOnly){const nx=st[PL.idx+1];const C=2*Math.PI*46;const ek=PL.effKey&&findX(PL.effKey);const est=ek?setEntry(PL.effKey).eff:null;
     body=`<div class="pmain" aria-live="polite"><div class="encour pop">${esc(PL.enc||'')}</div>${PL.rest>0?(S.ui.gym?`<div class="giant ${dcls(PL.rest)}" id="restnum">${PL.rest}</div><div class="pbar big"><i id="restbar" style="width:${(100*PL.rest/Math.max(1,PL.restTotal)).toFixed(1)}%;background:var(--good)"></i></div><div class="muted" style="font-weight:800;font-size:1.3rem">${tr(['rest','استراحت'])}</div>`:`<div class="restring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--panel2)" stroke-width="6"/><circle id="restarc" cx="50" cy="50" r="46" fill="none" stroke="var(--good)" stroke-width="6" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="${(C*PL.rest/Math.max(1,PL.restTotal)).toFixed(1)} ${C.toFixed(1)}"/></svg><div><div class="giant ${dcls(PL.rest)}" id="restnum">${PL.rest}</div><div class="muted" style="font-weight:800">${tr(['rest','استراحت'])}</div></div></div>`)+`
      <div class="row" style="justify-content:center"><button class="btn" data-act="restadj" data-v="-15">−15</button><button class="btn primary" data-act="restskip">${ic('next')} ${tr(['Skip rest','رد شدن از استراحت'])}</button><button class="btn" data-act="restadj" data-v="15">+15</button></div>`:`<button class="btn huge primary" data-act="restskip">${ic('next')} ${tr(['Next','بعدی'])}</button>`}
      ${ek?`<div class="stack" style="width:100%;gap:6px"><b>${tr(['How did that exercise feel?','آن حرکت چطور بود؟'])}</b><div class="effort">${['easy','solid','hard','limit'].map(o=>`<button data-act="eff" data-k="${PL.effKey}" data-v="${o}" aria-pressed="${est===o}">${tr(EFF[o])}</button>`).join('')}</div></div>`:''}
-     ${nx?`<div class="nextup">${nx.t==='set'?picto(nx.x.pat):picto(nx.sec.pic||'cool')}<div><span class="small muted">${tr(['Next up','بعدی'])}</span><br><b>${esc(nx.t==='set'?nx.x.e.n:tr(nx.sec.name))}</b></div></div>${nx.t==='set'?`<button class="btn coachbtn" data-act="coach" data-id="${nx.x.e.id}" data-k="${nx.x.key}">${ic('coach')} ${tr(['Coach for the next exercise','مربی برای حرکت بعدی'])}</button>`:''}`:''}</div>`}
+     ${nextStrip(st,PL.idx,c,true)}${nx&&nx.t==='set'?`<button class="btn coachbtn" data-act="coach" data-id="${nx.x.e.id}" data-k="${nx.x.key}">${ic('coach')} ${tr(['Coach for the next exercise','مربی برای حرکت بعدی'])}</button>`:''}</div>`}
   else if(s.t==='list'){const ch=c.checks[s.sec.id]||[];
     body=`<div class="pmain">${picto(s.sec.pic||'warm')}<div class="pname">${esc(tr(s.sec.name))}</div><span class="muted">${tr([`About ${s.sec.min} minutes. Tap each one as you do it.`,`حدود ${s.sec.min} دقیقه. هر کدام را که انجام دادید بزنید.`])}</span>
      <div class="checklist">${s.sec.list.map((it,i)=>`<button data-act="chk" data-s="${s.sec.id}" data-i="${i}" aria-pressed="${!!ch[i]}">${ic(ch[i]?'check':'timer')}<span>${esc(tr(it))}</span></button>`).join('')}</div>
-     <button class="btn huge primary" data-act="secok" data-s="${s.sec.id}">${ic('check')} ${tr(['Done, next','انجام شد، بعدی'])}</button></div>`}
+     <button class="btn huge primary" data-act="secok" data-s="${s.sec.id}">${ic('check')} ${tr(['Done, next','انجام شد، بعدی'])}</button>${nextStrip(st,PL.idx,c)}</div>`}
   else if(s.t==='timer'){const T=s.sec.min*60;if(!PL.timerOn&&PL.timerFor!==s.sec.id){PL.timer=T;PL.timerFor=s.sec.id}
     body=`<div class="pmain">${picto('fin')}<div class="pname">${esc(tr(s.sec.fin.n))}</div><p style="max-width:34ch">${esc(tr(s.sec.fin.t))}</p><div class="giant go" id="timernum">${fmt(PL.timer)}</div>
      <div class="row" style="justify-content:center"><button class="btn primary" data-act="timer">${ic(PL.timerOn?'pause':'play')} ${tr(PL.timerOn?['Pause','مکث']:['Start timer','شروع زمان‌سنج'])}</button><button class="btn" data-act="secok" data-s="${s.sec.id}">${ic('check')} ${tr(['Done, next','انجام شد، بعدی'])}</button></div>
-     <p class="small muted">${tr(['Push hard but keep every rep clean. Skip it if your form breaks down.','سخت تلاش کنید اما هر تکرار را تمیز نگه دارید. اگر فرم خراب شد از آن بگذرید.'])}</p></div>`}
+     <p class="small muted">${tr(['Push hard but keep every rep clean. Skip it if your form breaks down.','سخت تلاش کنید اما هر تکرار را تمیز نگه دارید. اگر فرم خراب شد از آن بگذرید.'])}</p>${nextStrip(st,PL.idx,c)}</div>`}
   else{const x=s.x,e=x.e,p=x.p;const [lo,hi]=range(e,p);const se=setEntry(x.key);const logged=se.reps[s.i]!=null;const val=logged?se.reps[s.i]:(se.pend[s.i]!=null?se.pend[s.i]:suggest(x,s.i));const l=lastOf(e.id);
     const kg=se.kg||S.load[e.id]||(usesKb(e)?((prof().kbs||[])[Math.floor((prof().kbs||[]).length/2)]||8):null);
     const breathe=hasCond('bp')||hasCond('heart')?`<p class="small" style="color:var(--gold)">${ic('heart')} ${tr(['Breathe out on the effort. Never hold your breath.','در بخش سخت بازدم کنید. هرگز نفس را حبس نکنید.'])}</p>`:'';
@@ -408,8 +411,9 @@ function renderPlayer(){const el=$('player');if(!PL.open){el.hidden=true;return}
       <button data-act="swap" data-k="${x.key}">${ic('swap')}${tr(['Swap','عوض کردن'])}</button>
       <button data-act="ptip">${ic('speaker')}${tr(['Tips','نکات'])}</button>
       <button data-act="pmore" data-k="${x.key}">${ic('more')}${tr(['More','بیشتر'])}</button></div>
+     ${nextStrip(st,PL.idx,c)}
      <div class="cues"><b>${tr(['How to do it','چطور انجام دهیم'])}</b><ul>${e.cues.map(cu=>`<li>${esc(cu)}</li>`).join('')}</ul><span class="small">${link(tr(['Watch a video','دیدن ویدیو']),demo(e))}</span></div></div>`}
-  el.innerHTML=`<div class="layer-in">${top}${body}</div>`;digitize(el);const e2=$('elapsed');if(e2&&c.t0)e2.textContent=nf(fmt(Math.round((Date.now()-c.t0)/1000)))}
+  el.innerHTML=`<div class="phead">${top}<div class="vswbar">${vsw('now')}</div></div><div class="layer-in">${body}</div>`;digitize(el);const e2=$('elapsed');if(e2&&c.t0)e2.textContent=nf(fmt(Math.round((Date.now()-c.t0)/1000)))}
 
 /* ============ finishing ============ */
 function finishWorkout(){
@@ -482,14 +486,14 @@ function restoreFrom(code){try{const o=parseBackup(code);const id=o.state.id;con
 /* ============ people: picker, PIN ============ */
 let PIN={id:null,buf:'',mode:'enter',first:''};
 const hashPin=(pin,id)=>{let h=5381;const s=pin+'|'+id;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)};
-function clearScreens(){closeCoach();$('top').innerHTML='';$('app').innerHTML='';const t=$('toast');if(t)t.hidden=true;closeSheet()}
+function clearScreens(){closeCoach();closePreview();$('vsw').hidden=true;$('vsw').innerHTML='';$('top').innerHTML='';$('app').innerHTML='';const t=$('toast');if(t)t.hidden=true;closeSheet()}
 function showPicker(){S=null;closePlayerSilent();clearScreens();const el=$('picker');applyUIDevice();el.hidden=false;
   el.innerHTML=`<div class="layer-in"><div class="spread"><h1>${tr(["Who's training today?",'امروز چه کسی تمرین می‌کند؟'])}</h1><div class="seg"><button data-act="dlang" data-v="fa" aria-pressed="${curLang()==='fa'}" data-l>فارسی</button><button data-act="dlang" data-v="en" aria-pressed="${curLang()==='en'}" data-l>English</button></div></div>
    <div class="people">${D.profiles.map(p=>`<button class="person" data-act="pick" data-id="${p.id}">${avatar(p.name,p.color,'lg')}<span data-raw>${esc(p.name||'?')}</span>${p.pin?ic('lock'):''}</button>`).join('')}<button class="person add" data-act="newperson">${ic('plus','')}<span>${tr(['Add a person','افزودن فرد'])}</span></button></div>
    <p class="small muted">${tr(['Each person has their own private plan and progress on this device.','هر فرد برنامه و پیشرفت خصوصی خودش را روی این دستگاه دارد.'])}</p>
    <button class="btn" data-act="restore">${ic('upload')} ${tr(['Restore from a backup','بازگردانی از پشتیبان'])}</button></div>`;digitize(el)}
 function applyUIDevice(){const h=document.documentElement;const f=curLang()==='fa';h.lang=f?'fa':'en';h.dir=f?'rtl':'ltr';document.title=tr(['Iron Years','سال‌های آهنین'])}
-function closePlayerSilent(){PL.open=false;$('player').hidden=true}
+function closePlayerSilent(){PL.open=false;PL.vis=false;PL.rest=0;PL.holdOn=false;PL.timerOn=false;$('player').hidden=true;leaveNow()}
 function pinPad(id,mode){PIN={id,buf:'',mode,first:''};renderPin()}
 function renderPin(){const el=$('pinlayer');el.hidden=false;const m=D.profiles.find(p=>p.id===PIN.id)||{};
   const title=PIN.mode==='enter'?tr(['Enter your PIN','رمز خود را وارد کنید']):PIN.mode==='set1'?tr(['Choose a 4-digit PIN','یک رمز چهاررقمی انتخاب کنید']):tr(['Type it again','دوباره وارد کنید']);
@@ -564,7 +568,7 @@ function finishOB(){const first=!S.profile;const p=OB.profile;
   S.lang=OB.lang;S.color=OB.color;S.ui=OB.ui;S.voice=OB.voice;S.profile=p;if(!p.kbs.length)p.kbs=[8];
   if(first&&S.n===0){const a=ageN();const f=a>=70?0:({new:0,some:.2,exp:.4,vet:.5}[p.exp]||0);Object.keys(PN).forEach(k=>{const n=safeIds(k).length;S.lv[k]=Math.max(1,Math.min(n,1+Math.floor((n-1)*f)))})}
   if(!D.profiles.find(m=>m.id===S.id))D.profiles.push({id:S.id,name:p.name,color:S.color,lang:S.lang});D.last=S.id;
-  obOpen=false;OB=null;save();$('ob').hidden=true;$('picker').hidden=true;view='today';if(location.hash!=='#today')location.hash='#today';render();
+  obOpen=false;OB=null;save();$('ob').hidden=true;$('picker').hidden=true;view='today';pview='today';if(location.hash!=='#today')location.hash='#today';render();
   if(first){confetti();if(S.voice.on)speak(coachLine('hi'))}}
 function obClose(){const wasNew=!S.profile;obOpen=false;OB=null;$('ob').hidden=true;if(wasNew){if(D.profiles.length)showPicker();else openOB(false)}else render()}
 
@@ -609,6 +613,7 @@ document.addEventListener('click',async e=>{
   if(a==='ownkb'){const P=tprof();const k=+v;P.kbs=(P.kbs||[]).includes(k)?P.kbs.filter(x=>x!==k):[...(P.kbs||[]),k].sort((x,y)=>x-y);if(!P.kbs.length)P.kbs=[k];rerender();return}
   if(a==='install'){if(deferredPrompt){deferredPrompt.prompt();try{await deferredPrompt.userChoice}catch(x){}deferredPrompt=null;if(obOpen)renderOB();else if(S)render()}return}
   if(!S)return;
+  if(viewAct(a,t,v))return;
   if(a==='switch'){save();if(PL.open)closePlayer();showPicker();return}
   if(a==='lang'){S.lang=v;save();render();return}
   if(a==='color'){S.color=v;save();render();return}
@@ -653,7 +658,7 @@ document.addEventListener('click',async e=>{
   if(a==='cohelp'){CO.help=CO.help===v?null:v;renderCoach();const an=$('coanswer');if(an&&an.scrollIntoView)an.scrollIntoView({block:'nearest'});return}
   if(a==='colevel'){const X=coachCtx();const id=+v<0?X.prev:X.next;if(!id||(+v>0&&healthLevel()==='clearance'))return;S.lv[X.p]=X.L.indexOf(id)+1;if(CO.key){const c=cur();delete c.swap[CO.key]}save();closeCoach();if(PL.open){renderPlayer();announce()}else render();toast(tr(+v<0?['Easier version for this exercise from now on','از این به بعد نسخه آسان‌تر این حرکت']:['Harder version from now on. You have got this!','از این به بعد نسخه سخت‌تر. از پسش برمی‌آیید!']));return}
   if(a==='coswap'){const k=CO.key;closeCoach();if(k)swapSheet(k);return}
-  if(a==='conoeq'){const c=cur();c.mod.noEq=true;save();closeCoach();view='today';if(location.hash!=='#today')location.hash='#today';render();toast(tr(['Today uses no equipment','امروز بدون وسیله تمرین می‌کنید']));return}
+  if(a==='conoeq'){const c=cur();c.mod.noEq=true;save();closeCoach();closePreview();if(PL.vis)hidePlayer();go('today');toast(tr(['Today uses no equipment','امروز بدون وسیله تمرین می‌کنید']));return}
   if(a==='newsok'){S.news='';save();render();return}
   if(a==='newsshow'){S.news='';save();render();const x=plan().secs.flatMap(z=>z.ex||[])[0];if(x)openCoach(x.e.id,x.key);return}
   /* workout player */
@@ -682,7 +687,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('input',e=>{if(!OB)return;if(e.target.id==='obname')OB.profile.name=e.target.value.slice(0,24);if(e.target.id==='obother')OB.profile.health.other=e.target.value.slice(0,80)});
 document.addEventListener('change',e=>{if(e.target.id==='vosel'){const T=tgt();T.voice.uri=e.target.value;if(!obOpen)save();speak(tr(['This is my voice.','این صدای من است.']),{vs:T.voice,lang:obOpen?OB.lang:S.lang,force:true})}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheetbg').hidden)closeSheet();else if(e.key==='Escape'&&CO.open)closeCoach();if(e.key==='Enter'&&e.target.id==='obname'&&OB)obGo(OB.step+1)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CO.open)closeCoach();else if(e.key==='Escape'&&PV.open)closePreview();else if(e.key==='Escape'&&!$('sheetbg').hidden)closeSheet();if(e.key==='Enter'&&e.target.id==='obname'&&OB)obGo(OB.step+1)});
 $('sheetbg').addEventListener('click',e=>{if(e.target.id==='sheetbg')closeSheet()});
 function endTest(){if(!SHEET_TEST)return;clearInterval(SHEET_TEST.t);chime();const k=SHEET_TEST.k;const n=SHEET_TEST.n;SHEET_TEST=null;const r=$('testres');if(r)r.hidden=false;const stop=document.querySelector('[data-act=teststop]');if(stop)stop.remove();if(k==='oneleg'){const v=$('testval');if(v)v.value=n}}
 
@@ -750,11 +755,12 @@ function renderCoach(){const el=$('coach');if(!CO.open||!S){el.hidden=true;retur
 try{if('speechSynthesis' in window)speechSynthesis.addEventListener('voiceschanged',()=>{if(CO.open)renderCoach()})}catch(e){}
 
 /* ============ routing, install, offline ============ */
-function hashView(){const h=(location.hash||'').slice(1);return ['today','progress','library','plan'].includes(h)?h:'today'}
-window.addEventListener('hashchange',()=>{view=hashView();if(S&&!obOpen)render();$('scroller').scrollTop=0});
+/* Reads the address into the tab and the programme view. On a fresh start "Now" becomes "Today": a workout is only resumed by a tap. */
+function hashView(){route();if(pview==='now'&&!PL.open){pview='today';setHashQuiet('today')}return view}
+window.addEventListener('hashchange',applyRoute);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(obOpen)renderOB();else if(S)render()});
 window.addEventListener('appinstalled',()=>{deferredPrompt=null;if(obOpen)renderOB();else if(S)render()});
-function busy(){return PL.open||obOpen||CO.open||!$('sheetbg').hidden||!$('pinlayer').hidden}
+function busy(){return PL.open||obOpen||CO.open||PV.open||!$('sheetbg').hidden||!$('pinlayer').hidden}
 function registerSW(){if(!('serviceWorker' in navigator)||location.protocol==='file:')return;
   /* A new version installs in the background. If nobody is in the middle of something it switches over at once; otherwise it asks first. */
   const offer=nw=>{if(!nw||!navigator.serviceWorker.controller)return;if(busy())toast(tr(['A new version is ready','نسخه جدید آماده است']),tr(['Update','به‌روزرسانی']),()=>nw.postMessage('skip'));else nw.postMessage('skip')};
