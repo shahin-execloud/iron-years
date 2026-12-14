@@ -1,16 +1,18 @@
 # Tests
 
-Automated checks. Run them before merging any change into `main`. GitHub also runs all of them on every push (see the Actions tab).
+Automated checks. Run them before merging any change into `main`. GitHub also runs all of them on every push (see the Actions tab), and again before it tags a release.
 
 | Script | What it checks |
 | --- | --- |
-| `run.js` | 150 checks for version 3.1, named after the requirement they prove (US-, FR-, NFR-): coach content for every exercise in both languages and all four styles, the coach panel, rest timer, voice, quick help, health cautions, language mixing, the upgrade from saved 3.0.2 data, and backup codes. Runs in a simulated browser, so it needs only Node. |
-| `suite.py` | 86 checks: three full user journeys (Farsi older beginner, English veteran with PIN and backup, a person needing medical clearance), offline use, desktop layout and colour themes, language mixing in both languages, and the voice coach. |
+| `run.js` | 150 checks first written for version 3.1, named after the requirement they prove (US-, FR-, NFR-): coach content for every exercise in both languages and all four styles, the coach panel, rest timer, voice, quick help, health cautions, language mixing, the upgrade from saved 3.0.2 data, and backup codes. |
+| `v4.js` | 191 checks for version 4.0 (US-201 to US-211): the view switcher, swipe and back, the Now view keeping its state, the Next strip and preview, Today, Week and Month (on a fixed test date), Farsi and the Persian calendar, design values and contrast, the anatomy figure and the muscle map for every exercise, icons with words, the three looks, and the upgrade from saved 3.1.0 and 3.0.2 data. |
+| `suite.py` | 86 browser checks: three full user journeys (Farsi older beginner, English veteran with PIN and backup, a person needing medical clearance), offline use, desktop layout and the three looks, language mixing in both languages, and the voice coach. |
+| `views.py` | 83 browser checks for 4.0: the switcher at the same height on all four views, the real back action and real swipes, painted muscle colours, button sizes, extra-large text, the giant gym timer width, reduced motion, speed, and offline use with the new files. |
 | `devices.py` | The welcome screen on an emulated iPhone and Android phone: install tip, language mixing, JavaScript errors. |
 
-## Run
+`run.js` and `v4.js` run in a simulated browser, so they need only Node.
 
-`run.js` needs Node:
+## Run
 
 ```
 cd tests
@@ -18,10 +20,10 @@ npm install
 npm test
 ```
 
-`suite.py` and `devices.py` need Python 3 and Playwright.
+The browser checks need Python 3, Playwright and Pillow.
 
 ```
-pip install playwright
+pip install playwright pillow
 playwright install chromium
 
 # 1. Serve the app from the project folder
@@ -30,6 +32,7 @@ python3 -m http.server 8765
 # 2. In a second terminal, from the project folder
 python3 tests/suite.py
 python3 tests/devices.py
+python3 tests/views.py
 ```
 
 Each script prints its results and exits with code 0 when everything passes.
@@ -40,13 +43,16 @@ Each script prints its results and exits with code 0 when everything passes.
 | --- | --- | --- |
 | `IRON_YEARS_URL` | `http://127.0.0.1:8765/` | Address of the app to test |
 | `CHROME_PATH` | Playwright's own Chromium | Path to a Chrome program to use instead |
+| `IRON_YEARS_OLD` | not set | Folder with the previous version's code. When set, `v4.js` also checks that the old version can open data saved by the new one (rollback). |
 
 Screenshots taken during a run are saved to `tests/screenshots/`, which is not committed.
 
-## Not covered yet
+## Not covered
 
-Hosting under a sub-folder (as GitHub Pages serves it) and scanning the QR codes were checked by hand-run scripts for version 3.0.2 and are not part of this folder.
+- Real phones. The checks run in desktop Chrome and a simulated browser, not in Safari on an iPhone.
+- Hosting under a sub-folder (as GitHub Pages serves it) and scanning the QR codes were checked by hand for version 3.0.2.
+- Whether new users understand each icon (US-208 asks five people).
 
 ## Saved data from older versions
 
-`fixtures/v3.0.2.json` is what version 3.0.2 really stored on a phone (two people, a PIN, progress, a backup code). `run.js` loads it into the new version and compares every value. Before each release, save a fixture of the current version with `make-fixture.js` (see `docs/DEVELOPMENT.md`).
+`fixtures/v3.0.2.json` and `fixtures/v3.1.0.json` are what those versions really stored on a phone (two people, a PIN, progress, a backup code). The checks load them into the new version and compare every value. Before each release, save a fixture of the current version with `make-fixture.js` (see `docs/DEVELOPMENT.md`).

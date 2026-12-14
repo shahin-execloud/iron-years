@@ -76,7 +76,7 @@ t('FR-202 the back action from Now returns to the view before it',()=>{A.w.locat
 /* ================= 2. the Next strip and the preview ================= */
 section('Next strip and preview (US-201)');
 const nxRest=A.ev("(()=>{const st=plSteps();const n=nextInfo(st,PL.idx,cur(),true);return n.s?{id:n.s.x.e.id,name:n.s.x.e.n,key:n.s.x.key,s:n.s.x.p.s,eq:tr(EQL[n.s.x.e.eq])}:null})()");
-t('FR-204 the rest screen shows the Next strip',()=>{const s=A.text('#player #nextstrip');assert(/^Next/.test(s));assert(s.includes(nxRest.name))});
+t('FR-204 the rest screen shows the Next strip',()=>{const s=A.text('#player #nextstrip');assert(/^Next:/.test(s));assert(s.includes(nxRest.name))});
 t('FR-204 the strip gives sets and reps, and the equipment',()=>{const s=A.text('#player #nextstrip');assert(new RegExp(nxRest.s+' × \\d+–\\d+').test(s),s);assert(s.includes(nxRest.eq),s)});
 t('FR-204 the strip has a picture of the exercise',()=>assert(A.$('#player #nextstrip svg')));
 A.click('#player #nextstrip');
@@ -204,6 +204,192 @@ F.click('#vsw [data-v=now]');toFirstSet(F);
 t('NFR-05 the Now view with the switcher and the Next strip is entirely in Farsi',()=>{assert(F.$('#player #nextstrip'));assertFarsiOnly(F,F.$('#player'),'now')});
 t('no JavaScript errors in the Farsi views',()=>eq(F.errors,[]));
 F.close();
+
+/* ================= 7. design values ================= */
+section('Design values (FR-208, FR-209, NFR-09)');
+const tokens=read('css/tokens.css'),appcss=read('css/app.css');
+const LOOKNAMES=['navy','light','contrast'];
+function block(look){const m=tokens.match(new RegExp('\\[data-look='+look+'\\]\\{([^}]*)\\}'));assert(m,'no block for '+look);const o={};m[1].split(';').forEach(d=>{const i=d.indexOf(':');if(i>0&&d.trim().startsWith('--'))o[d.slice(0,i).trim()]=d.slice(i+1).trim()});return o}
+const TK={};LOOKNAMES.forEach(l=>TK[l]=block(l));
+const rootVars=[...tokens.matchAll(/(--[a-z0-9-]+)\s*:/g)].map(m=>m[1]);
+const hex=h=>{h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
+const lum=c=>{const [r,g,b]=hex(c).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b};
+const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+function hsl(c){const [r,g,b]=hex(c).map(v=>v/255);const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h=(h*60+360)%360}const l=(mx+mn)/2;return{h,s:d?d/(1-Math.abs(2*l-1)):0,l}}
+t('FR-208 the three looks define exactly the same named values',()=>{const k=l=>Object.keys(TK[l]).sort();eq(k('light'),k('navy'));eq(k('contrast'),k('navy'));assert(k('navy').length>=30)});
+t('FR-208 type sizes, spacing, corners, shading and glow are named values too',()=>['--fs-xs','--fs-s','--fs-m','--fs-h1','--g1','--g9','--r-xs','--r-s','--r-m','--r-l','--r-pill','--shade','--edge','--glow','--glow-hot','--fast','--tap'].forEach(v=>assert(rootVars.includes(v),v)));
+t('FR-208 the screens use no colour of their own: every colour comes from the named values',()=>eq(appcss.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/g)||[],[]));
+t('FR-208 every corner on every screen uses a named value',()=>{const bad=[...appcss.matchAll(/border-radius:([^;}]+)/g)].map(m=>m[1]).filter(v=>!v.split(/\s+/).every(x=>/^var\(--r-[a-z]+\)$/.test(x)||x==='50%'||x==='0'||x==='3px'));eq(bad,[])});
+t('FR-208 every named value a screen or the app code uses is defined',()=>{const used=new Set();[appcss,read('js/app.js'),read('js/views.js'),read('js/anatomy.js'),read('js/icons.js')].forEach(src=>[...src.matchAll(/var\((--[a-z0-9-]+)/g)].forEach(m=>used.add(m[1])));eq([...used].filter(v=>!rootVars.includes(v)).sort(),[])});
+t('NFR-16 design values live in their own file and the page loads it before the screens',()=>{const ix=read('index.html');assert(ix.indexOf('css/tokens.css')>0&&ix.indexOf('css/tokens.css')<ix.indexOf('css/app.css'))});
+t('FR-208 the default look is deep navy with white contour lines',()=>{const n=TK.navy;const b=hsl(n['--bg']);assert(b.h>205&&b.h<235&&b.l<.12,JSON.stringify(b));assert(hsl(n['--panel']).h>205&&hsl(n['--panel']).h<235);assert(lum(n['--fig-line'])>.85)});
+const REDOK=['--hot','--hot-hi','--warm','--warm-hi','--glow-hot'];
+t('FR-209 red is used only for highlighted muscles',()=>{const out=[];LOOKNAMES.forEach(l=>Object.keys(TK[l]).forEach(k=>{if(REDOK.includes(k))return;(TK[l][k].match(/#[0-9a-fA-F]{6}\b/g)||[]).forEach(c=>{const x=hsl(c);if((x.h>=345||x.h<=18)&&x.s>.4&&x.l>.15&&x.l<.9)out.push(l+' '+k+' '+c)})}));eq(out,[])});
+t('FR-209 the muscle highlight really is red, in every look',()=>LOOKNAMES.forEach(l=>{const x=hsl(TK[l]['--hot']);assert((x.h>=345||x.h<=10)&&x.s>.7,l+JSON.stringify(x))}));
+t('FR-213 supporting muscles are a lighter red than main muscles',()=>LOOKNAMES.forEach(l=>assert(hsl(TK[l]['--warm']).l>hsl(TK[l]['--hot']).l+.08,l)));
+t('FR-209 warnings use amber, not red',()=>LOOKNAMES.forEach(l=>{const x=hsl(TK[l]['--bad']);assert(x.h>22&&x.h<50,l+' '+x.h)}));
+const PAIRS=[['--text','--bg'],['--text','--panel'],['--text','--panel2'],['--muted','--bg'],['--muted','--panel'],['--muted','--panel2'],['--on','--accent'],['--on','--good'],['--accent','--bg'],['--accent','--panel'],['--accent','--panel2'],['--accent2','--panel'],['--accent2','--panel2'],['--good','--panel'],['--good','--panel2'],['--gold','--panel'],['--gold','--panel2'],['--bad','--bg'],['--bad','--panel'],['--hero-on','--hero-accent']];
+t('NFR-09 text contrast is at least 4.5 to 1 in the navy and light looks',()=>{const out=[];['navy','light'].forEach(l=>PAIRS.forEach(([a,b])=>{const r=ratio(TK[l][a],TK[l][b]);if(r<4.5)out.push(l+' '+a+' on '+b+' = '+r.toFixed(2))}));eq(out,[])});
+t('NFR-09 text contrast is at least 7 to 1 in the high-contrast look',()=>{const out=[];PAIRS.forEach(([a,b])=>{const r=ratio(TK.contrast[a],TK.contrast[b]);if(r<7)out.push(a+' on '+b+' = '+r.toFixed(2))});eq(out,[])});
+t('NFR-09 text on the hero card has enough contrast in every look',()=>LOOKNAMES.forEach(l=>(TK[l]['--hero'].match(/#[0-9a-fA-F]{6}/g)||[]).forEach(c=>{const r=ratio(TK[l]['--onhero'],c);assert(r>=(l==='contrast'?7:4.5),l+' '+c+' '+r.toFixed(2));assert(ratio(TK[l]['--hero-accent'],c)>=4.5,l+' eyebrow on '+c)})));
+t('FR-215 glow and line animations last under 0.3 seconds',()=>{const m=tokens.match(/--fast:\.?(\d*\.?\d+)s/);assert(m&&parseFloat('0.'+m[1].replace('.',''))<=.3||parseFloat(m[1])<=.3);const figAnim=[...appcss.matchAll(/animation:(fig[a-z]*)\s+([^;}]+)/g)];assert(figAnim.length>=1);figAnim.forEach(a=>assert(a[2].includes('var(--fast)'),a[0]))});
+t('FR-215 animations are switched off when the phone asks for reduced motion, or when the person turns them off',()=>{assert(/@media \(prefers-reduced-motion:reduce\)\{\*,\*::before,\*::after\{animation:none!important;transition:none!important\}\}/.test(appcss));assert(/:root\.nomotion \*\{animation:none!important;transition:none!important\}/.test(appcss))});
+
+/* ================= 8. anatomy figure and muscle map ================= */
+section('Anatomy figure and muscle map (US-207)');
+const G=loadApp({voices:[EN,FA],now:WED});
+onboard(G,{eq:{kb:true,band:true,trx:true,bar:true}});
+const gd=G.ev('({ids:Object.keys(EXD),map:MUSCLE_MAP,names:MUSCLES,F:FIG_F,B:FIG_B})');
+const NEED=['chest','shoulders','biceps','triceps','forearms','upperback','lats','lowerback','abs','obliques','glutes','hips','quads','hamstrings','calves'];
+t('FR-211 the figure covers the 15 muscle groups',()=>{eq(Object.keys(gd.names).sort(),NEED.slice().sort());NEED.forEach(k=>assert(gd.F.includes(k)||gd.B.includes(k),k+' is on neither view'))});
+t('FR-210 the figure is drawn from the front and from the back',()=>{assert(gd.F.length>=8&&gd.B.length>=9);['chest','abs','quads','biceps'].forEach(k=>assert(gd.F.includes(k)&&!gd.B.includes(k)));['lats','glutes','hamstrings','triceps','upperback','lowerback'].forEach(k=>assert(gd.B.includes(k)&&!gd.F.includes(k)))});
+t('FR-210 each muscle group is a separate region that can be highlighted',()=>{gd.F.forEach(k=>assert(G.$('#figdefs #mf-'+k+' path'),'front '+k));gd.B.forEach(k=>assert(G.$('#figdefs #mb-'+k+' path'),'back '+k));assert.strictEqual(G.$$('#figdefs').length,1)});
+t('FR-210 the figure is vector artwork drawn in the app, symmetrical, with no outside file',()=>{const js=read('js/anatomy.js');assert(!/https?:|<image|\.png|\.jpg|\.svg/.test(js));assert(G.$$('#figdefs #mf-chest path').length===2);assert(/translate\(100 0\) scale\(-1 1\)/.test(G.$$('#figdefs #mf-chest path')[1].getAttribute('transform')))});
+t('FR-210 the body and muscles are shaded and outlined with the named figure colours',()=>{const d=G.$('#figdefs').innerHTML;['--fig-hi','--fig-lo','--mus-hi','--mus-lo','--fig-line','--hot','--hot-hi','--warm','--warm-hi'].forEach(v=>assert(d.includes('var('+v+')'),v));assert(G.$$('#figdefs radialGradient').length>=4)});
+t('FR-212 every exercise lists its main muscle groups',()=>{const out=[];gd.ids.forEach(id=>{const v=gd.map[id];if(!v){out.push(id+' missing');return}const [m,s]=v.split('|');const M=m?m.split(','):[],S=s?s.split(','):[];if(!M.length)out.push(id+' has no main muscle');M.concat(S).forEach(k=>{if(!gd.names[k])out.push(id+' unknown muscle '+k)});M.forEach(k=>{if(S.includes(k))out.push(id+' lists '+k+' twice')})});eq(out,[])});
+t('FR-212 the muscle map has no entry for an exercise that does not exist',()=>eq(Object.keys(gd.map).filter(id=>!gd.ids.includes(id)),[]));
+t('FR-212 the muscle map is a data file, separate from the logic',()=>{assert(/const MUSCLE_MAP=/.test(read('js/muscles.js')));assert(!/MUSCLE_MAP\s*=/.test(read('js/app.js')));assert(!/MUSCLE_MAP\s*=/.test(read('js/anatomy.js')))});
+t('FR-212 the map is sensible for well-known exercises',()=>{const m=id=>G.ev(`musclesOf('${id}')`);assert(m('pushup').main.includes('chest'));assert(m('pullup').main.includes('lats'));assert(m('goblet').main.includes('quads'));assert(m('kb_dl').main.includes('hamstrings'));assert(m('plank').main.includes('abs'));assert(m('calf1').main.includes('calves'));assert(m('hammer').main.includes('biceps'));assert(m('diamond').main.includes('triceps'))});
+const figHtml=id=>{G.w.document.body.insertAdjacentHTML('beforeend','<div id="tmpfig">'+G.ev(`figPair('${id}',0,true)`)+'</div>');const el=G.$('#tmpfig');const r={views:[...el.querySelectorAll('svg')].map(s=>s.dataset.view),hot:[...el.querySelectorAll('use.hot')].map(u=>u.getAttribute('href')),warm:[...el.querySelectorAll('use.warm')].map(u=>u.getAttribute('href')),hotFill:[...el.querySelectorAll('use.hot')].map(u=>u.getAttribute('fill')),warmFill:[...el.querySelectorAll('use.warm')].map(u=>u.getAttribute('fill')),glow:el.querySelectorAll('use.glow').length,text:el.textContent};el.remove();return r};
+t('FR-213 main muscles are filled with the red highlight and a soft glow',()=>{const f=figHtml('pushup');assert(f.hot.includes('#mf-chest'));assert(f.hotFill.every(x=>x==='url(#gHot)'));assert(f.glow>=1)});
+t('FR-213 supporting muscles are filled with the lighter red',()=>{const f=figHtml('pushup');assert(f.warm.includes('#mb-triceps'));assert(f.warm.includes('#mf-abs'));assert(f.warmFill.every(x=>x==='url(#gWarm)'));assert(!f.warm.includes('#mf-chest'))});
+t('FR-213 the view that shows the main muscles comes first',()=>{eq(figHtml('pushup').views,['f','b']);eq(figHtml('pullup').views,['b','f']);eq(figHtml('kb_dl').views,['b','f']);eq(figHtml('goblet').views,['f','b'])});
+t('US-207 the muscle names are written in words under the figure',()=>{const s=figHtml('pushup').text;assert(/Main muscles: Chest/.test(s));assert(/Also working: Triceps, Shoulders, Abs/.test(s));assert(/Front/.test(s)&&/Back/.test(s))});
+t('US-207 a muscle seen from both sides is lit on both views',()=>{const f=figHtml('pike_pu');assert(f.hot.includes('#mf-shoulders')&&f.hot.includes('#mb-shoulders'))});
+t('US-207 the Today hero shows the figure with today’s muscles and their names',()=>{assert(G.$$('#herofig svg.fig').length===2);assert(G.$$('#herofig use.hot').length>=2);const want=G.ev("muscleNames(dayMuscles(plan().secs.flatMap(s=>s.ex||[])).main,0)");assert(want.length>=3);want.forEach(n=>assert(G.text('#heromuscles').includes(n),n))});
+t('US-207 every exercise in today’s list shows the figure',()=>{const rows=G.$$('#daylist .exrow');assert(rows.length>=4);rows.forEach(r=>{const b=r.querySelector('.figbox');assert(b&&b.querySelector('svg.fig use.hot'));assert.strictEqual(b.dataset.fig,r.querySelector('[data-act=preview]').dataset.id)})});
+toFirstSet(G);
+t('US-207 the exercise screen shows the figure and the muscle names for that exercise',()=>{const id=G.ev('curStep().s.x.e.id');const p=G.$('#player .pmain .figpair');assert(p&&p.dataset.fig===id);const m=G.ev(`muscleNames(musclesOf('${id}').main,0)`);m.forEach(n=>assert(p.textContent.includes(n),n))});
+t('US-207 the Next strip shows the figure of the next exercise',()=>{const n=G.$('#player #nextstrip');assert.strictEqual(n.querySelector('.figbox').dataset.fig,n.dataset.id)});
+G.click('#player #nextstrip');
+t('US-207 the preview shows the large figure, both views, with names',()=>{const p=G.$('#preview .figpair.big');assert(p);assert.strictEqual(p.querySelectorAll('svg.fig').length,2);assert(/Main muscles:/.test(p.textContent))});
+G.click('#preview [data-act=pvclose]');G.click('#player [data-act=swap]');
+t('US-207 the swap list shows a figure for each option',()=>{const o=G.$$('#sheetbg [data-act=doswap][data-id]').filter(b=>b.dataset.id);assert(o.length>=1);o.forEach(b=>assert.strictEqual(b.querySelector('.figbox').dataset.fig,b.dataset.id))});
+G.click('#sheetbg [data-act=sheetclose]');G.ev('closePlayer()');
+t('US-207 the figure replaces the stick-figure pictures everywhere',()=>{assert.strictEqual(G.ev('typeof PICTO'),'undefined');assert.strictEqual(G.ev('typeof picto'),'undefined');['today','week','month','progress','library','plan'].forEach(v=>{G.ev(`go('${v}')`);assert.strictEqual(G.$$('#app svg.pic').length,0,v)});assert(!/\.pic[ {.]/.test(appcss))});
+t('US-207 the library shows the figure and the main muscles for every exercise',()=>{G.ev("go('library')");const d=G.$$('#app details');assert(d.length>20);d.forEach(x=>{assert(x.querySelector('.figbox svg.fig'));assert(/Main muscles:/.test(x.textContent))})});
+t('US-202 an exercise in the library opens in the preview too',()=>{G.click('#app details [data-act=preview]');assert(!G.$('#preview').hidden);assert(!G.$('#pvfacts').textContent.includes('×'));G.click('#preview [data-act=pvclose]')});
+t('US-207 the progress tab shows figures for the ladders and the fitness checks',()=>{G.ev("go('progress')");assert(G.$$('#app .figbox').length>=8)});
+t('NFR-15 the artwork is original and its licence is recorded in the project',()=>{const a=read('docs/ARTWORK.md');assert(/anatomy figure/i.test(a)&&/icons/i.test(a)&&/original/i.test(a)&&/MIT/.test(a))});
+t('NFR-12 the whole app, with coach text and artwork, downloads in under 5 MB',()=>{const sw=read('sw.js');const FILES=JSON.parse(sw.match(/const FILES=(\[[^\]]*\])/)[1].replace(/'/g,'"'));['./css/tokens.css','./js/muscles.js','./js/anatomy.js','./js/views.js'].forEach(f=>assert(FILES.includes(f),f+' not saved for offline use'));const n=FILES.filter(f=>f!=='./').reduce((a,f)=>a+fs.statSync(path.join(ROOT,f)).size,0);assert(n<5*1024*1024,'size is '+n)});
+
+section('A map of what I trained (US-211)');
+G.ev("go('week')");
+t('US-211 the Week view has the body map, front and back',()=>{assert(G.$('#weekmap'));assert.strictEqual(G.$$('#weekmap svg.fig').length,2)});
+t('US-211 before any workout the map is plain and says so',()=>{assert.strictEqual(G.$$('#weekmap use.mw').length,0);assert(/Nothing yet this week/.test(G.text('#weekmap')))});
+G.ev(`S.hist.pushup=[{d:'2026-12-14',reps:[10,10,10,10],eff:'solid'}];S.hist.hammer=[{d:'2026-12-15',reps:[10],eff:'solid'}];S.hist.goblet=[{d:'2026-12-01',reps:[8,8,8],eff:'solid'}];save();render()`);
+t('US-211 every muscle trained this week is highlighted',()=>{const lit=G.$$('#weekmap use.mw').map(u=>u.getAttribute('href'));['#mf-chest','#mb-triceps','#mf-shoulders','#mf-biceps','#mf-forearms'].forEach(k=>assert(lit.includes(k),k))});
+t('US-211 work from earlier weeks is not counted',()=>assert(!G.$$('#weekmap use.mw').map(u=>u.getAttribute('href')).includes('#mf-quads')));
+t('US-211 more work shows as a stronger red',()=>{const lvl=h=>G.$$('#weekmap use.mw').find(u=>u.getAttribute('href')===h);assert(lvl('#mf-chest').classList.contains('l3'));assert(lvl('#mf-biceps').classList.contains('l1'));assert(+lvl('#mf-chest').getAttribute('fill-opacity')>+lvl('#mf-biceps').getAttribute('fill-opacity'))});
+t('NFR-09 the map is also given in words',()=>{const s=G.text('#weekmuscles');assert(/Chest\s*most work/.test(s));assert(/Biceps\s*a little/.test(s))});
+t('US-211 sets done in today’s unfinished workout count as well',()=>{G.ev("go('today')");toFirstSet(G);const id=G.ev('curStep().s.x.e.id');G.click('#player [data-act=pdone]');const m=G.ev(`musclesOf('${id}').main[0]`);assert(G.ev('weekWork()')[m]>0);G.ev('closePlayer()')});
+
+/* ================= 9. icons with words ================= */
+section('Icons I understand straight away (US-208)');
+t('FR-214 every icon is drawn in the new style: a line with a soft shape, or a solid sign',()=>{const I=G.ev('ICONS');const out=[];Object.keys(I).forEach(k=>{const d=I[k];if(!Array.isArray(d)||d.length!==2||typeof d[0]!=='string'||!d[0])out.push(k);else if(!d[1]&&!/fill="currentColor"/.test(d[0])&&!['swap','back','fwd','download','upload','list'].includes(k))out.push(k+' has no shape')});eq(out,[])});
+t('FR-214 icons are larger than before',()=>{const m=appcss.match(/\.ic\{width:([\d.]+)em/);assert(parseFloat(m[1])>1.25);assert(/\.tabs a \.ic\{width:1\.8em/.test(appcss))});
+function iconOnly(a,root,where,out){a.$$(root+' [data-act], '+root+' a[href]').forEach(el=>{if(el.closest('[hidden]'))return;if(!el.querySelector('svg.ic'))return;const c=el.cloneNode(true);c.querySelectorAll('svg').forEach(s=>s.remove());if(c.textContent.trim().length<2)out.push(where+': '+el.dataset.act+' '+(el.getAttribute('aria-label')||''))})}
+t('US-208 no action depends on an icon alone: every button with an icon also has a word',()=>{const out=[];
+  ['today','week','month','progress','library','plan'].forEach(v=>{G.ev(`go('${v}')`);iconOnly(G,'#app',v,out);iconOnly(G,'#top',v+' top bar',out);iconOnly(G,'.tabs','tabs',out);iconOnly(G,'#vsw','switcher',out)});
+  G.ev("go('today')");G.click('#app [data-act=play]');iconOnly(G,'#player','warm-up',out);toFirstSet(G);iconOnly(G,'#player','exercise',out);
+  G.click('#player [data-act=coach]');iconOnly(G,'#coach','coach',out);G.click('#coach [data-act=cohelp][data-v=hurt]');iconOnly(G,'#coach','coach help',out);G.click('#coach [data-act=coclose]');
+  G.click('#player [data-act=pmore]');iconOnly(G,'#sheetbg','more sheet',out);G.click('#sheetbg [data-act=sheetclose]');
+  G.click('#player [data-act=swap]');iconOnly(G,'#sheetbg','swap sheet',out);G.click('#sheetbg [data-act=sheetclose]');
+  G.click('#player #nextstrip');iconOnly(G,'#preview','preview',out);G.click('#preview [data-act=pvclose]');
+  G.click('#player [data-act=pdone]');iconOnly(G,'#player','rest',out);G.ev('closePlayer()');
+  G.ev("go('week')");G.click('#weekdays .dayrow.plan:not(.today)');iconOnly(G,'#sheetbg','day sheet',out);G.click('#sheetbg [data-act=sheetclose]');
+  G.click('#app [data-act=activity]');iconOnly(G,'#sheetbg','activity sheet',out);G.click('#sheetbg [data-act=sheetclose]');
+  G.ev("go('plan')");G.click('#app [data-act=backup]');iconOnly(G,'#sheetbg','backup sheet',out);G.click('#sheetbg [data-act=sheetclose]');
+  G.click('#app [data-act=pinset]');iconOnly(G,'#pinlayer','PIN pad',out);G.click('#pinlayer [data-act=pincancel]');
+  G.click('#app [data-act=switch]');iconOnly(G,'#picker','who is training',out);
+  eq(out,[])});
+G.click('#picker [data-act=pick]');
+t('US-208 the workout tools each have an icon and a word',()=>{G.ev("go('today')");toFirstSet(G);eq(G.$$('#player .ptools button').map(b=>b.textContent.trim()),['Easier','Harder','Swap','Hear tips','More']);G.$$('#player .ptools button').forEach(b=>assert(b.querySelector('svg.ic')));G.ev('closePlayer()')});
+t('FR-209 a warning has an icon and words, in the warning colour',()=>{G.ev("S.profile.health.q.chest=true;S.profile.health.cleared=false;save();go('today')");const w=G.$('#app .warn');assert(w&&w.querySelector('svg.ic'));assert(/check with your doctor/.test(w.textContent));assert(/\.warn\{border:2px solid var\(--bad\)/.test(appcss));G.ev("S.profile.health.cleared=true;save();render()")});
+
+/* ================= 10. looks and comfort for older users ================= */
+section('Still comfortable for older users (US-209)');
+G.ev("go('plan')");
+t('FR-215 three looks can be chosen: deep blue, light and high contrast',()=>eq(G.$$('#app [data-act=ui][data-k=look]').map(b=>b.dataset.v+':'+b.textContent.trim()),['navy:Deep blue','light:Light','contrast:High contrast']));
+t('FR-215 a new person starts with the deep blue look',()=>{assert.strictEqual(G.w.document.documentElement.dataset.look,'navy');assert.strictEqual(G.$('#app [data-act=ui][data-k=look][aria-pressed=true]').dataset.v,'navy')});
+G.click('#app [data-act=ui][data-k=look][data-v=light]');
+t('FR-215 choosing the light look applies it at once and saves it',()=>{assert.strictEqual(G.w.document.documentElement.dataset.look,'light');const st=JSON.parse(G.storage()['iy.p.'+G.ev('S.id')]);assert.strictEqual(st.ui.look,'light');assert.strictEqual(JSON.parse(G.storage()['iy.device']).look,'light')});
+G.click('#app [data-act=ui][data-k=look][data-v=contrast]');
+t('US-209 the high-contrast look is still available',()=>assert.strictEqual(G.w.document.documentElement.dataset.look,'contrast'));
+t('US-209 large text and large buttons still apply with the new look',()=>{G.click('#app [data-act=ui][data-k=size][data-v=xl]');G.click('#app [data-act=ui][data-k=tap][data-v=big]');const c=G.w.document.documentElement.classList;assert(c.contains('fs-xl')&&c.contains('big'));assert(/:root\.big\{--tap:62px\}/.test(tokens));assert(/:root\.fs-xl\{font-size:23px\}/.test(tokens))});
+t('US-209 the giant gym timer stays',()=>{G.click('#app [data-act=ui][data-k=gym]');assert(G.ev('S.ui.gym'));G.ev("go('today')");toFirstSet(G);G.click('#player [data-act=pdone]');const g=G.$('#player #restnum');assert(g&&g.classList.contains('giant'));assert(G.$('#player #restbar'));assert(/:root\.gym \.giant\.d2\{font-size:min\(68vw,50vh\)\}/.test(appcss));G.ev('closePlayer()')});
+t('US-209 the person can turn glow and animations off',()=>{G.ev("go('plan')");G.click('#app [data-act=ui][data-k=motion]');assert(G.w.document.documentElement.classList.contains('nomotion'))});
+t('FR-215 the page picks the saved look before it first paints',()=>assert(/if\(d\.look\)document\.documentElement\.setAttribute\('data-look',d\.look\)/.test(read('index.html'))));
+t('no JavaScript errors with the figure, icons and looks',()=>eq(G.errors,[]));
+G.close();
+
+/* ================= 11. the upgrade keeps everything ================= */
+section('The update keeps everything I entered (US-210)');
+function deepKept(before,after,p,out){if(before===null||typeof before!=='object'){if(before!==after)out.push(p+': '+JSON.stringify(before)+' became '+JSON.stringify(after));return}
+  if(after===null||typeof after!=='object'){out.push(p+' was removed or replaced');return}
+  if(Array.isArray(before)){if(!Array.isArray(after)||after.length!==before.length){out.push(p+' changed length');return}}
+  for(const k of Object.keys(before))deepKept(before[k],after[k],p+'.'+k,out)}
+function addedKeys(before,after,p,out){if(!after||typeof after!=='object'||Array.isArray(after))return;for(const k of Object.keys(after)){if(!before||!(k in before))out.push(p+'.'+k);else addedKeys(before[k],after[k],p+'.'+k,out)}}
+const MARK=/\.(dv|ver)$/;                                 /* the two version markers are the only values an upgrade may change */
+const FX=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','v3.1.0.json'),'utf8'));
+const U=loadApp({storage:FX.storage,voices:[EN,FA],now:WED});
+const after=U.storage();
+const old1=JSON.parse(FX.storage['iy.p.'+FX.people.first]),old2=JSON.parse(FX.storage['iy.p.'+FX.people.second]);
+t('the fixture is real 3.1.0 data with two people',()=>{assert.strictEqual(FX.version,'3.1.0');assert.strictEqual(JSON.parse(FX.storage['iy.device']).dv,2);assert.strictEqual(old1.ui.skin,'ocean');assert.strictEqual(old2.ui.skin,'day')});
+t('US-210 the upgraded app starts with no errors',()=>eq(U.errors,[]));
+t('NFR-01 every value stored by 3.1 is unchanged after the upgrade',()=>{const out=[];for(const k of Object.keys(FX.storage)){assert(after[k]!=null,k+' missing');deepKept(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k,out)}eq(out.filter(x=>!MARK.test(x.split(':')[0])),[])});
+t('FR-216 the upgrade only adds the new look and the list of seen notices',()=>{const out=[];for(const k of Object.keys(FX.storage))addedKeys(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k.startsWith('iy.p.')?'profile':'device',out);eq([...new Set(out)].sort(),['profile.seen','profile.ui.look'])});
+t('FR-216 the version markers are raised',()=>{const d=JSON.parse(after['iy.device']);assert.strictEqual(d.dv,3);assert.strictEqual(d.ver,'4.0.0');assert.strictEqual(JSON.parse(after['iy.p.'+FX.people.first]).dv,3)});
+t('FR-216 an untouched copy of the 3.1 data is kept on the phone',()=>{const b=JSON.parse(after['iy.bak']);eq(b.data,FX.storage);assert.strictEqual(b.dv,2);assert.strictEqual(b.from,'3.1.0')});
+t('US-210 the earlier colour theme is kept in storage and mapped to the closest new look',()=>{const a=JSON.parse(after['iy.p.'+FX.people.first]),b=JSON.parse(after['iy.p.'+FX.people.second]);assert.strictEqual(a.ui.skin,'ocean');assert.strictEqual(a.ui.look,'navy');assert.strictEqual(b.ui.skin,'day');assert.strictEqual(b.ui.look,'light')});
+t('US-210 every earlier theme has a new look',()=>eq(U.ev('LOOKMAP'),{night:'navy',ocean:'navy',forest:'navy',rose:'navy',day:'light',contrast:'contrast'}));
+t('US-210 no set-up question is asked again, and both people are listed',()=>{assert(U.$('#ob').hidden);assert(!U.$('#picker').hidden);const s=U.text('#picker');assert(s.includes('Maryam')&&s.includes('رضا'))});
+U.click(`#picker [data-act=pick][data-id="${FX.people.first}"]`);
+t('US-210 the PIN is still required and still works',()=>{assert(!U.$('#pinlayer').hidden);FX.pin.split('').forEach(d=>U.click(`#pinlayer [data-act=pin][data-v="${d}"]`));assert(U.$('#pinlayer').hidden);assert.strictEqual(U.ev('S.profile.name'),'Maryam')});
+t('US-210 language, text size, voice and coach are as she left them',()=>{assert.strictEqual(U.ev('S.lang'),'en');const out=[];deepKept(old1.ui,U.ev('JSON.parse(JSON.stringify(S.ui))'),'ui',out);deepKept(old1.voice,U.ev('JSON.parse(JSON.stringify(S.voice))'),'voice',out);deepKept(old1.profile,U.ev('JSON.parse(JSON.stringify(S.profile))'),'profile',out);eq(out,[]);const c=U.w.document.documentElement.classList;assert(c.contains('fs-l')&&c.contains('big')&&c.contains('gym'))});
+t('US-210 plan, progress and the half-finished workout are as she left them',()=>{assert.strictEqual(U.ev('S.n'),old1.n);eq(U.ev('JSON.parse(JSON.stringify(S.log))'),old1.log);eq(U.ev('JSON.parse(JSON.stringify(S.lv))'),old1.lv);eq(U.ev('JSON.parse(JSON.stringify(S.hist))'),old1.hist);eq(U.ev('JSON.parse(JSON.stringify(S.tests))'),old1.tests);eq(U.ev('JSON.parse(JSON.stringify(cur().sets))'),old1.cur.sets);assert(/Continue workout/.test(U.text('#app .hero')))});
+t('US-210 her ocean theme now shows as the deep blue look',()=>assert.strictEqual(U.w.document.documentElement.dataset.look,'navy'));
+t('US-210 she is told once that the look has changed, in her language',()=>{const n=U.$('#news');assert(n);assert(/new look/.test(n.textContent));assert(/Deep blue/.test(n.textContent));assert(/Everything you entered is still here/.test(n.textContent));assertEnglishOnly(U,n,'news')});
+t('FR-216 the card explains the new views',()=>assert(/Now, Today, Week and Month/.test(U.text('#news'))));
+t('US-210 the card does not repeat the 3.1 coach notice she already closed or never needed',()=>assert(!U.$('#news [data-act=newsshow]')));
+U.click('#news [data-act=newsweek]');
+t('FR-216 "Show my week" opens the Week view and closes the card for good',()=>{assert(U.$('#weekdays'));U.ev("go('today')");assert(!U.$('#news'));eq(JSON.parse(U.storage()['iy.p.'+FX.people.first]).seen,['4.0'])});
+const stored2=U.storage();U.close();
+const U2=loadApp({storage:stored2,voices:[EN,FA],now:WED});
+t('FR-216 a second start does not upgrade again',()=>{assert.strictEqual(U2.storage()['iy.bak'],stored2['iy.bak']);for(const k of Object.keys(stored2))if(k!=='iy.device')assert.strictEqual(U2.storage()[k],stored2[k],k)});
+U2.click(`#picker [data-act=pick][data-id="${FX.people.second}"]`);
+t('US-210 the second person keeps Farsi and gets the light look for his daylight theme',()=>{assert.strictEqual(U2.ev('S.lang'),'fa');assert.strictEqual(U2.w.document.documentElement.dir,'rtl');assert.strictEqual(U2.w.document.documentElement.dataset.look,'light')});
+t('US-210 he gets the card in Farsi, naming his new look',()=>{const n=U2.$('#news');assert(n);assert(n.textContent.includes('روشن'));assertFarsiOnly(U2,n,'news')});
+U2.click('#news [data-act=newsok]');
+t('US-210 "Got it" removes the card for good',()=>{assert(!U2.$('#news'));U2.ev('render()');assert(!U2.$('#news'))});
+t('NFR-05 the upgraded Farsi screens are entirely in Farsi',()=>{['today','week','month'].forEach(v=>{U2.ev(`go('${v}')`);assertFarsiOnly(U2,U2.$('#app'),v)});U2.ev("go('today')")});
+t('no JavaScript errors after the upgrade',()=>eq(U2.errors,[]));
+const stored4=U2.storage();U2.close();
+
+const FX0=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','v3.0.2.json'),'utf8'));
+const V=loadApp({storage:FX0.storage,voices:[EN,FA],now:WED});
+t('US-210 upgrading straight from 3.0.2 works the same way',()=>{eq(V.errors,[]);const out=[];const a=V.storage();for(const k of Object.keys(FX0.storage))deepKept(JSON.parse(FX0.storage[k]),JSON.parse(a[k]),k,out);eq(out,[]);const p=JSON.parse(a['iy.p.'+FX0.people.first]);assert.strictEqual(p.dv,3);assert.strictEqual(p.ui.look,'navy');eq(p.seen,[]);assert.strictEqual(p.voice.auto,false);assert.strictEqual(JSON.parse(a['iy.bak']).dv,1)});
+V.click(`#picker [data-act=pick][data-id="${FX0.people.second}"]`);
+t('US-210 a person coming from 3.0.2 gets one card for both the new look and the coach',()=>{assert.strictEqual(V.$$('#news').length,1);assert(V.$('#news [data-act=newsshow]'));assert(V.$('#news [data-act=newsweek]'));assertFarsiOnly(V,V.$('#news'),'news')});
+V.close();
+
+const R=loadApp({voices:[EN,FA],now:WED});
+t('US-210 a backup code made in 3.1 restores in 4.0 and is upgraded the same way',()=>{assert.strictEqual(R.ev(`restoreFrom(${JSON.stringify(FX.backup)})`),true);assert.strictEqual(R.ev('S.profile.name'),'Maryam');assert.strictEqual(R.ev('S.dv'),3);assert.strictEqual(R.ev('S.ui.look'),'navy');assert.strictEqual(R.ev('S.ui.skin'),'ocean');const out=[];const b=JSON.parse(Buffer.from(FX.backup.slice(4),'base64').toString('utf8')).state;deepKept(b,R.ev('JSON.parse(JSON.stringify(S))'),'state',out);eq(out.filter(x=>!/^state\.(updated|dv)/.test(x)),[]);assert(R.$('#news'))});
+t('US-210 a backup code made in 3.0.2 still restores',()=>{const R0=loadApp({voices:[EN],now:WED});assert.strictEqual(R0.ev(`restoreFrom(${JSON.stringify(FX0.backup)})`),true);assert.strictEqual(R0.ev('S.profile.name'),'Maryam');assert.strictEqual(R0.ev('S.dv'),3);R0.close()});
+t('backup codes keep the same prefix, so a 4.0 backup can be read by earlier versions',()=>assert(R.ev('backupCode()').startsWith('IY3.')));
+R.close();
+const N=loadApp({voices:[EN],now:WED});onboard(N,{});
+t('a person who starts with 4.0 sees no "what is new" card',()=>{assert(!N.$('#news'));eq(N.ev('S.seen'),['4.0']);assert.strictEqual(N.ev('S.dv'),3)});
+t('FR-216 the app and the offline cache carry the same new version number',()=>{assert.strictEqual(N.ev('VERSION'),'4.0.0');assert(read('sw.js').includes("const CACHE='iron-years-v4.0.0'"))});
+N.close();
+/* Rollback: the previous version must be able to read what this version stores. Needs the old code in a folder:
+   git worktree add /tmp/iy310 v3.1.0 && IRON_YEARS_OLD=/tmp/iy310 npm test */
+if(process.env.IRON_YEARS_OLD&&fs.existsSync(process.env.IRON_YEARS_OLD)){
+  const O=loadApp({root:process.env.IRON_YEARS_OLD,storage:stored4,voices:[EN,FA]});
+  t('rollback: version 3.1.0 opens data saved by 4.0 with no errors',()=>{eq(O.errors,[]);assert(!O.$('#picker').hidden);assert(O.$('#ob').hidden)});
+  O.click(`#picker [data-act=pick][data-id="${FX.people.second}"]`);
+  t('rollback: plan, progress and the earlier theme are intact in 3.1.0',()=>{assert.strictEqual(O.ev('S.n'),old2.n);assert.strictEqual(O.ev('S.log.length'),old2.log.length);assert.strictEqual(O.w.document.documentElement.dataset.skin,'day');eq(O.errors,[])});
+  O.close()}
 
 console.log('\n'+(fails.length?fails.length+' FAILED, ':'')+pass+' checks passed'+(fails.length?'':' — all good'));
 process.exit(fails.length?1:0);

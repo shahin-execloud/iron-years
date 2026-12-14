@@ -4,7 +4,7 @@
 'use strict';
 const PVIEWS=['now','today','week','month'];
 const PVN={now:['Now','الان'],today:['Today','امروز'],week:['Week','هفته'],month:['Month','ماه']};
-const PVI={now:'play',today:'list',week:'week',month:'month'};
+const PVI={now:'now',today:'today',week:'week',month:'month'};
 let pview='today',monthAt=null;
 const PV={open:false,id:null,key:null,i:null};
 
@@ -89,7 +89,7 @@ function todayList(pl,c){const steps=buildSteps(pl);const all=steps.every(s=>ste
       return `<section class="sec st-${k}${k==='done'?' done':''}"><div class="sh"><h3>${tr(s.name)}</h3><span class="row">${statusTag(k,started)}<span class="tag">${s.min} ${tr(['min','دقیقه'])}</span></span></div>${s.fin?`<p class="small">${esc(tr(s.fin.t))}</p>`:`<p class="small muted">${s.list.slice(0,3).map(tr).map(esc).join(' · ')}</p>`}</section>`}
     const sd=s.ex.every(x=>exProgress(x,c)>=x.p.s);
     return `<section class="sec${sd?' done':''}"><div class="sh"><h3>${tr(s.name)}</h3><span class="tag">${s.min} ${tr(['min','دقیقه'])}</span></div>${s.ex.map(x=>{const d=exProgress(x,c);const k=d>=x.p.s?'done':cs&&cs.t==='set'&&cs.x.key===x.key?'cur':'up';
-      return `<div class="exrow st-${k}"><button class="exmain" data-act="preview" data-id="${x.e.id}" data-k="${x.key}">${exFig(x.e.id,x.pat)}<span class="grow"><b>${esc(x.e.n)}</b><span class="small muted">${exMeta(x)}${x.e.swapped?' · '+tr(['swapped today','امروز عوض شده']):''}</span><span class="row">${statusTag(k,started)}${d&&k!=='done'?`<span class="tag">${d}/${x.p.s} ${tr(['sets','ست'])}</span>`:''}</span></span></button><button class="btn sm swapbtn" data-act="swap" data-k="${x.key}">${ic('swap')}<span>${tr(['Swap','عوض کردن'])}</span></button></div>`}).join('')}</section>`}).join('')}</div>`}
+      return `<div class="exrow st-${k}"><button class="exmain" data-act="preview" data-id="${x.e.id}" data-k="${x.key}">${exFig(x.e.id)}<span class="grow"><b>${esc(x.e.n)}</b><span class="small muted">${exMeta(x)}${x.e.swapped?' · '+tr(['swapped today','امروز عوض شده']):''}</span><span class="row">${statusTag(k,started)}${d&&k!=='done'?`<span class="tag">${d}/${x.p.s} ${tr(['sets','ست'])}</span>`:''}</span></span></button><button class="btn sm swapbtn" data-act="swap" data-k="${x.key}">${ic('swap')}<span>${tr(['Swap','عوض کردن'])}</span></button></div>`}).join('')}</section>`}).join('')}</div>`}
 
 /* ---------- Week: seven days, what is planned, what is done ---------- */
 function weekRings(){const wk=weekCounts()[weekKey(today())]||0;const act=weekActive();const n=prof().days||3;
@@ -130,7 +130,7 @@ function daySheet(d){const o=schedule(d,d)[d];const t=today();let b=`<h2>${esc(w
   else if(o.kind==='plan'){const pl=plan(o.i);const tot=pl.secs.reduce((a,s)=>a+s.min,0);const mine=d===t;const c=mine?cur():null;const any=c&&buildSteps(pl).some(s=>stepDone(s,c));
     b+=`<p class="row">${kindTag('plan')}<b>${esc(tr(pl.T.n))}</b><span class="small muted">${tr([`About ${tot} minutes`,`حدود ${tot} دقیقه`])}${pl.P.deload?' · '+tr(['lighter week','هفته سبک']):''}</span></p>
      ${mine?'':`<p class="small muted">${tr(['Planned, not fixed: the plan adapts to your progress, so exercises can change before this day.','برنامه‌ریزی‌شده، نه قطعی: برنامه با پیشرفت شما تنظیم می‌شود و حرکات تا آن روز ممکن است عوض شوند.'])}</p>`}
-     <div class="list" id="dayplan">${pl.secs.map(s=>s.ex?s.ex.map(x=>`<button class="alt" data-act="preview" data-id="${x.e.id}" data-k="${x.key}" data-i="${o.i}">${exFig(x.e.id,x.pat)}<span class="grow"><b>${esc(x.e.n)}</b><br><span class="small muted">${exMeta(x)}</span></span>${ic('fwd','flip')}</button>`).join(''):`<div class="exrow"><span class="picbox">${ic(s.id==='warm'?'sun':s.id==='cool'?'leaf':'bolt')}</span><div class="grow"><b>${tr(s.name)}</b><br><span class="small muted">${s.min} ${tr(['min','دقیقه'])}</span></div></div>`).join('')}</div>
+     <div class="list" id="dayplan">${pl.secs.map(s=>s.ex?s.ex.map(x=>`<button class="alt" data-act="preview" data-id="${x.e.id}" data-k="${x.key}" data-i="${o.i}">${exFig(x.e.id)}<span class="grow"><b>${esc(x.e.n)}</b><br><span class="small muted">${exMeta(x)}</span></span>${ic('fwd','flip')}</button>`).join(''):`<div class="exrow"><span class="picbox">${ic(s.id==='warm'?'sun':s.id==='cool'?'leaf':'bolt')}</span><div class="grow"><b>${tr(s.name)}</b><br><span class="small muted">${s.min} ${tr(['min','دقیقه'])}</span></div></div>`).join('')}</div>
      ${mine?`<button class="btn huge primary" data-act="dayplay">${ic('play')} ${tr(PL.open&&!PL.end?['Back to my workout','برگشت به تمرین']:any?['Continue workout','ادامه تمرین']:['Start workout','شروع تمرین'])}</button>`:''}`}
   else b+=`<p>${kindTag('rest')}</p><p class="small">${tr(['Rest is part of training. A walk still counts towards your active minutes.','استراحت بخشی از تمرین است. پیاده‌روی همچنان در دقیقه‌های تحرک شما حساب می‌شود.'])}</p>${d===t?`<button class="btn" data-act="go" data-v="today">${ic('list')} ${tr(['See your next workout','دیدن تمرین بعدی'])}</button>`:''}`;
   if(o.acts.length)b+=`<h3>${ic('walk')} ${tr(['Activity','فعالیت'])}</h3><ul class="facts">${o.acts.map(a=>`<li><span>${esc(a.type==='balance'?tr(['Balance practice','تمرین تعادل']):tr((ACTS.find(x=>x[0]===a.type)||ACTS[0])[1]))}</span><b>${a.min} ${tr(['min','دقیقه'])}</b></li>`).join('')}</ul>`;
@@ -141,19 +141,19 @@ function nextInfo(st,idx,c,same){const k=st[idx]&&st[idx].t==='set'?st[idx].x.ke
   for(let j=idx+1;j<st.length;j++){const s=st[j];if(s.t==='set'&&!stepDone(s,c)&&(same||s.x.key!==k))return{s}}
   return{end:true,sec:st.slice(idx+1).find(s=>s.t!=='set'&&!stepDone(s,c))||null}}
 function nextStrip(st,idx,c,same){const n=nextInfo(st,idx,c,same);
-  if(n.s){const x=n.s.x;return `<button class="nextup" id="nextstrip" data-act="preview" data-id="${x.e.id}" data-k="${x.key}">${exFig(x.e.id,x.pat)}<span class="grow"><span class="small muted">${tr(['Next','بعدی'])}</span><b>${esc(x.e.n)}</b><span class="small muted">${exMeta(x)}</span></span><span class="nxgo">${ic('fwd','flip')}<span class="tiny">${tr(['Preview','پیش‌نمایش'])}</span></span></button>`}
-  return `<div class="nextup end" id="nextstrip"><span class="picbox">${ic('trophy')}</span><span class="grow"><span class="small muted">${tr(['Next','بعدی'])}</span><b>${tr(['Your workout is nearly finished','تمرین شما تقریباً تمام شده است'])}</b><span class="small muted">${n.sec&&n.sec!==st[idx].sec?tr(['Then: ','سپس: '])+esc(tr(n.sec.name)):tr(['This is the last part.','این آخرین بخش است.'])}</span></span></div>`}
+  if(n.s){const x=n.s.x;return `<button class="nextup" id="nextstrip" data-act="preview" data-id="${x.e.id}" data-k="${x.key}">${exFig(x.e.id)}<span class="grow"><b><span class="nxlab">${tr(['Next','بعدی'])}:</span> ${esc(x.e.n)}</b><span class="small muted">${exMeta(x)}</span></span><span class="nxgo">${ic('fwd','flip')}<span class="tiny">${tr(['Preview','پیش‌نمایش'])}</span></span></button>`}
+  return `<div class="nextup end" id="nextstrip"><span class="picbox">${ic('trophy')}</span><span class="grow"><b><span class="nxlab">${tr(['Next','بعدی'])}:</span> ${tr(['your workout is nearly finished','تمرین شما تقریباً تمام شده است'])}</b><span class="small muted">${n.sec&&n.sec!==st[idx].sec?tr(['Then: ','سپس: '])+esc(tr(n.sec.name)):tr(['This is the last part.','این آخرین بخش است.'])}</span></span></div>`}
 
 /* ---------- exercise preview: read-only, its own layer above the player, so the set and the timer carry on underneath ---------- */
 function previewX(){if(!PV.key)return null;const pl=PV.i!=null&&PV.i!==S.n?plan(PV.i):plan();const x=pl.secs.flatMap(s=>s.ex||[]).find(z=>z.key===PV.key);return x&&x.e.id===PV.id?x:null}
 function openPreview(id,key,i){if(!S||!S.profile||!EXD[id])return;closeSheet();PV.open=true;PV.id=id;PV.key=key||null;PV.i=i==null||i===''?null:+i;const el=$('preview');el.hidden=false;renderPreview();el.scrollTop=0}
 function closePreview(){if(!PV.open)return;PV.open=false;const el=$('preview');el.hidden=true;el.innerHTML=''}
 function renderPreview(){const el=$('preview');if(!PV.open||!S){el.hidden=true;return}
-  const e=exOf(PV.id);const x=previewX();const pat=x?x.pat:patOf(PV.id);const tt=coachTimerText();const live=PL.open&&!PL.end;const mine=x&&(PV.i==null||PV.i===S.n);
+  const e=exOf(PV.id);const x=previewX();const tt=coachTimerText();const live=PL.open&&!PL.end;const mine=x&&(PV.i==null||PV.i===S.n);
   const facts=[];if(x){const [lo,hi]=range(x.e,x.p);facts.push([`${x.p.s} × ${lo}–${hi}`,tr(['sets','ست'])+' × '+unitLabel(x.e)])}
   facts.push([esc(tr(EQL[e.eq])),tr(['equipment','وسیله'])]);if(x&&x.e.lv)facts.push([`${x.e.lv}/${x.e.max}`,tr(['level','سطح'])]);
   el.innerHTML=`<div class="layer-in"><div class="ptop"><button class="btn" data-act="pvclose">${ic('close')} ${tr(['Close','بستن'])}</button><span class="grow small muted cotag">${ic('expand')} ${tr(['Preview','پیش‌نمایش'])}</span><span class="tag good cotimer" id="pvtimer" ${tt?'':'hidden'}>${tt}</span></div>
-   <h1 class="cohead">${esc(e.n)}</h1>${exFigBig(PV.id,pat)}
+   <h1 class="cohead">${esc(e.n)}</h1>${exFigBig(PV.id)}
    <div class="pvfacts" id="pvfacts">${facts.map(f=>`<div class="stat"><b>${f[0]}</b><span>${f[1]}</span></div>`).join('')}</div>
    ${COACH_EX[PV.id]?`<button class="btn huge primary" data-act="coach" data-id="${PV.id}"${mine?` data-k="${PV.key}"`:''}>${ic('coach')} ${tr(['Coach: show me how','مربی: نشانم بده چطور'])}</button>`:''}
    <div class="cues"><b>${tr(['How to do it','چطور انجام دهیم'])}</b><ul>${e.cues.map(cu=>`<li>${esc(cu)}</li>`).join('')}</ul></div>

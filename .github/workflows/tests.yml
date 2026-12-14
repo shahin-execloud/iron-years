@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install the browser test tools
-        run: pip install playwright
+        run: pip install playwright pillow
       - name: Run the browser journeys in Chrome
         env:
           CHROME_PATH: /usr/bin/google-chrome
@@ -34,3 +34,4 @@ jobs:
           sleep 2
           python3 tests/suite.py
           python3 tests/devices.py
+          python3 tests/views.py
