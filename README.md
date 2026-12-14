@@ -22,7 +22,7 @@
 
 Or scan the QR code above with your phone camera.
 
-<img src="docs/screens-en.jpg" alt="Today's workout, an exercise, the giant rest timer and the swap list">
+<img src="docs/screens-en.jpg" alt="Today with the day streak, an exercise with its muscles, the rest timer after a finished set, and the goals page">
 
 #### Start in one minute
 
@@ -36,7 +36,7 @@ Or scan the QR code above with your phone camera.
 
 #### What it does
 
-- **A plan made for you** from your age, health answers, goal, experience, equipment, and the days and minutes you have each week.
+- **A plan made for you** from your age, health answers, up to three goals, experience, equipment, and the days and minutes you have each week.
 - **Safety first.** Short health questions based on PAR-Q+. A "yes" leads to direct follow-up questions, and exercises that don't suit a condition are left out. Answers such as chest pain give a gentle plan until a doctor says it's fine.
 - **Skills build step by step.** Every exercise sits on a ladder from easiest to hardest, and you move up when you're ready.
 - **Uses only what you have:** bodyweight, bands, kettlebells, a suspension trainer or a pull-up bar.
@@ -44,10 +44,21 @@ Or scan the QR code above with your phone camera.
 - **A giant rest timer** you can read from across the room. The screen stays on while you train.
 - **A step-by-step coach for every exercise.** Tap **Coach** for short, simple steps, when to breathe, common mistakes and a safety note, in your coach's style. It can read the steps aloud and works without internet.
 - **A voice coach** that reads tips aloud in your language, with your choice of voice and coaching style.
-- **Goals and rewards.** 3-month goals, quick fitness checks such as the 30-second chair stand, points, levels and badges.
+- **Targets and rewards.** 25 targets from a first push-up to a one-arm push-up, with numbers you set yourself, quick fitness checks such as the 30-second chair stand, points, levels and badges.
+- **A daily habit.** A day streak that forgives one missed day a week, and one small win of a few minutes for rest days.
 - **See what you are working.** A body figure lights up the muscles each exercise trains, and the muscle names are written underneath.
 - **Your whole programme.** Now, Today, Week and Month, one tap apart.
 - **Easy to see and tap.** Large text and buttons for older users, three looks (deep blue, light, high contrast), and the whole app in English or Farsi.
+
+#### New in version 4.1
+
+- **A lighter setup.** One health question per screen with two large buttons, a progress bar, and icons on every choice.
+- **Several goals.** Pick up to three; the first one leads, and the plan blends them.
+- **Targets for every level,** with your own numbers and one tap to go further once you reach them.
+- **A Done button that feels like a win:** a burst, a short sound, a tick and set pips after every set.
+- **A day streak and a small win,** so there is a reason to open the app every day without training every day.
+- **Farsi that reads naturally.** Word-for-word phrases were replaced; see [docs/FARSI.md](docs/FARSI.md).
+- The update arrives by itself and keeps everything you entered. Your goal becomes the first of your goals.
 
 #### New in version 4.0
 
@@ -122,7 +133,7 @@ Everything stays on the phone: no accounts, no adverts, no tracking. After the f
 
 یا کد بالا را با دوربین گوشی اسکن کنید.
 
-<img src="docs/screens-fa.jpg" alt="تمرین امروز، یک حرکت، زمان‌سنج بزرگ استراحت و فهرست جایگزین‌ها">
+<img src="docs/screens-fa.jpg" alt="صفحه امروز با روزهای پیاپی، یک حرکت با عضلاتش، زمان‌سنج استراحت بعد از یک ست، و صفحه اولویت‌ها">
 
 #### در یک دقیقه شروع کنید
 
@@ -136,7 +147,7 @@ Everything stays on the phone: no accounts, no adverts, no tracking. After the f
 
 #### چه کارهایی می‌کند
 
-- **برنامه مخصوص شما** بر اساس سن، پاسخ‌های سلامت، هدف، تجربه، وسایل، و روزها و دقیقه‌هایی که در هفته دارید.
+- **برنامه مخصوص شما** بر اساس سن، پاسخ‌های سلامت، تا سه اولویت، تجربه، وسایل، و روزها و دقیقه‌هایی که در هفته دارید.
 - **اول ایمنی.** چند سؤال کوتاه سلامت بر پایه پرسش‌نامه آمادگی برای فعالیت بدنی. پاسخ «بله» به سؤال‌های دقیق‌تر می‌رسد و حرکت‌هایی که با شرایط شما جور نیستند کنار گذاشته می‌شوند. پاسخ‌هایی مثل درد قفسه سینه تا وقتی پزشک تأیید کند برنامه ملایمی می‌سازند.
 - **مهارت قدم‌به‌قدم ساخته می‌شود.** هر حرکت روی یک نردبان از آسان‌ترین تا سخت‌ترین است و هر وقت آماده باشید بالاتر می‌روید.
 - **فقط از وسایلی که دارید استفاده می‌کند:** وزن بدن، کش، کتل‌بل، بند تعلیقی یا میله بارفیکس.
@@ -144,15 +155,26 @@ Everything stays on the phone: no accounts, no adverts, no tracking. After the f
 - **زمان‌سنج بزرگ استراحت** که از آن سر اتاق هم خوانده می‌شود. صفحه در طول تمرین خاموش نمی‌شود.
 - **مربی گام‌به‌گام برای هر حرکت.** روی **«مربی»** بزنید تا گام‌های کوتاه و ساده، زمان دم و بازدم، اشتباه‌های رایج و نکته ایمنی را به سبک مربی خودتان ببینید. می‌تواند گام‌ها را بلند بخواند و بدون اینترنت کار می‌کند.
 - **مربی صوتی** که نکته‌ها را به زبان خودتان بلند می‌خواند، با صدا و سبک مربی دلخواه شما.
-- **هدف و جایزه.** هدف‌های سه‌ماهه، سنجش‌های سریع آمادگی مثل آزمون ۳۰ ثانیه‌ای نشست و برخاست، امتیاز، سطح و نشان.
-- **ببینید کدام عضله کار می‌کند.** یک پیکره، عضلاتی را که هر حرکت به کار می‌گیرد روشن می‌کند و نام عضلات زیر آن نوشته می‌شود.
+- **هدف و جایزه.** ۲۵ هدف، از اولین شنا سوئدی تا شنا سوئدی تک‌دست، با عددهایی که خودتان تعیین می‌کنید، سنجش‌های سریع آمادگی مثل آزمون ۳۰ ثانیه‌ای نشست و برخاست، امتیاز، سطح و نشان.
+- **عادت روزانه.** شمارش روزهای پیاپی که یک روز غیبت در هفته را می‌بخشد، و یک قدم کوچک چنددقیقه‌ای برای روزهای استراحت.
+- **ببینید کدام عضله تمرین می‌بیند.** تصویر بدن، عضلاتی را که هر حرکت به کار می‌گیرد روشن می‌کند و نام عضلات زیر آن نوشته می‌شود.
 - **همه برنامه شما.** «الان»، «امروز»، «هفته» و «ماه»، تنها با یک لمس.
 - **راحت برای دیدن و لمس کردن.** نوشته و دکمه‌های بزرگ برای افراد مسن‌تر، سه ظاهر (آبی تیره، روشن، کنتراست بالا)، و کل برنامه به فارسی یا انگلیسی.
+
+#### تازه‌های نسخه ۴٫۱
+
+- **شروع ساده‌تر.** هر پرسش سلامت در یک صفحه جدا با دو دکمه بزرگ، یک نوار پیشرفت، و آیکون روی هر گزینه.
+- **چند اولویت.** تا سه مورد انتخاب کنید؛ اولی اصلی است و برنامه آن‌ها را با هم ترکیب می‌کند.
+- **هدف برای هر سطح،** با عددهای خودتان و یک لمس برای بالاتر رفتن، وقتی به هدف رسیدید.
+- **دکمه «انجام شد» که حس موفقیت می‌دهد:** یک جرقه، یک صدای کوتاه، تیک و نشانگر ست‌ها بعد از هر ست.
+- **روزهای پیاپی و قدم کوچک،** تا هر روز دلیلی برای باز کردن برنامه باشد، بی‌آنکه هر روز تمرین کنید.
+- **فارسی روان‌تر.** عبارت‌هایی که کلمه‌به‌کلمه ترجمه شده بودند اصلاح شدند.
+- به‌روزرسانی خودش می‌رسد و هر چه وارد کرده‌اید سر جایش می‌ماند. هدف قبلی شما اولین اولویت شما می‌شود.
 
 #### تازه‌های نسخه ۴٫۰
 
 - **ظاهر تازه.** آبی تیره با خط‌های سفید ظریف و یک دکمه اصلی روشن در هر صفحه. ظاهر روشن و کنتراست بالا هم سر جایشان هستند.
-- **پیکره بدن** نشان می‌دهد هر حرکت کدام عضلات را به کار می‌گیرد: عضلات اصلی با قرمز، عضلات کمکی با قرمز روشن‌تر، همراه با نام آن‌ها.
+- **تصویر بدن** نشان می‌دهد هر حرکت کدام عضلات را به کار می‌گیرد: عضلات اصلی با قرمز، عضلات کمکی با قرمز روشن‌تر، همراه با نام آن‌ها.
 - **الان، امروز، هفته، ماه.** حرکت بعدی، کل تمرین امروز، هفته و ماه پیش رو را ببینید. با کشیدن انگشت یا یک لمس جابه‌جا شوید؛ ست و زمان‌سنج شما ادامه پیدا می‌کند.
 - **نوار «بعدی».** هنگام تمرین ببینید چه چیزی در پیش است و چه وسیله‌ای را آماده کنید. برای پیش‌نمایش روی آن بزنید.
 - **دکمه‌های روشن‌تر.** همه آیکون‌ها از نو کشیده شده‌اند و کنار هر کدام یک کلمه هست.

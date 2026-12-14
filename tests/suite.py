@@ -43,8 +43,8 @@ with sync_playwright() as p:
     ok('S1 Next is blocked until all health questions are answered', pg.is_disabled('[data-act=obnext]'))
     for k in ['heart','chest','dizzy','chronic','meds','joint','super','preg']:
         pg.click(f'[data-act=obhq][data-k={k}][data-v="{1 if k in ("heart","joint") else 0}"]')
-    purity(pg,'fa','health questions')
-    pg.click('[data-act=obnext]')
+        if k=='dizzy': purity(pg,'fa','health questions')
+    pg.wait_for_selector('[data-act=obhq]',state='detached')   # the last answer moves on by itself
     ok('S1 a "yes" answer opens the direct follow-up questions', pg.is_visible('[data-act=obcond][data-v=osteo]'))
     pg.click('[data-act=obcond][data-v=osteo]'); pg.click('[data-act=obcond][data-v=arthritis]')
     pg.fill('#obother','زانوی چپ گاهی خشک است')
@@ -53,7 +53,7 @@ with sync_playwright() as p:
     pg.click('[data-act=obnext]'); pg.click('[data-act=obnext]')
     pg.click('[data-act=obpick][data-f=exp][data-v=new]'); pg.wait_for_timeout(450)
     pg.click('[data-act=eq][data-v=band]'); purity(pg,'fa','equipment'); pg.click('[data-act=obnext]')
-    pg.click('[data-act=obpick][data-f=goal][data-v=independent]'); pg.wait_for_timeout(450)
+    pg.click('[data-act=obgoal][data-v=independent]'); pg.click('[data-act=obnext]')
     purity(pg,'fa','goal milestones')
     ok('S1 goal suggestions fit an older person (floor or chair test first)', pg.evaluate("()=>OB.profile.ms[0]") in ('floor','chair','oneleg','stairs'), pg.evaluate("()=>OB.profile.ms"))
     pg.click('[data-act=obnext]')
@@ -130,13 +130,13 @@ with sync_playwright() as p:
     pg.fill('#obname','Sam'); pg.click('[data-act=obnext]')
     pg.click('[data-act=obpick][data-f=age][data-v="30"]'); pg.wait_for_timeout(450)
     for k in ['heart','chest','dizzy','chronic','meds','joint','super','preg']: pg.click(f'[data-act=obhq][data-k={k}][data-v="0"]')
-    pg.click('[data-act=obnext]')
+    pg.wait_for_selector('[data-act=obhq]',state='detached')   # the last answer moves on by itself
     ok('S2 no follow-up questions when every answer is no', not pg.is_visible('[data-act=obcond]'))
     pg.click('[data-act=obnone]'); pg.click('[data-act=obnext]')
     pg.click('[data-act=obpick][data-f=exp][data-v=vet]'); pg.wait_for_timeout(450)
     for q in ['kb','trx','bar','band']: pg.click(f'[data-act=eq][data-v={q}]')
     pg.click('[data-act=ownkb][data-v="16"]'); pg.click('[data-act=ownkb][data-v="24"]'); purity(pg,'en','equipment'); pg.click('[data-act=obnext]')
-    pg.click('[data-act=obpick][data-f=goal][data-v=muscle]'); pg.wait_for_timeout(450)
+    pg.click('[data-act=obgoal][data-v=muscle]'); pg.click('[data-act=obnext]')
     (pg.get_attribute('[data-act=obms][data-v=pushup20]','aria-pressed')=='true') or pg.click('[data-act=obms][data-v=pushup20]'); ok('S2 a veteran is not offered goals already reached (first pull-up or push-up)', not pg.is_visible('[data-act=obms][data-v=pullup1]') and not pg.is_visible('[data-act=obms][data-v=pushup1]')); purity(pg,'en','milestones'); pg.click('[data-act=obnext]')
     pg.click('[data-act=days][data-v="4"]'); pg.click('[data-act=mins][data-v="60"]'); pg.click('[data-act=obnext]')
     pg.click('[data-act=obpick][data-f=coach][data-v=cheer]'); pg.wait_for_timeout(150)
@@ -209,12 +209,12 @@ with sync_playwright() as p:
     pg.click('[data-act=oblang][data-v=en]'); pg.fill('#obname','Pat'); pg.click('[data-act=obnext]')
     pg.click('[data-act=obpick][data-f=age][data-v="60"]'); pg.wait_for_timeout(450)
     for k in ['heart','chest','dizzy','chronic','meds','joint','super','preg']: pg.click(f'[data-act=obhq][data-k={k}][data-v="{1 if k=="chest" else 0}"]')
-    pg.click('[data-act=obnext]')
+    pg.wait_for_selector('[data-act=obhq]',state='detached')   # the last answer moves on by itself
     ok('S3 chest pain asks whether a doctor has cleared them', pg.is_visible('[data-act=obclear]'))
     for _ in range(12):
         if pg.is_visible('[data-act=obdone]'): break
         if pg.is_visible('[data-act=obpick][data-f=exp]'): pg.click('[data-act=obpick][data-f=exp][data-v=some]'); pg.wait_for_timeout(400); continue
-        if pg.is_visible('[data-act=obpick][data-f=goal]'): pg.click('[data-act=obpick][data-f=goal][data-v=health]'); pg.wait_for_timeout(400); continue
+        if pg.is_visible('[data-act=obgoal]') and not pg.evaluate("()=>OB.profile.goal"): pg.click('[data-act=obgoal][data-v=health]')
         if pg.is_visible('[data-act=obpick][data-f=coach]') and not pg.evaluate("()=>OB.profile.coach"): pg.click('[data-act=obpick][data-f=coach][data-v=science]'); pg.wait_for_timeout(150)
         pg.click('[data-act=obnext]'); pg.wait_for_timeout(60)
     pg.click('[data-act=obdone]'); pg.wait_for_timeout(400)

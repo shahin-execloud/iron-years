@@ -4,11 +4,58 @@ Every released version has a tag on GitHub (for example `v3.1.0`), created autom
 
 | Version | Released | Tag | Built on branch | Stored data format |
 | --- | --- | --- | --- | --- |
+| 4.1.0 | 2026-12-14 | `v4.1.0` | `feature/goals-targets-habit` | 4 |
 | 4.0.0 | 2026-12-14 | `v4.0.0` | `feature/programme-views`, then `feature/anatomy-design` | 3 |
 | 3.1.0 | 2026-12-13 | `v3.1.0` | `feature/offline-coach` | 2 |
 | 3.0.2 | 2026-12-07 | `v3.0.2` | `main` | 1 |
 
 Version numbers: the first number changes for a big change, the second for a new feature, the third for a bug fix. An upgrade never changes or removes what a person entered; it only adds new settings.
+
+## 4.1.0 · 2026-12-14 · Friendlier setup, several goals and a daily habit
+
+**Open the app:** https://shahin-execloud.github.io/iron-years/
+
+The requirements this release was built from are in [docs/REQUIREMENTS-4.1.md](docs/REQUIREMENTS-4.1.md) (US-301 to US-314).
+
+### New
+- **One health question at a time.** Each of the eight questions has its own screen with two large buttons, a counter and, where needed, one line of help.
+- **Several goals.** Pick up to three; the first one leads the plan. The app says in one line what each goal adds, and the plan blends them.
+- **Targets for every level.** 25 targets instead of 12, from getting up from the floor to a one-arm push-up, in four groups. Up to three at a time.
+- **Your own numbers.** Push-ups, pull-ups, plank, squats, hanging, streaks and workouts have numbers you set yourself. A reached target offers one tap to go further.
+- **A Done button that feels like a win.** A burst under the finger, a short sound and vibration, a tick with "Set 2 of 3 done", set pips, and "Exercise complete!" after the last set.
+- **A day streak that forgives.** A workout, a logged activity or a small win counts the day. One missed day a week does not break the streak. Today starts with the streak and this week's seven days.
+- **A small win.** One tiny task a day (14 to choose from, most under three minutes) that respects your health answers.
+- **Three new badges,** and two new tests: squats in a row and hanging from a bar.
+
+### Improved
+- Setup shows a progress bar with four chapters instead of "Step 3 of 12", an icon above every heading and on every choice, and shorter helper lines.
+- Every button reacts under the finger. Chosen options show a tick.
+- The finish screen shows the day streak and the week.
+- Today says "Next workout" on a rest day and after training.
+- Farsi wording was reviewed against a glossary; about 40 word-for-word phrases were replaced (see [docs/FARSI.md](docs/FARSI.md)). Greetings now match the time of day.
+- Chips, small buttons and colour dots are at least 44 px high (some were 40 px).
+
+### Fixed
+- A status message no longer blocks the button underneath it for two and a half seconds.
+- Changing the goal no longer clears the chosen targets, and picking a third target no longer drops the first one without a word.
+- Badges that were earned stay earned. The streak badges used to disappear when the streak ended.
+- Setup pages keep their scroll position when a choice is tapped.
+- The finish screen can no longer be cut off at the top on a small phone.
+- "Sporty and powerful" plans of 20 and 30 minutes had no power move at all. They now have one. Every other plan with one goal is identical to 4.0.
+
+### Kept
+- Everything stored by 4.0, 3.1 or 3.0.2 is unchanged after the upgrade. The stored goal becomes the first of the goals. An untouched copy of the old data is kept on the phone.
+- Version 4.0.0 can open data saved by 4.1, so a rollback is possible.
+- Still private and offline: no account, no tracking, no notifications.
+
+### Checks
+- 221 new checks in a simulated browser and 234 new browser checks, named after the requirement they prove.
+- All earlier checks still pass: 341 in a simulated browser and 169 in a browser, plus the device checks.
+
+### Known gaps
+- Not yet tested on a real iPhone or Android phone.
+- The Farsi review was done by Claude, not by a native speaker; the list of names still to check is in `docs/FARSI.md`.
+- The coaching text, the health wording and the muscle map have not been reviewed by a qualified person.
 
 ## 4.0.0 · 2026-12-14 · Programme views and new look
 

@@ -220,7 +220,7 @@ t('FR-208 the three looks define exactly the same named values',()=>{const k=l=>
 t('FR-208 type sizes, spacing, corners, shading and glow are named values too',()=>['--fs-xs','--fs-s','--fs-m','--fs-h1','--g1','--g9','--r-xs','--r-s','--r-m','--r-l','--r-pill','--shade','--edge','--glow','--glow-hot','--fast','--tap'].forEach(v=>assert(rootVars.includes(v),v)));
 t('FR-208 the screens use no colour of their own: every colour comes from the named values',()=>eq(appcss.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/g)||[],[]));
 t('FR-208 every corner on every screen uses a named value',()=>{const bad=[...appcss.matchAll(/border-radius:([^;}]+)/g)].map(m=>m[1]).filter(v=>!v.split(/\s+/).every(x=>/^var\(--r-[a-z]+\)$/.test(x)||x==='50%'||x==='0'||x==='3px'));eq(bad,[])});
-t('FR-208 every named value a screen or the app code uses is defined',()=>{const used=new Set();[appcss,read('js/app.js'),read('js/views.js'),read('js/anatomy.js'),read('js/icons.js')].forEach(src=>[...src.matchAll(/var\((--[a-z0-9-]+)/g)].forEach(m=>used.add(m[1])));eq([...used].filter(v=>!rootVars.includes(v)).sort(),[])});
+t('FR-208 every named value a screen or the app code uses is defined',()=>{const used=new Set();[appcss,read('js/app.js'),read('js/views.js'),read('js/anatomy.js'),read('js/icons.js'),read('js/habit.js')].forEach(src=>[...src.matchAll(/var\((--[a-z0-9-]+)/g)].forEach(m=>used.add(m[1])));eq([...used].filter(v=>!rootVars.includes(v)).sort(),[])});
 t('NFR-16 design values live in their own file and the page loads it before the screens',()=>{const ix=read('index.html');assert(ix.indexOf('css/tokens.css')>0&&ix.indexOf('css/tokens.css')<ix.indexOf('css/app.css'))});
 t('FR-208 the default look is deep navy with white contour lines',()=>{const n=TK.navy;const b=hsl(n['--bg']);assert(b.h>205&&b.h<235&&b.l<.12,JSON.stringify(b));assert(hsl(n['--panel']).h>205&&hsl(n['--panel']).h<235);assert(lum(n['--fig-line'])>.85)});
 const REDOK=['--hot','--hot-hi','--warm','--warm-hi','--glow-hot'];
@@ -338,8 +338,8 @@ const old1=JSON.parse(FX.storage['iy.p.'+FX.people.first]),old2=JSON.parse(FX.st
 t('the fixture is real 3.1.0 data with two people',()=>{assert.strictEqual(FX.version,'3.1.0');assert.strictEqual(JSON.parse(FX.storage['iy.device']).dv,2);assert.strictEqual(old1.ui.skin,'ocean');assert.strictEqual(old2.ui.skin,'day')});
 t('US-210 the upgraded app starts with no errors',()=>eq(U.errors,[]));
 t('NFR-01 every value stored by 3.1 is unchanged after the upgrade',()=>{const out=[];for(const k of Object.keys(FX.storage)){assert(after[k]!=null,k+' missing');deepKept(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k,out)}eq(out.filter(x=>!MARK.test(x.split(':')[0])),[])});
-t('FR-216 the upgrade only adds the new look and the list of seen notices',()=>{const out=[];for(const k of Object.keys(FX.storage))addedKeys(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k.startsWith('iy.p.')?'profile':'device',out);eq([...new Set(out)].sort(),['profile.seen','profile.ui.look'])});
-t('FR-216 the version markers are raised',()=>{const d=JSON.parse(after['iy.device']);assert.strictEqual(d.dv,3);assert.strictEqual(d.ver,'4.0.0');assert.strictEqual(JSON.parse(after['iy.p.'+FX.people.first]).dv,3)});
+t('FR-216 the upgrade only adds the new look, the list of seen notices and the 4.1 settings',()=>{const out=[];for(const k of Object.keys(FX.storage))addedKeys(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k.startsWith('iy.p.')?'profile':'device',out);eq([...new Set(out)].sort(),['profile.seen','profile.ui.look','profile.badges','profile.bestDays','profile.msAt','profile.profile.goals','profile.profile.msT','profile.wins'].sort())});
+t('FR-216 the version markers are raised',()=>{const d=JSON.parse(after['iy.device']);assert.strictEqual(d.dv,4);assert.strictEqual(d.ver,'4.1.0');assert.strictEqual(JSON.parse(after['iy.p.'+FX.people.first]).dv,4)});
 t('FR-216 an untouched copy of the 3.1 data is kept on the phone',()=>{const b=JSON.parse(after['iy.bak']);eq(b.data,FX.storage);assert.strictEqual(b.dv,2);assert.strictEqual(b.from,'3.1.0')});
 t('US-210 the earlier colour theme is kept in storage and mapped to the closest new look',()=>{const a=JSON.parse(after['iy.p.'+FX.people.first]),b=JSON.parse(after['iy.p.'+FX.people.second]);assert.strictEqual(a.ui.skin,'ocean');assert.strictEqual(a.ui.look,'navy');assert.strictEqual(b.ui.skin,'day');assert.strictEqual(b.ui.look,'light')});
 t('US-210 every earlier theme has a new look',()=>eq(U.ev('LOOKMAP'),{night:'navy',ocean:'navy',forest:'navy',rose:'navy',day:'light',contrast:'contrast'}));
@@ -368,19 +368,19 @@ const stored4=U2.storage();U2.close();
 
 const FX0=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','v3.0.2.json'),'utf8'));
 const V=loadApp({storage:FX0.storage,voices:[EN,FA],now:WED});
-t('US-210 upgrading straight from 3.0.2 works the same way',()=>{eq(V.errors,[]);const out=[];const a=V.storage();for(const k of Object.keys(FX0.storage))deepKept(JSON.parse(FX0.storage[k]),JSON.parse(a[k]),k,out);eq(out,[]);const p=JSON.parse(a['iy.p.'+FX0.people.first]);assert.strictEqual(p.dv,3);assert.strictEqual(p.ui.look,'navy');eq(p.seen,[]);assert.strictEqual(p.voice.auto,false);assert.strictEqual(JSON.parse(a['iy.bak']).dv,1)});
+t('US-210 upgrading straight from 3.0.2 works the same way',()=>{eq(V.errors,[]);const out=[];const a=V.storage();for(const k of Object.keys(FX0.storage))deepKept(JSON.parse(FX0.storage[k]),JSON.parse(a[k]),k,out);eq(out,[]);const p=JSON.parse(a['iy.p.'+FX0.people.first]);assert.strictEqual(p.dv,4);assert.strictEqual(p.ui.look,'navy');eq(p.seen,[]);assert.strictEqual(p.voice.auto,false);assert.strictEqual(JSON.parse(a['iy.bak']).dv,1)});
 V.click(`#picker [data-act=pick][data-id="${FX0.people.second}"]`);
 t('US-210 a person coming from 3.0.2 gets one card for both the new look and the coach',()=>{assert.strictEqual(V.$$('#news').length,1);assert(V.$('#news [data-act=newsshow]'));assert(V.$('#news [data-act=newsweek]'));assertFarsiOnly(V,V.$('#news'),'news')});
 V.close();
 
 const R=loadApp({voices:[EN,FA],now:WED});
-t('US-210 a backup code made in 3.1 restores in 4.0 and is upgraded the same way',()=>{assert.strictEqual(R.ev(`restoreFrom(${JSON.stringify(FX.backup)})`),true);assert.strictEqual(R.ev('S.profile.name'),'Maryam');assert.strictEqual(R.ev('S.dv'),3);assert.strictEqual(R.ev('S.ui.look'),'navy');assert.strictEqual(R.ev('S.ui.skin'),'ocean');const out=[];const b=JSON.parse(Buffer.from(FX.backup.slice(4),'base64').toString('utf8')).state;deepKept(b,R.ev('JSON.parse(JSON.stringify(S))'),'state',out);eq(out.filter(x=>!/^state\.(updated|dv)/.test(x)),[]);assert(R.$('#news'))});
-t('US-210 a backup code made in 3.0.2 still restores',()=>{const R0=loadApp({voices:[EN],now:WED});assert.strictEqual(R0.ev(`restoreFrom(${JSON.stringify(FX0.backup)})`),true);assert.strictEqual(R0.ev('S.profile.name'),'Maryam');assert.strictEqual(R0.ev('S.dv'),3);R0.close()});
+t('US-210 a backup code made in 3.1 restores and is upgraded the same way',()=>{assert.strictEqual(R.ev(`restoreFrom(${JSON.stringify(FX.backup)})`),true);assert.strictEqual(R.ev('S.profile.name'),'Maryam');assert.strictEqual(R.ev('S.dv'),4);assert.strictEqual(R.ev('S.ui.look'),'navy');assert.strictEqual(R.ev('S.ui.skin'),'ocean');const out=[];const b=JSON.parse(Buffer.from(FX.backup.slice(4),'base64').toString('utf8')).state;deepKept(b,R.ev('JSON.parse(JSON.stringify(S))'),'state',out);eq(out.filter(x=>!/^state\.(updated|dv)/.test(x)),[]);assert(R.$('#news'))});
+t('US-210 a backup code made in 3.0.2 still restores',()=>{const R0=loadApp({voices:[EN],now:WED});assert.strictEqual(R0.ev(`restoreFrom(${JSON.stringify(FX0.backup)})`),true);assert.strictEqual(R0.ev('S.profile.name'),'Maryam');assert.strictEqual(R0.ev('S.dv'),4);R0.close()});
 t('backup codes keep the same prefix, so a 4.0 backup can be read by earlier versions',()=>assert(R.ev('backupCode()').startsWith('IY3.')));
 R.close();
 const N=loadApp({voices:[EN],now:WED});onboard(N,{});
-t('a person who starts with 4.0 sees no "what is new" card',()=>{assert(!N.$('#news'));eq(N.ev('S.seen'),['4.0']);assert.strictEqual(N.ev('S.dv'),3)});
-t('FR-216 the app and the offline cache carry the same new version number',()=>{assert.strictEqual(N.ev('VERSION'),'4.0.0');assert(read('sw.js').includes("const CACHE='iron-years-v4.0.0'"))});
+t('a person who starts with the current version sees no "what is new" card',()=>{assert(!N.$('#news'));assert(!N.$('#news41'));eq(N.ev('S.seen'),['4.0','4.1']);assert.strictEqual(N.ev('S.dv'),4)});
+t('FR-216 the app and the offline cache carry the same new version number',()=>{assert.strictEqual(N.ev('VERSION'),'4.1.0');assert(read('sw.js').includes("const CACHE='iron-years-v4.1.0'"))});
 N.close();
 /* Rollback: the previous version must be able to read what this version stores. Needs the old code in a folder:
    git worktree add /tmp/iy310 v3.1.0 && IRON_YEARS_OLD=/tmp/iy310 npm test */
