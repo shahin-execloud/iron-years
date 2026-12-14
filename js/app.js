@@ -1,6 +1,6 @@
 /* Iron Years app logic. Everything runs on the device; each person has their own profile. */
 'use strict';
-const VERSION='4.0.0';
+const VERSION='4.1.0';
 /* ============ storage: device list of people + one state per person ============ */
 const DKEY='iy.device';
 function readLS(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
@@ -13,7 +13,8 @@ const DATA=3,BKEY='iy.bak';
 const UPGRADES=[
  {to:2,profile(s){if(!s.voice||typeof s.voice!=='object')s.voice={};if(!('auto' in s.voice))s.voice.auto=false;if(!('news' in s))s.news='3.1'}},
  /* 4.0: the saved colour theme (ui.skin) is kept as it is. The new look is stored next to it as ui.look.
-    seen lists the "what is new" cards a person has closed; it starts empty so the 4.0 card is shown once. */
+    seen lists the "what is new" cards a person has closed; it starts empty so the 4.0 card is shown once.
+    4.1 stores nothing new: closing its card adds '4.1' to the same list. */
  {to:3,profile(s){if(!s.ui||typeof s.ui!=='object')s.ui={};if(!('look' in s.ui))s.ui.look=LOOKMAP[s.ui.skin]||'navy';if(!Array.isArray(s.seen))s.seen=[]}}
 ];
 function upgradeProfile(s){const from=s.dv||1;UPGRADES.forEach(u=>{if(u.to>from&&u.profile)u.profile(s)});s.dv=DATA;return s}
@@ -33,8 +34,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function parse(s){const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)}
 function addDays(s,n){return new Date(parse(s)+n*864e5).toISOString().slice(0,10)}
-function blank(id){return{v:3,dv:DATA,id,created:Date.now(),updated:0,lang:curLang(),color:AVCOL[Math.floor(Math.random()*AVCOL.length)],ui:Object.assign({},UIDEF),voice:Object.assign({},VOICEDEF),profile:null,start:today(),n:0,log:[],lv:{},load:{},hist:{},prs:[],swings:0,tests:[],acts:[],cur:null,msDone:{},balN:0,seen:['4.0']}}
-function norm(o,id){const s=Object.assign(blank(id),o||{});if(o&&(o.dv||1)<DATA){s.dv=o.dv||1;if(!('seen' in o))delete s.seen;upgradeProfile(s)}if(!Array.isArray(s.seen))s.seen=['4.0'];s.ui=Object.assign({},UIDEF,s.ui||{});s.voice=Object.assign({},VOICEDEF,s.voice||{});['log','prs','tests','acts'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});['lv','load','hist','msDone'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});return s}
+function blank(id){return{v:3,dv:DATA,id,created:Date.now(),updated:0,lang:curLang(),color:AVCOL[Math.floor(Math.random()*AVCOL.length)],ui:Object.assign({},UIDEF),voice:Object.assign({},VOICEDEF),profile:null,start:today(),n:0,log:[],lv:{},load:{},hist:{},prs:[],swings:0,tests:[],acts:[],cur:null,msDone:{},balN:0,seen:['4.0','4.1']}}
+function norm(o,id){const s=Object.assign(blank(id),o||{});if(o&&(o.dv||1)<DATA){s.dv=o.dv||1;if(!('seen' in o))delete s.seen;upgradeProfile(s)}if(!Array.isArray(s.seen))s.seen=['4.0','4.1'];s.ui=Object.assign({},UIDEF,s.ui||{});s.voice=Object.assign({},VOICEDEF,s.voice||{});['log','prs','tests','acts'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});['lv','load','hist','msDone'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});return s}
 
 /* ============ language helpers: one language at a time ============ */
 function defLang(){return (navigator.language||'').toLowerCase().startsWith('fa')?'fa':'en'}
@@ -262,10 +263,14 @@ function renderToday(){
   if(healthLevel()==='clearance')h+=`<div class="warn"><h3>${ic('shield')} ${tr(['Please check with your doctor first','لطفاً اول با پزشک خود مشورت کنید'])}</h3><p class="small">${tr(['Some of your answers mean a doctor should check you before you exercise harder. Until then the app keeps sessions gentle: light strength, balance and walking.','بعضی از پاسخ‌هایتان یعنی پیش از ورزش سخت‌تر، بهتر است پزشک شما را معاینه کند. تا آن زمان برنامه جلسه‌ها را ملایم نگه می‌دارد: قدرتی سبک، تعادل و پیاده‌روی.'])}</p><button class="btn sm" data-act="cleared">${ic('check')} ${tr(['My doctor has cleared me','پزشکم اجازه داده است'])}</button></div>`;
   if(!S.seen.includes('4.0')){const lk=LOOKS.find(l=>l[0]===lookOf(S.ui))||LOOKS[0];const coachNew=S.news==='3.1';
     h+=`<div class="card news" id="news"><h3>${ic('sparkle')} ${tr(['New: a fresh look, and your whole programme','تازه: ظاهری نو و همه برنامه شما'])}</h3>
-     <p class="small">${tr([`The app has a new look. Your colour theme is now “${lk[1][0]}”; you can change it under Me. A body figure shows which muscles each exercise works.`,`برنامه ظاهر تازه‌ای دارد. رنگ‌بندی شما حالا «${lk[1][1]}» است و می‌توانید آن را در بخش «من» تغییر دهید. یک پیکره نشان می‌دهد هر حرکت کدام عضلات را به کار می‌گیرد.`])}</p>
+     <p class="small">${tr([`The app has a new look. Your colour theme is now “${lk[1][0]}”; you can change it under Me. Every exercise has a figure that shows the position from two angles and the muscles it works.`,`برنامه ظاهر تازه‌ای دارد. رنگ‌بندی شما حالا «${lk[1][1]}» است و می‌توانید آن را در بخش «من» تغییر دهید. هر حرکت تصویری دارد که وضعیت بدن را از دو زاویه و عضلات درگیر را نشان می‌دهد.`])}</p>
      <p class="small">${tr(['Use Now, Today, Week and Month at the top to see what comes next. Everything you entered is still here.','با «الان»، «امروز»، «هفته» و «ماه» در بالای صفحه ببینید چه چیزی در پیش است. هر چه وارد کرده بودید سر جایش است.'])}</p>
      ${coachNew?`<p class="small">${tr(['Also new: your step-by-step coach. Tap Coach on any exercise for short, simple steps, read aloud if you like.','همچنین تازه: مربی گام‌به‌گام شما. روی هر حرکت «مربی» را بزنید تا گام‌های کوتاه و ساده را ببینید و اگر خواستید بشنوید.'])}</p>`:''}
      <div class="row"><button class="btn primary" data-act="newsweek">${ic('week')} ${tr(['Show my week','هفته‌ام را نشان بده'])}</button>${coachNew?`<button class="btn" data-act="newsshow">${ic('coach')} ${tr(['Show me the coach','مربی را نشانم بده'])}</button>`:''}<button class="btn" data-act="newsok">${ic('check')} ${tr(['Got it','فهمیدم'])}</button></div></div>`}
+  /* 4.1: people who already closed the 4.0 card are told once about the exercise figures */
+  else if(!S.seen.includes('4.1')){h+=`<div class="card news" id="news"><h3>${ic('sparkle')} ${tr(['New: see every exercise','تازه: هر حرکت را ببینید'])}</h3>
+     <p class="small">${tr(['Each exercise now has a figure that shows the position from two angles, with the working muscles in red. Tap an exercise to see it larger.','هر حرکت حالا تصویری دارد که وضعیت بدن را از دو زاویه نشان می‌دهد و عضلات درگیر را قرمز می‌کند. برای دیدن تصویر بزرگ‌تر روی حرکت بزنید.'])}</p>
+     <div class="row"><button class="btn primary" data-act="newsok">${ic('check')} ${tr(['Got it','فهمیدم'])}</button></div></div>`}
   const hm=dayMuscles(exs);
   h+=`<section class="hero"><div class="eyebrow">${greetWord()}${prof().name?(isFa()?'، ':', ')+'<span data-raw>'+esc(prof().name)+'</span>':''}</div>
    <h1>${tr(["Today's workout","تمرین امروز"])}: ${esc(tr(pl.T.n))}</h1>
@@ -688,7 +693,7 @@ document.addEventListener('click',async e=>{
   if(a==='colevel'){const X=coachCtx();const id=+v<0?X.prev:X.next;if(!id||(+v>0&&healthLevel()==='clearance'))return;S.lv[X.p]=X.L.indexOf(id)+1;if(CO.key){const c=cur();delete c.swap[CO.key]}save();closeCoach();if(PL.open){renderPlayer();announce()}else render();toast(tr(+v<0?['Easier version for this exercise from now on','از این به بعد نسخه آسان‌تر این حرکت']:['Harder version from now on. You have got this!','از این به بعد نسخه سخت‌تر. از پسش برمی‌آیید!']));return}
   if(a==='coswap'){const k=CO.key;closeCoach();if(k)swapSheet(k);return}
   if(a==='conoeq'){const c=cur();c.mod.noEq=true;save();closeCoach();closePreview();if(PL.vis)hidePlayer();go('today');toast(tr(['Today uses no equipment','امروز بدون وسیله تمرین می‌کنید']));return}
-  if(a==='newsok'||a==='newsweek'||a==='newsshow'){if(S.news)S.news='';if(!S.seen.includes('4.0'))S.seen.push('4.0');save();if(a==='newsweek'){go('week');return}render();if(a==='newsshow'){const x=plan().secs.flatMap(z=>z.ex||[])[0];if(x)openCoach(x.e.id,x.key)}return}
+  if(a==='newsok'||a==='newsweek'||a==='newsshow'){if(S.news)S.news='';['4.0','4.1'].forEach(v=>{if(!S.seen.includes(v))S.seen.push(v)});save();if(a==='newsweek'){go('week');return}render();if(a==='newsshow'){const x=plan().secs.flatMap(z=>z.ex||[])[0];if(x)openCoach(x.e.id,x.key)}return}
   /* workout player */
   if(a==='play'){openPlayer();return}
   if(a==='playkey'){openPlayer(t.dataset.k);return}

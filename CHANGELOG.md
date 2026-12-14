@@ -4,11 +4,36 @@ Every released version has a tag on GitHub (for example `v3.1.0`), created autom
 
 | Version | Released | Tag | Built on branch | Stored data format |
 | --- | --- | --- | --- | --- |
+| 4.1.0 | 2026-12-14 | `v4.1.0` | `feature/exercise-figures` | 3 |
 | 4.0.0 | 2026-12-14 | `v4.0.0` | `feature/programme-views`, then `feature/anatomy-design` | 3 |
 | 3.1.0 | 2026-12-13 | `v3.1.0` | `feature/offline-coach` | 2 |
 | 3.0.2 | 2026-12-07 | `v3.0.2` | `main` | 1 |
 
 Version numbers: the first number changes for a big change, the second for a new feature, the third for a bug fix. An upgrade never changes or removes what a person entered; it only adds new settings.
+
+## 4.1.0 · 2026-12-14 · Exercise figures
+
+**Open the app:** https://shahin-execloud.github.io/iron-years/
+
+### New
+- **Every exercise in its position.** All 134 exercises now have a 3D figure that shows the position from two angles, with the equipment: weights, bands, suspension straps, pull-up bar, chairs, benches, walls and steps.
+- **Working muscles in red.** Main muscles are red and supporting muscles a lighter red on the posed figure, with the names in words underneath as before. The view that shows more of the main muscles comes first.
+- The figures are on the exercise screen, the preview, the Next strip, Today's list, the library, the swap list and the progress tab, and they follow the deep blue, light and high-contrast looks.
+- Some second views look up from floor level, to show muscles that face the floor, such as the chest in a push-up.
+- A one-time card tells people who already use 4.0 about the figures.
+
+### Unchanged
+- The flat front-and-back figure still shows today's muscles and the weekly body map.
+- Nothing new is stored on the phone. Data saved by 4.0.0, 3.1.0 and 3.0.2 opens as it is.
+
+### Under the hood
+- The figures are drawn by the app from one short pose entry per exercise (`js/figure-data.js`). There are no image files; the two new files add about 85 KB and work offline.
+- Adding a figure for a new exercise is one line. `figures.html` shows every figure and lets you try a new one; `docs/FIGURES.md` explains the format, for people and for an AI assistant.
+- 21 new checks (`tests/figures.js`): every exercise has a figure, every pose can be built, every main muscle can be seen, and the equipment is drawn. 373 checks in a simulated browser and 172 browser checks now run on every change.
+
+### Known gaps
+- The figures were checked by eye and in desktop Chrome, not on a real iPhone or Android phone.
+- The muscle map is unchanged from 4.0 and has not been reviewed by a trainer.
 
 ## 4.0.0 · 2026-12-14 · Programme views and new look
 

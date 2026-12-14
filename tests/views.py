@@ -1,4 +1,4 @@
-"""Browser checks for version 4.0: programme views, the anatomy figure and the three looks, in a real browser.
+"""Browser checks for versions 4.0 and 4.1: programme views, the exercise figures and the three looks, in a real browser.
 
 Covers what a simulated browser cannot measure: where things sit on the screen, sizes, real swipes,
 the phone's back action, painted colours and offline use. See tests/README.md.
@@ -122,13 +122,20 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
     pg = ctx.new_page(); pg.goto(URL); pg.wait_for_timeout(400); pg.evaluate(SEED, {'lang': 'en', 'name': 'Kim'}); pg.wait_for_timeout(200)
     pg.click('#vsw [data-v=now]'); pg.wait_for_timeout(200); to_first_set(pg)
-    ok('FR-215 with "reduce motion" on, the figure has no animation', pg.evaluate("()=>[...document.querySelectorAll('#player .figpair use')].every(u=>getComputedStyle(u).animationName==='none')"))
+    ok('FR-215 with "reduce motion" on, the figure has no animation', pg.evaluate("()=>{const c=[...document.querySelectorAll('#player .figpair canvas.posecv')];return c.length===1&&c.every(u=>getComputedStyle(u).animationName==='none')}"))
     ctx.close()
     ctx = b.new_context(viewport={'width': 390, 'height': 844})
     pg = ctx.new_page(); pg.goto(URL); pg.wait_for_timeout(400); pg.evaluate(SEED, {'lang': 'en', 'name': 'Lee'}); pg.wait_for_timeout(200)
     pg.click('#vsw [data-v=now]'); pg.wait_for_timeout(200); to_first_set(pg)
-    dur = pg.evaluate("()=>{const u=document.querySelector('#player .figpair use.hot');const s=getComputedStyle(u);return [s.animationName,parseFloat(s.animationDuration)]}")
-    ok('FR-215 the figure’s highlight animation lasts under 0.3 seconds', dur[0] == 'figin' and dur[1] <= .3, dur)
+    dur = pg.evaluate("()=>{const u=document.querySelector('#player .figpair canvas.posecv');const s=getComputedStyle(u);return [s.animationName,parseFloat(s.animationDuration)]}")
+    ok('FR-215 the figure’s fade-in lasts under 0.3 seconds', dur[0] == 'figin' and dur[1] <= .3, dur)
+    pg.wait_for_timeout(700)
+    ok('US-207 the exercise screen draws the position from two angles', pg.evaluate("()=>{const c=document.querySelector('#player .figpair canvas.posecv');return !!c.dataset.drawn&&c.width>300&&c.width>c.height}"))
+    ok('US-207 the equipment and both angles are painted (the picture is not blank)', pg.evaluate("()=>{const c=document.querySelector('#player .figpair canvas.posecv'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let l=0,r=0,h=c.width>>1;for(let y=0;y<c.height;y+=3)for(let x=0;x<c.width;x+=3){const i=(y*c.width+x)*4;if(d[i]>170&&d[i+1]<110&&d[i+2]<120){if(x<h)l++;else r++}}return l>20&&r>20}"))
+    pg.click('#player #nextstrip'); pg.wait_for_timeout(900)
+    t = pg.evaluate("()=>{const c=document.querySelector('#preview canvas.posecv');const t0=performance.now();IYFigure.draw(c,c.dataset.pose,{key:'timing'});return performance.now()-t0}")
+    ok('NFR-11 a large figure is drawn in well under a second', t < 600, t)
+    pg.click('#preview [data-act=pvclose]')
     pg.evaluate('()=>closePlayer()')
 
     # ---- offline with the new files (NFR-02)

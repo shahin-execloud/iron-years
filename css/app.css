@@ -339,6 +339,13 @@ button.nextup{color:inherit;min-height:calc(var(--tap) + 14px)}
 :root.simple .pmain .fignames p+p{display:none}
 .nextup{padding:var(--g4) var(--g6)}
 .nextup .figbox{width:46px;height:56px}.nextup .figbox .fig{height:50px;max-width:42px}
+/* exercise figures (4.1): the exercise position from two angles, drawn on a canvas by js/figure.js in the colours of the look */
+.posecv{display:block;width:100%;height:100%;animation:figin var(--fast) ease-out}
+.figbox.pose{width:68px;height:68px}
+.nextup .figbox.pose{width:58px;height:58px}
+.figviews.pose{display:block;width:100%;max-width:560px;height:min(30vh,230px);border-radius:var(--r-m);border:1px solid var(--line);overflow:hidden;background:var(--panel)}
+.figpair.big .figviews.pose{height:min(40vh,320px)}
+.pmain .figviews.pose{height:min(22vh,164px);max-width:430px}
 .nextup .picbox{width:46px;height:46px}
 .nxlab{color:var(--accent);font-weight:800}
 .nextup .grow{line-height:1.4}

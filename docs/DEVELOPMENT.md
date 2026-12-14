@@ -13,7 +13,9 @@ Plain HTML, CSS and JavaScript. No build step, no server. `main` is the live app
 | `js/views.js` | Programme views: Now, Today, Week, Month, the Next strip, the exercise preview, swipe and addresses |
 | `js/data.js` | Exercises, ladders, questions and texts in both languages; the list of looks |
 | `js/muscles.js` | The 15 muscle groups and the main and supporting muscles of every exercise |
-| `js/anatomy.js` | The anatomy figure (shapes and drawing) |
+| `js/anatomy.js` | The flat anatomy figure for the body maps (shapes and drawing), and the helpers that put a figure on a screen |
+| `js/figure.js`, `js/figure-data.js` | The exercise figures (4.1): every exercise in its position from two angles, drawn from one pose entry each. See `docs/FIGURES.md` |
+| `figures.html` | Shows every exercise figure, and lets you try a new one. Not part of the installed app |
 | `js/coach.js`, `js/coach-steps.js` | Coach wording, advice, health cautions and the steps for every exercise |
 | `js/icons.js` | Icons |
 | `sw.js` | Offline cache: `CACHE` name and the `FILES` list |
@@ -37,12 +39,12 @@ a form, the app asks first. A rollback must be published under a new, higher ver
 ## Stored data never gets lost
 
 - Storage keys: `iy.device` (people, language, last look), `iy.p.<id>` (one person), `iy.bak` (copy kept before an upgrade).
-- `DATA` in `js/app.js` counts changes to the stored format (1 = 3.0.x, 2 = 3.1, 3 = 4.0). To change the format, raise
+- `DATA` in `js/app.js` counts changes to the stored format (1 = 3.0.x, 2 = 3.1, 3 = 4.0 and 4.1). To change the format, raise
   `DATA` and add one entry to `UPGRADES`. A step may only add settings with default values. It never changes a stored value:
   4.0 keeps the old theme in `ui.skin` and stores the new look next to it as `ui.look`.
 - `seen` lists the "what is new" cards a person has closed. An upgrade leaves it empty so the card shows once; a new person starts with it filled.
 - Before a new release, save what the current version stores:
-  `git worktree add /tmp/old v4.0.0 && node tests/make-fixture.js /tmp/old tests/fixtures/v4.0.0.json`,
+  `git worktree add /tmp/old v4.1.0 && node tests/make-fixture.js /tmp/old tests/fixtures/v4.1.0.json`,
   then add an upgrade section for that fixture in `tests/v4.js`. The older fixtures stay, so every
   release proves it can upgrade from every earlier one.
 - Rollback check: `IRON_YEARS_OLD=/tmp/old npm test` opens data saved by the new version in the old code.
@@ -60,8 +62,10 @@ a form, the app asks first. A rollback must be published under a new, higher ver
 ## The figure and the looks
 
 - `musclesOf(id)` reads `js/muscles.js`. To add an exercise, add one line there; the tests fail if an exercise has no main muscle.
-- `figThumb(id)` is the small picture for lists, `figPair(id, lang)` the front and back views with the muscle names, `figSvg(view, main, supporting)` one view.
-  All figures on a page refer to one set of shapes that `figDefs()` puts in the page once.
+- `figThumb(id)` is the small picture for lists and `figPair(id, lang)` the large one with the muscle names. From 4.1 both show the exercise in its
+  position from two angles: they write a `<canvas data-pose="id">` that `js/figure.js` draws in the colours of the look. See `docs/FIGURES.md`.
+- `figSvg(view, main, supporting)` is one view of the flat front-and-back figure. It is used for the body maps (Today's muscles, the weekly map)
+  and for an exercise that has no pose yet. All flat figures on a page refer to one set of shapes that `figDefs()` puts in the page once.
 - To redraw the figure, edit the point lists in `tools/make-anatomy.js` and run it. See `docs/ARTWORK.md`.
 - Red (`--hot`, `--warm`) is only for muscles. Warnings use `--bad` (amber) with an icon and words.
 - A new look is one more block in `css/tokens.css` with the same names, plus one line in `LOOKS` in `js/data.js`.
@@ -72,5 +76,5 @@ a form, the app asks first. A rollback must be published under a new, higher ver
 `openCoach(id, key)` shows any exercise in the `#coach` layer; `key` is the workout slot when it is opened
 from a workout. The layer sits above the player and the preview, so the timer and the current set carry on underneath.
 
-To add an exercise: add it to `EXD` and a ladder in `js/data.js`, its steps to `js/coach-steps.js`, and its muscles to `js/muscles.js`.
-The tests fail if an exercise has no steps, a step is longer than 15 words, the two languages are mixed, or it has no main muscle.
+To add an exercise: add it to `EXD` and a ladder in `js/data.js`, its steps to `js/coach-steps.js`, its muscles to `js/muscles.js`, and its pose to `js/figure-data.js`.
+The tests fail if an exercise has no steps, a step is longer than 15 words, the two languages are mixed, it has no main muscle, or it has no figure.

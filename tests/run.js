@@ -39,7 +39,7 @@ const data=A0.ev('({EXD,COACH_EX,COACH_FAM,COACH_STYLE,COACH_HELP,COACH_GEN,COAC
 const ids=Object.keys(data.EXD);
 const entry=(id,l,s)=>A0.ev(`coachEntry(${JSON.stringify(id)},'${l}','${s}')`);
 t('app starts with no JavaScript errors',()=>eq(A0.errors,[]));
-t('the app is version 4.0.0 with stored-data format 3',()=>{assert.strictEqual(data.VERSION,'4.0.0');assert.strictEqual(data.DATA,3)});
+t('the app is version 4.1.0 with stored-data format 3',()=>{assert.strictEqual(data.VERSION,'4.1.0');assert.strictEqual(data.DATA,3)});
 t('FR-103 every exercise in the app has coach steps',()=>{const miss=ids.filter(i=>!data.COACH_EX[i]);eq(miss,[])});
 t('FR-103 no coach steps for exercises that do not exist',()=>eq(Object.keys(data.COACH_EX).filter(i=>!data.EXD[i]),[]));
 t('FR-103 every exercise belongs to a known family',()=>eq(ids.filter(i=>!data.COACH_FAM[data.COACH_EX[i][0]]),[]));

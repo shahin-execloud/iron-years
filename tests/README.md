@@ -5,12 +5,15 @@ Automated checks. Run them before merging any change into `main`. GitHub also ru
 | Script | What it checks |
 | --- | --- |
 | `run.js` | 150 checks first written for version 3.1, named after the requirement they prove (US-, FR-, NFR-): coach content for every exercise in both languages and all four styles, the coach panel, rest timer, voice, quick help, health cautions, language mixing, the upgrade from saved 3.0.2 data, and backup codes. |
-| `v4.js` | 191 checks for version 4.0 (US-201 to US-211): the view switcher, swipe and back, the Now view keeping its state, the Next strip and preview, Today, Week and Month (on a fixed test date), Farsi and the Persian calendar, design values and contrast, the anatomy figure and the muscle map for every exercise, icons with words, the three looks, and the upgrade from saved 3.1.0 and 3.0.2 data. |
+| `v4.js` | 202 checks for versions 4.0 and 4.1 (US-201 to US-211): the view switcher, swipe and back, the Now view keeping its state, the Next strip and preview, Today, Week and Month (on a fixed test date), Farsi and the Persian calendar, design values and contrast, the anatomy figure and the muscle map for every exercise, icons with words, the three looks, and the upgrade from saved 3.1.0 and 3.0.2 data. |
+| `figures.js` | 21 checks for the exercise figures (4.1): every exercise has a figure and takes its muscles from the one muscle map, every pose can be built, every main muscle can be seen, the equipment is drawn, the looks draw, and the files are small, fast and offline. Needs only Node, no install. |
 | `suite.py` | 86 browser checks: three full user journeys (Farsi older beginner, English veteran with PIN and backup, a person needing medical clearance), offline use, desktop layout and the three looks, language mixing in both languages, and the voice coach. |
-| `views.py` | 83 browser checks for 4.0: the switcher at the same height on all four views, the real back action and real swipes, painted muscle colours, button sizes, extra-large text, the giant gym timer width, reduced motion, speed, and offline use with the new files. |
+| `views.py` | 86 browser checks for 4.0 and 4.1: the switcher at the same height on all four views, the real back action and real swipes, painted muscle colours, button sizes, extra-large text, the giant gym timer width, reduced motion, speed, and offline use with the new files. |
 | `devices.py` | The welcome screen on an emulated iPhone and Android phone: install tip, language mixing, JavaScript errors. |
 
-`run.js` and `v4.js` run in a simulated browser, so they need only Node.
+`run.js` and `v4.js` run in a simulated browser, so they need only Node. `figures.js` runs in Node alone.
+
+`node tests/figure-sheet.js out.png pushup goblet` saves figures as a picture without a browser, and `--all folder` saves every exercise. See `docs/FIGURES.md`.
 
 ## Run
 
@@ -55,4 +58,4 @@ Screenshots taken during a run are saved to `tests/screenshots/`, which is not c
 
 ## Saved data from older versions
 
-`fixtures/v3.0.2.json` and `fixtures/v3.1.0.json` are what those versions really stored on a phone (two people, a PIN, progress, a backup code). The checks load them into the new version and compare every value. Before each release, save a fixture of the current version with `make-fixture.js` (see `docs/DEVELOPMENT.md`).
+`fixtures/v3.0.2.json`, `fixtures/v3.1.0.json` and `fixtures/v4.0.0.json` are what those versions really stored on a phone (two people, a PIN, progress, a backup code). The checks load them into the new version and compare every value. Before each release, save a fixture of the current version with `make-fixture.js` (see `docs/DEVELOPMENT.md`).

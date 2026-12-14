@@ -45,9 +45,14 @@ Or scan the QR code above with your phone camera.
 - **A step-by-step coach for every exercise.** Tap **Coach** for short, simple steps, when to breathe, common mistakes and a safety note, in your coach's style. It can read the steps aloud and works without internet.
 - **A voice coach** that reads tips aloud in your language, with your choice of voice and coaching style.
 - **Goals and rewards.** 3-month goals, quick fitness checks such as the 30-second chair stand, points, levels and badges.
-- **See what you are working.** A body figure lights up the muscles each exercise trains, and the muscle names are written underneath.
+- **See every exercise.** A 3D figure shows the position from two angles, with the equipment, and lights up the muscles the exercise trains. The muscle names are written underneath.
 - **Your whole programme.** Now, Today, Week and Month, one tap apart.
 - **Easy to see and tap.** Large text and buttons for older users, three looks (deep blue, light, high contrast), and the whole app in English or Farsi.
+
+#### New in version 4.1
+
+- **Every exercise in its position.** All 134 exercises have a 3D figure that shows the position from two angles, with the working muscles in red and the equipment drawn in.
+- The update arrives by itself and keeps everything you entered.
 
 #### New in version 4.0
 
