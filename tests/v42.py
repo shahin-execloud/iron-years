@@ -206,6 +206,12 @@ with sync_playwright() as p:
                 rel = path.split('?', 1)[0].split('#', 1)[0]
                 rel = rel[len('/iron-years'):] if rel.startswith('/iron-years') else rel
                 return os.path.join(site['root'], *[x for x in rel.split('/') if x and x not in ('.', '..')]) + ('/' if rel.endswith('/') else '')
+            def send_head(self):
+                # Always send the file. This plain server compares only file dates, so it would answer "not changed" for the new
+                # sw.js whenever the 4.1.0 folder happens to be the newer one on disk. A real host compares the content.
+                for h in ('If-Modified-Since', 'If-None-Match'):
+                    if h in self.headers: del self.headers[h]
+                return super().send_head()
             def log_message(self, *a): pass
         srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler); threading.Thread(target=srv.serve_forever, daemon=True).start()
         U = f'http://127.0.0.1:{srv.server_address[1]}/iron-years/'
@@ -234,10 +240,13 @@ with sync_playwright() as p:
         ok('US-210 no setup again, and the one-time card about the figures is shown', pg.is_visible('#news42') and not pg.is_visible('#ob') and pg.is_visible('#daystrip'))
         caches = pg.evaluate("async()=>{const ks=await caches.keys();const c=await caches.open(ks[0]);return [ks,(await c.keys()).map(r=>new URL(r.url).pathname.split('/').pop()).join(' ')]}")
         ok('the old saved copy of the app is gone and the new one holds the figure files', caches[0] == ['iron-years-v4.2.0'] and 'figure.js' in caches[1] and 'figure-data.js' in caches[1] and 'habit.js' in caches[1], caches)
-        pg.evaluate("()=>document.getElementById('daylist').scrollIntoView()"); drawn(pg, '#daylist .exrow canvas.posecv')
-        ok('US-207 after the update the list shows drawn figures', pg.evaluate(PIXELS, '#daylist .exrow canvas.posecv')['ink'] > .04)
-        ctx.set_offline(True); pg.reload(); pg.wait_for_timeout(900)
-        ok('NFR-02 the updated app works with no internet', pg.evaluate('()=>VERSION') == '4.2.0' and pg.is_visible('#daystrip'))
+        if v == '4.2.0':
+            pg.evaluate("()=>document.getElementById('daylist').scrollIntoView()"); drawn(pg, '#daylist .exrow canvas.posecv')
+            ok('US-207 after the update the list shows drawn figures', pg.evaluate(PIXELS, '#daylist .exrow canvas.posecv')['ink'] > .04)
+            ctx.set_offline(True); pg.reload(); pg.wait_for_timeout(900)
+            ok('NFR-02 the updated app works with no internet', pg.evaluate('()=>VERSION') == '4.2.0' and pg.is_visible('#daystrip'))
+        else:
+            ok('US-207 after the update the list shows drawn figures', False, 'the app did not update'); ok('NFR-02 the updated app works with no internet', False, 'the app did not update')
         ctx.set_offline(False); ctx.close(); srv.shutdown()
     else:
         print('  (update rehearsal skipped: set IRON_YEARS_PREV41 to a folder with the 4.1.0 code)')
