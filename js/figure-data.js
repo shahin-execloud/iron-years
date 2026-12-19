@@ -203,7 +203,7 @@ const figures = {
   trx_tri_fe: { base: 'trx_tri', line: { ang: 40 }, props: [{ t: 'trx', a: [0.3, 2.4, 0], to: 'h' }] },
   bw_skull: { line: { at: [0, 0], ang: 18 }, h: { at: [1.42, 0.45, 0.12], m: 'flat', ew: [0.5, -1, 0.1] }, head: 5, props: [bench(1.50)], cam: [[64, 12], [118, 14]] },
   inc_cg: { base: 'incline', h: { at: [1.19, 0.45, 0.10], m: 'flat', ew: [-1, 0.3, 0.15] } },
-  band_pushdown: { base: 'stand', lean: 10, h: { s: [0.12, -0.60, 0], e: [-1, 0, 0.2] }, props: [{ t: 'band', a: [0.5, 2.05, 0], to: 'h' }], cam: [[140, 10], [70, 10]] },
+  band_pushdown: { base: 'stand', lean: 8, h: { s: [0.27, -0.40, -0.02], e: [-0.25, -1, 0.1] }, props: [{ t: 'band', a: [0.62, 2.05, 0], to: 'h' }, { t: 'post', at: [0.62, 0, 0], h: 2.05 }], cam: [[112, 10], [55, 10]] },
   bench_dip: { hip: [0.10, 0.25], lean: -3, f: { at: [0.55, 0, 0.10] }, h: { at: [-0.08, 0.45, 0.22], m: 'flat', ew: [-1, 0.3, 0.1] }, props: [{ t: 'chair', at: [-0.25, 0, 0] }], cam: [[140, 10], [70, 10]] },
 
   /* calves */
@@ -220,9 +220,25 @@ const figures = {
   floor_rise: { base: 'halfkneel', lean: 10, fR: { at: [0.43, 0, 0.11] }, fL: { knee: [0, 0.055, -0.095], at: [-0.43, 0, -0.095], m: 'top' }, hR: { at: [0.40, 0.47, 0.42], m: 'flat' }, props: [{ t: 'chair', at: [0.50, 0, 0.55], back: 1 }] },
   sl_reach: { hip: [-0.03, 0.78], lean: 8, fL: { at: [0, 0, -0.06] }, fR: { at: [0.40, 0.06, 0.10], m: 'air' }, h: { d: [0.05, -0.50, 0.28] }, cam: [[40, 10], [150, 10]] },
   wall_sit: { hip: [-0.43, 0.505], lean: 0, f: { at: [0, 0, 0.12] }, h: { d: [0.22, -0.42, 0], e: [-0.5, -0.5, 0.5] }, props: [{ t: 'wall', x: -0.56 }], cam: 'std' },
+  /* 4.3: hanging from the bar, offered as something to do while resting (AREST in js/recover.js). Not a workout exercise. */
+  dead_hang: { base: 'hang' },
   band_pullapart: { base: 'stand', h: { s: [0.18, 0, 0.52] }, props: [{ t: 'band', a: 'hL', to: ['hR'] }], cam: 'backfirst' }
 };
 
-const IYFIG = { cams: cams, bases: bases, figures: figures };
+/* Reviewed figures (4.3). An id is listed here after its picture has been looked at next to the exercise's name, equipment and
+   position (node tests/figure-sheet.js --all folder). The app shows a posed figure only for ids in this list; any other exercise gets the
+   neutral flat figure, never the figure of another exercise. After changing a pose, look at it again before leaving its id here.
+   Last full review: 2026-12-19, all 134 figures. */
+const approved = {};
+('trx_press pushup deficit_pu trx_pushup archer_pu pp_pushup oap_inc wall_pu inc_pu band_press hk_press pike_pu dbl_press pike_elev bu_press hspu_neg hspu' +
+ ' pike_inc band_ohp trx_row trx_row_p gorilla trx_archer trx_1row trx_row_fe door_row band_row table_row kb_row table_row_fe scap_neg chinup pullup pullup_w' +
+ ' archer_pull oapu_neg trx_ypull trx_kpull trx_kpull1 ytw band_pulldown floor_pd kb_pullover towel_iso door_row_high goblet trx_bss dfs trx_pistol skater' +
+ ' pistol_box pistol kb_pistol chair_sq bw_sq band_squat split_sq bss kb_dl sl_rdl dbl_rdl sl_rdl2 dbl_rdl_def hip_bridge good_am band_gm sl_bridge sl_rdl_bw' +
+ ' hip_thrust1 trx_curl trx_curl1 nordic_neg nordic bridge_walk slider_curl sl_slider swing2 swing1 clean clean_press snatch dbl_clean sq_jump broad bound' +
+ ' sl_hop exp_inc exp_pu clap_pu deadbug bird_dog back_ext plank bodysaw walkout trx_pike fallout hollow dragon_neg lsit sideplank suitcase rackcarry ohcarry' +
+ ' tgu copenhagen bear_hold bear_crawl trx_curl_b hammer trx_curl_1 kb_curl_bu door_curl band_curl towel_curl trx_tri diamond trx_tri_fe bw_skull inc_cg band_pushdown' +
+ ' bench_dip calf2 calf1 calf_kb tandem_stand sl_stand_sup step_up tandem_walk sl_stand floor_rise sl_reach wall_sit band_pullapart dead_hang').split(' ').forEach(function (k) { approved[k] = true; });
+
+const IYFIG = { cams: cams, bases: bases, figures: figures, approved: approved };
 if (typeof module !== 'undefined' && module.exports) module.exports = IYFIG; else { root.IYFIG = IYFIG; if (root.IYFigure) root.IYFigure.setData(IYFIG); }
 })(typeof window !== 'undefined' ? window : globalThis);

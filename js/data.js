@@ -267,7 +267,7 @@ const COACHES={
 /* The three looks of version 4.0, and the look each earlier colour theme maps to. */
 const LOOKS=[['navy',['Deep blue','آبی تیره'],'#050d1c','#6fd0ff'],['light',['Light','روشن'],'#edf2fa','#0a56c2'],['contrast',['High contrast','کنتراست بالا'],'#000000','#ffd60a']];
 const LOOKMAP={night:'navy',ocean:'navy',forest:'navy',rose:'navy',day:'light',contrast:'contrast'};
-const UIDEF={look:'navy',skin:'night',size:'m',tap:'std',gym:false,sound:true,vibe:true,beeps:true,motion:true,simple:false};
+const UIDEF={look:'navy',skin:'night',size:'m',tap:'std',gym:false,sound:true,vibe:true,beeps:true,motion:true,simple:false,rtimer:false,arest:true};
 const VOICEDEF={on:false,uri:'',rate:0.95,count:true,tips:true,auto:false};
 
 /* Programme */
@@ -301,11 +301,7 @@ const WARM={
  L:[['2 minutes marching on the spot','۲ دقیقه قدم زدن درجا'],['Leg swings holding a chair, 10 each leg','تاب دادن پا با گرفتن صندلی، ۱۰ بار هر پا'],['Slow squats to a chair × 8','اسکوات آهسته تا صندلی × ۸'],['Glute bridge × 10','پل باسن × ۱۰'],['One light set of the first exercise','یک ست سبک از اولین حرکت']],
  F:[['2 minutes marching on the spot','۲ دقیقه قدم زدن درجا'],['Arm circles, 10 each way','چرخش دست‌ها، ۱۰ بار هر جهت'],['Slow squats to a chair × 8','اسکوات آهسته تا صندلی × ۸'],['Hip hinges × 8','خم شدن از لگن × ۸'],['One light set of the first exercise','یک ست سبک از اولین حرکت']]
 };
-const COOL={
- U:[['1 minute slow breathing: in for 4, out for 6','۱ دقیقه تنفس آرام: دم ۴ شماره، بازدم ۶ شماره'],['Chest stretch in a door frame, 30 seconds each side','کشش سینه در چارچوب در، ۳۰ ثانیه هر سمت'],['Upper back stretch, hugging yourself, 30 seconds','کشش بالای کمر با بغل کردن خود، ۳۰ ثانیه'],['Neck side stretch, 20 seconds each side','کشش کناری گردن، ۲۰ ثانیه هر سمت']],
- L:[['1 minute slow breathing: in for 4, out for 6','۱ دقیقه تنفس آرام: دم ۴ شماره، بازدم ۶ شماره'],['Front of thigh stretch holding a chair, 30 seconds each side','کشش جلوی ران با گرفتن صندلی، ۳۰ ثانیه هر سمت'],['Back of thigh stretch with a heel on a step, 30 seconds each side','کشش پشت ران با پاشنه روی پله، ۳۰ ثانیه هر سمت'],['Calf stretch against a wall, 30 seconds each side','کشش ساق کنار دیوار، ۳۰ ثانیه هر سمت']],
- F:[['1 minute slow breathing: in for 4, out for 6','۱ دقیقه تنفس آرام: دم ۴ شماره، بازدم ۶ شماره'],['Front of thigh stretch holding a chair, 30 seconds each side','کشش جلوی ران با گرفتن صندلی، ۳۰ ثانیه هر سمت'],['Chest stretch in a door frame, 30 seconds each side','کشش سینه در چارچوب در، ۳۰ ثانیه هر سمت'],['Calf stretch against a wall, 30 seconds each side','کشش ساق کنار دیوار، ۳۰ ثانیه هر سمت']]
-};
+/* The cooldown is built from today's muscles since 4.3: see STRETCHES in js/recover.js. */
 const SN={warm:['Warm-up','گرم کردن'],pow:['Power','توان'],A:['Pair A','جفت الف'],B:['Pair B','جفت ب'],C:['Extras','حرکات تکمیلی'],bal:['Balance','تعادل'],fin:['Finisher','حرکت پایانی'],cool:['Cool-down','سرد کردن']};
 const LAY={20:{warm:4,pow:0,A:8,B:6,C:0,fin:0,cool:2},30:{warm:5,pow:0,A:12,B:9,C:0,fin:0,cool:4},45:{warm:6,pow:5,A:13,B:10,C:0,fin:6,cool:5},60:{warm:8,pow:6,A:15,B:11,C:7,fin:8,cool:5},75:{warm:10,pow:8,A:18,B:14,C:10,fin:10,cool:5}};
 

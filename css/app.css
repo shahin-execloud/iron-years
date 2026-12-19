@@ -496,3 +496,76 @@ button.av{width:44px;height:44px}
  #player .btn.huge{min-height:calc(var(--tap) + 16px)}
  .restring{width:min(86vw,38vh);height:min(86vw,38vh)}
 }
+
+/* ===== 4.3: one focus per screen, rest your way, the cooldown for today, two calendars ===== */
+/* the exercise screen: three labelled tabs under the main button, one panel open at a time */
+.ptabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--g4);width:100%}
+.ptabs button{display:flex;align-items:center;justify-content:center;gap:var(--g3);border:1px solid var(--line);background:var(--shade),var(--panel);border-radius:var(--r-m);padding:var(--g3) var(--g2);min-height:var(--tap);font-weight:800;color:var(--text)}
+.ptabs button .ic{width:1.3em;height:1.3em;color:var(--accent);flex:none}
+.ptabs button[aria-selected=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--panel2)}
+.ppanel{display:grid;gap:var(--g5);width:100%;justify-items:center}
+.ppanel[hidden]{display:none}
+.ppanel .ptools{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ppanel .ptools.two{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
+.ppanel .facts{width:100%}
+.vidlink{text-align:center}
+.vidlink a{display:inline-flex;align-items:center;justify-content:center;min-height:var(--tap);min-width:var(--tap)}
+/* with very large text, or on a very narrow phone, the tab shows its word alone so that the word always fits */
+:root.fs-xl .ptabs button .ic{display:none}
+@media (max-width:340px){.ptabs button .ic{display:none}.ptabs button{font-size:.95rem}}
+/* a history row may wrap: two calendars need more room than one */
+.facts li>span.wrapok{flex:1;min-width:0}
+.facts li .dual{display:inline}
+/* the exercise screen keeps the figure, the name, Done and the tabs on the first screen */
+.pmain.exscreen .figviews.pose{height:min(20vh,150px)}
+/* the rest screen */
+.restfree{display:grid;justify-items:center;gap:var(--g1)}
+.restfree b{font-size:clamp(2.2rem,11vw,3.6rem);font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.restover{display:flex;gap:var(--g5);align-items:center;text-align:start;width:100%;border:1px solid var(--good);background:color-mix(in srgb,var(--good) 12%,var(--panel));border-radius:var(--r-m);padding:var(--g6) var(--g7);font-weight:800}
+.restover .ic{color:var(--good);width:1.6em;height:1.6em;flex:none}
+.resttog{margin-top:var(--g3)}
+.restscreen .restring{width:min(60vw,260px);height:min(60vw,260px)}
+.xopts{display:grid;gap:var(--g4);width:100%;text-align:start}
+.xopts>b{display:flex;gap:var(--g3);align-items:center}
+.xopts>b .ic{color:var(--gold)}
+.xopt{display:flex;gap:var(--g5);align-items:center;border:1px solid var(--line);background:var(--panel2);border-radius:var(--r-m);padding:var(--g4) var(--g5);min-height:var(--tap)}
+.xopt{flex-wrap:wrap}
+.xopt .grow{flex:1;min-width:9ch;display:grid;gap:1px}
+.xstep{margin-inline-start:auto}
+.xopt.done{border-color:var(--good)}
+.xopt .figbox{width:52px;height:52px}.xopt .figbox.pose{width:52px;height:52px}
+.xopt .xic .ic{width:1.6em;height:1.6em;color:var(--accent)}
+.xopt .xlog{flex:none;min-height:var(--tap)}
+.xstep{display:flex;align-items:center;gap:var(--g2);flex:none}
+.xstep button{width:var(--tap);height:var(--tap);border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:1.3rem;font-weight:900;display:grid;place-items:center;color:var(--text)}
+.xstep output{min-width:2.6ch;text-align:center;font-weight:900;font-variant-numeric:tabular-nums}
+.xstep .xdrop .ic{width:1em;height:1em;color:var(--muted)}
+/* the cooldown: what each stretch is for */
+.checklist.stretches button .grow{flex:1;min-width:0;display:grid;gap:1px}
+.checklist .forwhat{font-weight:600}
+.checklist .sfig{width:44px;height:54px}.checklist .sfig .fig{height:50px;max-width:40px}
+.checklist .sfig .ic{display:none}
+.cooltoday{display:block;width:100%;text-align:start;margin:0}
+.cooltoday .ic{color:var(--good)}
+/* both calendars: the second one is quieter */
+.dual .d2{color:var(--muted);font-weight:600;font-size:.92em}
+.dual .d2::before{content:'('}.dual .d2::after{content:')'}
+h1 .d2,h2 .d2{display:block;font-size:.6em;font-weight:700}
+h2 .dual .d2{display:inline;font-size:.75em}
+.mcell small.d2{font-size:.62rem;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+.logx{display:block}
+.logx .ic{width:1em;height:1em;color:var(--gold)}
+@media (max-height:780px){
+ .pmain.exscreen .figviews.pose{height:min(16vh,118px)}
+ .exscreen .stepper button{width:var(--tap);height:var(--tap);font-size:1.5rem}
+ .exscreen .stepper output{font-size:2.2rem}
+ .exscreen .target{font-size:2rem}
+ #player .layer-in{padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
+}
+@media (max-height:700px){
+ .restscreen .restring{width:min(46vw,180px);height:min(46vw,180px)}
+ .pmain.exscreen .figviews.pose{height:min(14.5vh,96px)}
+ #player .exscreen .donebtn{min-height:calc(var(--tap) + 10px)}
+ .exscreen .ptabs button{min-height:max(44px,calc(var(--tap) - 4px));padding-block:var(--g1)}
+ .exscreen .target{font-size:1.8rem}
+}

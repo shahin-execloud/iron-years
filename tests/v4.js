@@ -54,7 +54,8 @@ A.click('#vsw [data-v=now]');
 t('US-205 Now opens the current exercise page',()=>{assert(!A.$('#player').hidden);assert(A.ev('PL.open'));assert.strictEqual(A.w.location.hash,'#now')});
 t('FR-201 the same switcher is on the Now view, with Now selected',()=>{eq(labels(A,'#player .vsw'),['Now','Today','Week','Month']);assert.strictEqual(pressed(A,'#player .vsw'),'now')});
 toFirstSet(A);
-t('FR-203 the exercise page keeps its controls, in the same order',()=>{const acts=A.$$('#player .pmain [data-act]').map(e=>e.dataset.act);const want=['pdec','pinc','pdone','coach','easier','harder','swap','ptip','pmore'];let i=-1;want.forEach(w=>{const k=acts.indexOf(w,i+1);assert(k>i,'missing or out of order: '+w+' in '+acts.join(','));i=k});assert(A.$('#player [data-act=pclose]'));assert(A.$('#player [data-act=pfinish]'))});
+/* since 4.3 the controls after Done are behind three tabs (How, Adjust, History); all of them are still on the page */
+t('FR-203 the exercise page keeps its controls, in the same order',()=>{const acts=A.$$('#player .pmain [data-act]').map(e=>e.dataset.act);const want=['pdec','pinc','pdone','ptab','coach','ptip','easier','harder','swap','pmore'];let i=-1;want.forEach(w=>{const k=acts.indexOf(w,i+1);assert(k>i,'missing or out of order: '+w+' in '+acts.join(','));i=k});assert(A.$('#player [data-act=pclose]'));assert(A.$('#player [data-act=pfinish]'))});
 A.click('#player [data-act=pinc]');A.click('#player [data-act=pinc]');
 const pend=A.text('#player .stepper output');
 A.click('#player .phead [data-v=week]');
@@ -62,6 +63,8 @@ t('US-205 leaving Now for Week keeps the workout open underneath',()=>{assert(A.
 t('US-205 the Now option shows that a workout is under way',()=>assert(A.$('#vsw [data-v=now]').classList.contains('live')));
 A.click('#vsw [data-v=now]');
 t('US-205 returning to Now shows the exercise exactly as it was left',()=>{assert(!A.$('#player').hidden);assert.strictEqual(A.text('#player .stepper output'),pend)});
+/* since 4.3 the rest timer is a choice and a new person starts without it; these checks are about the timer, so it is switched on */
+A.ev('S.ui.rtimer=true');
 A.click('#player [data-act=pdone]');
 const rest0=A.ev('PL.rest'),idx0=A.ev('PL.idx'),sets0=A.ev('JSON.stringify(cur().sets)');
 t('a rest timer is running',()=>assert(rest0>20));
@@ -94,9 +97,10 @@ A.click('#preview [data-act=pvclose]');
 t('closing the preview returns to the workout',()=>{assert(A.$('#preview').hidden);assert(!A.$('#player').hidden)});
 A.click('#player [data-act=restskip]');
 const nxSet=A.ev("(()=>{const st=plSteps();const n=nextInfo(st,PL.idx,cur());return{cur:st[PL.idx].x.key,next:n.s?n.s.x.key:null,name:n.s?n.s.x.e.n:''}})()");
-t('FR-204 the exercise screen shows the Next strip with a different exercise',()=>{assert(A.$('#player .pmain #nextstrip'));assert(nxSet.next&&nxSet.next!==nxSet.cur);assert(A.text('#player #nextstrip').includes(nxSet.name))});
-t('FR-204 the strip sits below the exercise controls',()=>{const all=A.$$('#player .pmain>*');const i=all.findIndex(e=>e.classList.contains('ptools')),j=all.findIndex(e=>e.id==='nextstrip');assert(i>=0&&j>i)});
-t('US-201 on the last exercise the strip says the workout is nearly finished',()=>{A.ev(`(()=>{const st=plSteps();const c=cur();let last=-1;st.forEach((s,i)=>{if(s.t==='set')last=i});st.forEach((s,i)=>{if(s.t==='set'&&i!==last&&s.x.key!==st[last].x.key){const e=setEntry(s.x.key);e.reps[s.i]=5}});PL.idx=last;PL.rest=0;renderPlayer()})()`);const el=A.$('#player #nextstrip');assert(el.classList.contains('end'));assert(/nearly finished/.test(el.textContent));assert(!el.dataset.act)});
+/* 4.3 (US-05): the exercise screen shows one thing, so the Next strip is no longer on it. It stays on the rest screen and on the warm-up, finisher and cooldown screens. */
+t('FR-204 the exercise screen itself has no Next strip since 4.3',()=>{assert(!A.$('#player .pmain #nextstrip'));assert(nxSet.next&&nxSet.next!==nxSet.cur);assert(A.$('#player .pmain .ptabs'))});
+t('FR-204 the tabs sit below the Done button',()=>{const all=A.$$('#player .pmain>*');const i=all.findIndex(e=>e.dataset.act==='pdone'),j=all.findIndex(e=>e.classList.contains('ptabs'));assert(i>=0&&j>i)});
+t('US-201 after the last exercise the strip says the workout is nearly finished',()=>{A.ev(`(()=>{const st=plSteps();const c=cur();let last=-1;st.forEach((s,i)=>{if(s.t==='set')last=i});st.forEach((s,i)=>{if(s.t==='set'&&i!==last){const e=setEntry(s.x.key);e.reps[s.i]=5}});PL.idx=last;PL.rest=0;renderPlayer();logSet(st[last],5)})()`);const el=A.$('#player #nextstrip');assert(el.classList.contains('end'));assert(/nearly finished/.test(el.textContent));assert(!el.dataset.act)});
 A.ev('closePlayer()');
 t('closing the workout returns to Today',()=>{assert(A.$('#player').hidden);assert(!A.ev('PL.open'));assert.strictEqual(A.w.location.hash,'#today');assert(A.$('#daylist'))});
 A.close();
@@ -201,7 +205,7 @@ t('FR-207 in Farsi the month is the Persian calendar month, starting on Saturday
 t('FR-207 the Persian month starts under the right weekday',()=>assert.strictEqual(F.$$('#mgrid .mcell.empty').length,1));   /* 1 Azar 1405 is Sunday 22 November 2026 */
 t('NFR-05 Month is entirely in Farsi',()=>assertFarsiOnly(F,F.$('#app'),'month'));
 F.click('#vsw [data-v=now]');toFirstSet(F);
-t('NFR-05 the Now view with the switcher and the Next strip is entirely in Farsi',()=>{assert(F.$('#player #nextstrip'));assertFarsiOnly(F,F.$('#player'),'now')});
+t('NFR-05 the Now view with the switcher is entirely in Farsi, on the exercise screen and on the rest screen with the Next strip',()=>{assertFarsiOnly(F,F.$('#player'),'now');F.click('#player [data-act=pdone]');assert(F.$('#player #nextstrip'));assertFarsiOnly(F,F.$('#player'),'rest');F.click('#player [data-act=restskip]')});
 t('no JavaScript errors in the Farsi views',()=>eq(F.errors,[]));
 F.close();
 
@@ -247,7 +251,8 @@ t('FR-210 each muscle group is a separate region that can be highlighted',()=>{g
 t('FR-210 the figure is vector artwork drawn in the app, symmetrical, with no outside file',()=>{const js=read('js/anatomy.js');assert(!/https?:|<image|\.png|\.jpg|\.svg/.test(js));assert(G.$$('#figdefs #mf-chest path').length===2);assert(/translate\(100 0\) scale\(-1 1\)/.test(G.$$('#figdefs #mf-chest path')[1].getAttribute('transform')))});
 t('FR-210 the body and muscles are shaded and outlined with the named figure colours',()=>{const d=G.$('#figdefs').innerHTML;['--fig-hi','--fig-lo','--mus-hi','--mus-lo','--fig-line','--hot','--hot-hi','--warm','--warm-hi'].forEach(v=>assert(d.includes('var('+v+')'),v));assert(G.$$('#figdefs radialGradient').length>=4)});
 t('FR-212 every exercise lists its main muscle groups',()=>{const out=[];gd.ids.forEach(id=>{const v=gd.map[id];if(!v){out.push(id+' missing');return}const [m,s]=v.split('|');const M=m?m.split(','):[],S=s?s.split(','):[];if(!M.length)out.push(id+' has no main muscle');M.concat(S).forEach(k=>{if(!gd.names[k])out.push(id+' unknown muscle '+k)});M.forEach(k=>{if(S.includes(k))out.push(id+' lists '+k+' twice')})});eq(out,[])});
-t('FR-212 the muscle map has no entry for an exercise that does not exist',()=>eq(Object.keys(gd.map).filter(id=>!gd.ids.includes(id)),[]));
+/* since 4.3 the map also names the muscles of the things to do while resting that are not workout exercises (AREST_OWN in js/recover.js) */
+t('FR-212 the muscle map has no entry for an exercise that does not exist',()=>eq(Object.keys(gd.map).filter(id=>!gd.ids.includes(id)),G.ev('Object.keys(AREST_OWN)')));
 t('FR-212 the muscle map is a data file, separate from the logic',()=>{assert(/const MUSCLE_MAP=/.test(read('js/muscles.js')));assert(!/MUSCLE_MAP\s*=/.test(read('js/app.js')));assert(!/MUSCLE_MAP\s*=/.test(read('js/anatomy.js')))});
 t('FR-212 the map is sensible for well-known exercises',()=>{const m=id=>G.ev(`musclesOf('${id}')`);assert(m('pushup').main.includes('chest'));assert(m('pullup').main.includes('lats'));assert(m('goblet').main.includes('quads'));assert(m('kb_dl').main.includes('hamstrings'));assert(m('plank').main.includes('abs'));assert(m('calf1').main.includes('calves'));assert(m('hammer').main.includes('biceps'));assert(m('diamond').main.includes('triceps'))});
 /* 4.2: an exercise is shown in its position from two angles (js/figure.js). The flat front-and-back figure stays for the body maps. */
@@ -265,10 +270,11 @@ t('US-207 the Today hero shows the figure with today’s muscles and their names
 t('US-207 every exercise in today’s list shows its figure',()=>{const rows=G.$$('#daylist .exrow');assert(rows.length>=4);rows.forEach(r=>{const b=r.querySelector('.figbox'),id=r.querySelector('[data-act=preview]').dataset.id;assert.strictEqual(b.dataset.fig,id);const c=b.querySelector('canvas.posecv');assert(c&&c.dataset.pose===id&&c.dataset.view==='0')})});
 toFirstSet(G);
 t('US-207 the exercise screen shows the figure and the muscle names for that exercise',()=>{const id=G.ev('curStep().s.x.e.id');const p=G.$('#player .pmain .figpair');assert(p&&p.dataset.fig===id);const m=G.ev(`muscleNames(musclesOf('${id}').main,0)`);m.forEach(n=>assert(p.textContent.includes(n),n))});
+G.click('#player [data-act=pdone]');
 t('US-207 the Next strip shows the figure of the next exercise',()=>{const n=G.$('#player #nextstrip');assert.strictEqual(n.querySelector('.figbox').dataset.fig,n.dataset.id)});
 G.click('#player #nextstrip');
 t('US-207 the preview shows the large figure, both angles, with names',()=>{const p=G.$('#preview .figpair.big');assert(p);const c=p.querySelectorAll('.figviews canvas.posecv');assert.strictEqual(c.length,1);assert.strictEqual(c[0].dataset.pose,p.dataset.fig);assert.strictEqual(c[0].dataset.view,undefined);assert(/Main muscles:/.test(p.textContent))});
-G.click('#preview [data-act=pvclose]');G.click('#player [data-act=swap]');
+G.click('#preview [data-act=pvclose]');G.click('#player [data-act=restskip]');G.ev('cur().sets={};save()');G.click('#player [data-act=swap]');
 t('US-207 the swap list shows a figure for each option',()=>{const o=G.$$('#sheetbg [data-act=doswap][data-id]').filter(b=>b.dataset.id);assert(o.length>=1);o.forEach(b=>assert.strictEqual(b.querySelector('.figbox').dataset.fig,b.dataset.id))});
 G.click('#sheetbg [data-act=sheetclose]');G.ev('closePlayer()');
 t('US-207 the figure replaces the stick-figure pictures everywhere',()=>{assert.strictEqual(G.ev('typeof PICTO'),'undefined');assert.strictEqual(G.ev('typeof picto'),'undefined');['today','week','month','progress','library','plan'].forEach(v=>{G.ev(`go('${v}')`);assert.strictEqual(G.$$('#app svg.pic').length,0,v)});assert(!/\.pic[ {.]/.test(appcss))});
@@ -300,8 +306,9 @@ t('US-208 no action depends on an icon alone: every button with an icon also has
   G.click('#player [data-act=coach]');iconOnly(G,'#coach','coach',out);G.click('#coach [data-act=cohelp][data-v=hurt]');iconOnly(G,'#coach','coach help',out);G.click('#coach [data-act=coclose]');
   G.click('#player [data-act=pmore]');iconOnly(G,'#sheetbg','more sheet',out);G.click('#sheetbg [data-act=sheetclose]');
   G.click('#player [data-act=swap]');iconOnly(G,'#sheetbg','swap sheet',out);G.click('#sheetbg [data-act=sheetclose]');
-  G.click('#player #nextstrip');iconOnly(G,'#preview','preview',out);G.click('#preview [data-act=pvclose]');
-  G.click('#player [data-act=pdone]');iconOnly(G,'#player','rest',out);G.ev('closePlayer()');
+  ['how','adjust','hist'].forEach(k=>{G.click('#player [data-act=ptab][data-v='+k+']');iconOnly(G,'#player','exercise, tab '+k,out)});
+  G.click('#player [data-act=pdone]');iconOnly(G,'#player','rest',out);
+  G.click('#player #nextstrip');iconOnly(G,'#preview','preview',out);G.click('#preview [data-act=pvclose]');G.ev('closePlayer()');
   G.ev("go('week')");G.click('#weekdays .dayrow.plan:not(.today)');iconOnly(G,'#sheetbg','day sheet',out);G.click('#sheetbg [data-act=sheetclose]');
   G.click('#app [data-act=activity]');iconOnly(G,'#sheetbg','activity sheet',out);G.click('#sheetbg [data-act=sheetclose]');
   G.ev("go('plan')");G.click('#app [data-act=backup]');iconOnly(G,'#sheetbg','backup sheet',out);G.click('#sheetbg [data-act=sheetclose]');
@@ -309,7 +316,7 @@ t('US-208 no action depends on an icon alone: every button with an icon also has
   G.click('#app [data-act=switch]');iconOnly(G,'#picker','who is training',out);
   eq(out,[])});
 G.click('#picker [data-act=pick]');
-t('US-208 the workout tools each have an icon and a word',()=>{G.ev("go('today')");toFirstSet(G);eq(G.$$('#player .ptools button').map(b=>b.textContent.trim()),['Easier','Harder','Swap','Hear tips','More']);G.$$('#player .ptools button').forEach(b=>assert(b.querySelector('svg.ic')));G.ev('closePlayer()')});
+t('US-208 the workout tools each have an icon and a word',()=>{G.ev("go('today')");toFirstSet(G);eq(G.$$('#player .ptools button').map(b=>b.textContent.trim()),['Hear tips','Easier','Harder','Swap','More']);G.$$('#player .ptools button').forEach(b=>assert(b.querySelector('svg.ic')));G.ev('closePlayer()')});
 t('FR-209 a warning has an icon and words, in the warning colour',()=>{G.ev("S.profile.health.q.chest=true;S.profile.health.cleared=false;save();go('today')");const w=G.$('#app .warn');assert(w&&w.querySelector('svg.ic'));assert(/check with your doctor/.test(w.textContent));assert(/\.warn\{border:2px solid var\(--bad\)/.test(appcss));G.ev("S.profile.health.cleared=true;save();render()")});
 
 /* ================= 10. looks and comfort for older users ================= */
@@ -322,7 +329,7 @@ t('FR-215 choosing the light look applies it at once and saves it',()=>{assert.s
 G.click('#app [data-act=ui][data-k=look][data-v=contrast]');
 t('US-209 the high-contrast look is still available',()=>assert.strictEqual(G.w.document.documentElement.dataset.look,'contrast'));
 t('US-209 large text and large buttons still apply with the new look',()=>{G.click('#app [data-act=ui][data-k=size][data-v=xl]');G.click('#app [data-act=ui][data-k=tap][data-v=big]');const c=G.w.document.documentElement.classList;assert(c.contains('fs-xl')&&c.contains('big'));assert(/:root\.big\{--tap:62px\}/.test(tokens));assert(/:root\.fs-xl\{font-size:23px\}/.test(tokens))});
-t('US-209 the giant gym timer stays',()=>{G.click('#app [data-act=ui][data-k=gym]');assert(G.ev('S.ui.gym'));G.ev("go('today')");toFirstSet(G);G.click('#player [data-act=pdone]');const g=G.$('#player #restnum');assert(g&&g.classList.contains('giant'));assert(G.$('#player #restbar'));assert(/:root\.gym \.giant\.d2\{font-size:min\(68vw,50vh\)\}/.test(appcss));G.ev('closePlayer()')});
+t('US-209 the giant gym timer stays',()=>{G.click('#app [data-act=ui][data-k=gym]');assert(G.ev('S.ui.gym'));G.ev("S.ui.rtimer=true;go('today')");toFirstSet(G);G.click('#player [data-act=pdone]');const g=G.$('#player #restnum');assert(g&&g.classList.contains('giant'));assert(G.$('#player #restbar'));assert(/:root\.gym \.giant\.d2\{font-size:min\(68vw,50vh\)\}/.test(appcss));G.ev('closePlayer()')});
 t('US-209 the person can turn glow and animations off',()=>{G.ev("go('plan')");G.click('#app [data-act=ui][data-k=motion]');assert(G.w.document.documentElement.classList.contains('nomotion'))});
 t('FR-215 the page picks the saved look before it first paints',()=>assert(/if\(d\.look\)document\.documentElement\.setAttribute\('data-look',d\.look\)/.test(read('index.html'))));
 t('no JavaScript errors with the figure, icons and looks',()=>eq(G.errors,[]));
@@ -343,8 +350,8 @@ const old1=JSON.parse(FX.storage['iy.p.'+FX.people.first]),old2=JSON.parse(FX.st
 t('the fixture is real 3.1.0 data with two people',()=>{assert.strictEqual(FX.version,'3.1.0');assert.strictEqual(JSON.parse(FX.storage['iy.device']).dv,2);assert.strictEqual(old1.ui.skin,'ocean');assert.strictEqual(old2.ui.skin,'day')});
 t('US-210 the upgraded app starts with no errors',()=>eq(U.errors,[]));
 t('NFR-01 every value stored by 3.1 is unchanged after the upgrade',()=>{const out=[];for(const k of Object.keys(FX.storage)){assert(after[k]!=null,k+' missing');deepKept(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k,out)}eq(out.filter(x=>!MARK.test(x.split(':')[0])),[])});
-t('FR-216 the upgrade only adds the new look, the list of seen notices and the 4.1 settings',()=>{const out=[];for(const k of Object.keys(FX.storage))addedKeys(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k.startsWith('iy.p.')?'profile':'device',out);eq([...new Set(out)].sort(),['profile.seen','profile.ui.look','profile.badges','profile.bestDays','profile.msAt','profile.profile.goals','profile.profile.msT','profile.wins'].sort())});
-t('FR-216 the version markers are raised',()=>{const d=JSON.parse(after['iy.device']);assert.strictEqual(d.dv,4);assert.strictEqual(d.ver,'4.2.0');assert.strictEqual(JSON.parse(after['iy.p.'+FX.people.first]).dv,4)});
+t('FR-216 the upgrade only adds the new look, the list of seen notices and the 4.1 settings',()=>{const out=[];for(const k of Object.keys(FX.storage))addedKeys(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k.startsWith('iy.p.')?'profile':'device',out);eq([...new Set(out)].sort(),['profile.seen','profile.ui.look','profile.badges','profile.bestDays','profile.msAt','profile.profile.goals','profile.profile.msT','profile.wins','profile.ui.rtimer','profile.ui.arest','profile.coolLast','profile.xlast','profile.xcount'].sort())});
+t('FR-216 the version markers are raised',()=>{const d=JSON.parse(after['iy.device']);assert.strictEqual(d.dv,5);assert.strictEqual(d.ver,'4.3.0');assert.strictEqual(JSON.parse(after['iy.p.'+FX.people.first]).dv,5)});
 t('FR-216 an untouched copy of the 3.1 data is kept on the phone',()=>{const b=JSON.parse(after['iy.bak']);eq(b.data,FX.storage);assert.strictEqual(b.dv,2);assert.strictEqual(b.from,'3.1.0')});
 t('US-210 the earlier colour theme is kept in storage and mapped to the closest new look',()=>{const a=JSON.parse(after['iy.p.'+FX.people.first]),b=JSON.parse(after['iy.p.'+FX.people.second]);assert.strictEqual(a.ui.skin,'ocean');assert.strictEqual(a.ui.look,'navy');assert.strictEqual(b.ui.skin,'day');assert.strictEqual(b.ui.look,'light')});
 t('US-210 every earlier theme has a new look',()=>eq(U.ev('LOOKMAP'),{night:'navy',ocean:'navy',forest:'navy',rose:'navy',day:'light',contrast:'contrast'}));
@@ -373,20 +380,20 @@ const stored4=U2.storage();U2.close();
 
 const FX0=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','v3.0.2.json'),'utf8'));
 const V=loadApp({storage:FX0.storage,voices:[EN,FA],now:WED});
-t('US-210 upgrading straight from 3.0.2 works the same way',()=>{eq(V.errors,[]);const out=[];const a=V.storage();for(const k of Object.keys(FX0.storage))deepKept(JSON.parse(FX0.storage[k]),JSON.parse(a[k]),k,out);eq(out,[]);const p=JSON.parse(a['iy.p.'+FX0.people.first]);assert.strictEqual(p.dv,4);assert.strictEqual(p.ui.look,'navy');eq(p.seen,[]);assert.strictEqual(p.voice.auto,false);assert.strictEqual(JSON.parse(a['iy.bak']).dv,1)});
+t('US-210 upgrading straight from 3.0.2 works the same way',()=>{eq(V.errors,[]);const out=[];const a=V.storage();for(const k of Object.keys(FX0.storage))deepKept(JSON.parse(FX0.storage[k]),JSON.parse(a[k]),k,out);eq(out,[]);const p=JSON.parse(a['iy.p.'+FX0.people.first]);assert.strictEqual(p.dv,5);assert.strictEqual(p.ui.look,'navy');eq(p.seen,[]);assert.strictEqual(p.ui.rtimer,true);assert.strictEqual(p.voice.auto,false);assert.strictEqual(JSON.parse(a['iy.bak']).dv,1)});
 V.click(`#picker [data-act=pick][data-id="${FX0.people.second}"]`);
 t('US-210 a person coming from 3.0.2 gets one card for both the new look and the coach',()=>{assert.strictEqual(V.$$('#news').length,1);assert(V.$('#news [data-act=newsshow]'));assert(V.$('#news [data-act=newsweek]'));assertFarsiOnly(V,V.$('#news'),'news')});
 V.close();
 
 const R=loadApp({voices:[EN,FA],now:WED});
-t('US-210 a backup code made in 3.1 restores and is upgraded the same way',()=>{assert.strictEqual(R.ev(`restoreFrom(${JSON.stringify(FX.backup)})`),true);assert.strictEqual(R.ev('S.profile.name'),'Maryam');assert.strictEqual(R.ev('S.dv'),4);assert.strictEqual(R.ev('S.ui.look'),'navy');assert.strictEqual(R.ev('S.ui.skin'),'ocean');const out=[];const b=JSON.parse(Buffer.from(FX.backup.slice(4),'base64').toString('utf8')).state;deepKept(b,R.ev('JSON.parse(JSON.stringify(S))'),'state',out);eq(out.filter(x=>!/^state\.(updated|dv)/.test(x)),[]);assert(R.$('#news'))});
-t('US-210 a backup code made in 3.0.2 still restores',()=>{const R0=loadApp({voices:[EN],now:WED});assert.strictEqual(R0.ev(`restoreFrom(${JSON.stringify(FX0.backup)})`),true);assert.strictEqual(R0.ev('S.profile.name'),'Maryam');assert.strictEqual(R0.ev('S.dv'),4);R0.close()});
+t('US-210 a backup code made in 3.1 restores and is upgraded the same way',()=>{assert.strictEqual(R.ev(`restoreFrom(${JSON.stringify(FX.backup)})`),true);assert.strictEqual(R.ev('S.profile.name'),'Maryam');assert.strictEqual(R.ev('S.dv'),5);assert.strictEqual(R.ev('S.ui.look'),'navy');assert.strictEqual(R.ev('S.ui.skin'),'ocean');const out=[];const b=JSON.parse(Buffer.from(FX.backup.slice(4),'base64').toString('utf8')).state;deepKept(b,R.ev('JSON.parse(JSON.stringify(S))'),'state',out);eq(out.filter(x=>!/^state\.(updated|dv)/.test(x)),[]);assert(R.$('#news'))});
+t('US-210 a backup code made in 3.0.2 still restores',()=>{const R0=loadApp({voices:[EN],now:WED});assert.strictEqual(R0.ev(`restoreFrom(${JSON.stringify(FX0.backup)})`),true);assert.strictEqual(R0.ev('S.profile.name'),'Maryam');assert.strictEqual(R0.ev('S.dv'),5);R0.close()});
 t('backup codes keep the same prefix, so a 4.0 backup can be read by earlier versions',()=>assert(R.ev('backupCode()').startsWith('IY3.')));
 /* The upgrade from 4.0.0 is checked in v41.js, the one from 4.1.0 in v42.js. */
 R.close();
 const N=loadApp({voices:[EN],now:WED});onboard(N,{});
-t('a person who starts with the current version sees no "what is new" card',()=>{assert(!N.$('#news'));assert(!N.$('#news41'));assert(!N.$('#news42'));eq(N.ev('S.seen'),['4.0','4.1','4.2']);assert.strictEqual(N.ev('S.dv'),4)});
-t('FR-216 the app and the offline cache carry the same new version number',()=>{assert.strictEqual(N.ev('VERSION'),'4.2.0');assert(read('sw.js').includes("const CACHE='iron-years-v4.2.0'"))});
+t('a person who starts with the current version sees no "what is new" card',()=>{assert(!N.$('#news'));assert(!N.$('#news41'));assert(!N.$('#news42'));assert(!N.$('#news43'));eq(N.ev('S.seen'),['4.0','4.1','4.2','4.3']);assert.strictEqual(N.ev('S.dv'),5);assert.strictEqual(N.ev('S.ui.rtimer'),false)});
+t('FR-216 the app and the offline cache carry the same new version number',()=>{assert.strictEqual(N.ev('VERSION'),'4.3.0');assert(read('sw.js').includes("const CACHE='iron-years-v4.3.0'"))});
 N.close();
 /* Rollback: the previous version must be able to read what this version stores. Needs the old code in a folder:
    git worktree add /tmp/iy310 v3.1.0 && IRON_YEARS_OLD=/tmp/iy310 npm test */

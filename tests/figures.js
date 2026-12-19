@@ -18,7 +18,19 @@ const list = a => a.slice(0, 12).join(', ') + (a.length > 12 ? ' and ' + (a.leng
 
 console.log('\nAnatomy figures');
 t('FR-212 every exercise in the app has a figure', () => { const miss = ids.filter(id => !D.figures[id]); assert(!miss.length, 'no figure for: ' + list(miss)); });
-t('FR-212 no figure is left over for an exercise that does not exist', () => { const extra = Object.keys(D.figures).filter(id => !EXD[id]); assert(!extra.length, 'extra figures: ' + list(extra)); });
+/* since 4.3 a figure may also belong to something to do while resting that is not a workout exercise (AREST_OWN in js/recover.js) */
+const REST_OWN = Object.keys(require(path.join(ROOT, 'js/recover.js')).AREST_OWN);
+t('FR-212 no figure is left over for an exercise that does not exist', () => { const extra = Object.keys(D.figures).filter(id => !EXD[id] && !REST_OWN.includes(id)); assert(!extra.length, 'extra figures: ' + list(extra)); });
+/* 4.3 (US-03): figures are reviewed, and never shared */
+t('FR-07 every exercise has a reviewed figure (listed in approved in js/figure-data.js)', () => { const miss = ids.concat(REST_OWN).filter(id => !F.approved(id)); assert(!miss.length, 'not reviewed: ' + list(miss)); });
+t('FR-07 the reviewed list names no figure that does not exist', () => { const extra = Object.keys(D.approved).filter(id => !D.figures[id]); assert(!extra.length, 'no such figure: ' + list(extra)); });
+t('FR-08 a figure that is not on the reviewed list is not approved, so the app shows the neutral figure for it', () => { const was = D.approved.pushup; delete D.approved.pushup; try { assert.strictEqual(F.approved('pushup'), false); assert.strictEqual(F.has('pushup'), true); } finally { D.approved.pushup = was; } assert.strictEqual(F.approved('pushup'), true); assert.strictEqual(F.approved('no_such_exercise'), false); });
+/* the same picture for two exercises is allowed only where the body position really is the same */
+const SAME_POSITION = [['trx_row', 'trx_row_p'], ['pullup', 'dead_hang']];
+t('US-03 no figure is shared between two exercises, unless the body position is identical', () => { const key = id => { const f = Object.assign({}, F.resolve(id)); delete f.m; delete f.s; return JSON.stringify(f); }, g = {};
+  Object.keys(D.figures).forEach(id => { const k = key(id); (g[k] = g[k] || []).push(id); });
+  const dup = Object.values(g).filter(a => a.length > 1).map(a => a.slice().sort().join('=')), ok = SAME_POSITION.map(a => a.slice().sort().join('=')); assert.deepStrictEqual(dup.filter(d => !ok.includes(d)), []); });
+t('US-03 the band push-down is shown with bent elbows and the band coming from above in front, not as a straight-arm pull', () => { const f = F.resolve('band_pushdown'); assert(f.h.s[0] > 0.2 && f.h.s[1] > -0.5, 'hands in front of the body, elbows bent'); const band = f.props.find(p => p.t === 'band'); assert(band && band.a[1] > 1.8 && band.a[0] > 0.3, 'band anchored high in front'); assert.deepStrictEqual(F.validate('band_pushdown'), []); });
 t('FR-212 every figure lists at least one main muscle', () => { const bad = ids.filter(id => !(F.resolve(id).m || []).length); assert(!bad.length, 'no main muscle: ' + list(bad)); });
 t('FR-211 the figure can light every muscle group the app names', () => { Object.keys(M.MUSCLES).forEach(g => assert(F.GROUPS.includes(g), 'the figure has no region for ' + g)); assert(Object.keys(M.MUSCLES).length >= 15); });
 t('FR-212 the figure takes each exercise\'s muscles from js/muscles.js, so there is one muscle map', () => { ids.forEach(id => { const f = F.resolve(id), m = musclesOf(id); assert.deepStrictEqual(f.m, m.main, id); assert.deepStrictEqual(f.s, m.sup, id); }); assert(!/[ ,{]m: \[/.test(read('js/figure-data.js')), 'js/figure-data.js lists muscles of its own'); });

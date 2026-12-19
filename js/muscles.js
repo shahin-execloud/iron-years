@@ -157,5 +157,7 @@ const MUSCLE_MAP={
  sl_reach:'hips,glutes|calves,quads,abs',
  /* other */
  wall_sit:'quads|glutes,calves',
- band_pullapart:'upperback,shoulders|'
+ band_pullapart:'upperback,shoulders|',
+ /* 4.3: not a workout exercise. Hanging from the bar is offered as something to do while resting (js/recover.js). */
+ dead_hang:'forearms,lats|shoulders,abs'
 };

@@ -34,7 +34,7 @@ def to_first_set(pg):
         if pg.is_visible('#player [data-act=pdone]'): return
         if pg.is_visible('#player [data-act=secok]'): pg.click('#player [data-act=secok]'); pg.wait_for_timeout(120)
 
-FINISH = "()=>{for(let i=0;i<500&&PL.open&&!PL.end;i++){const {s}=curStep();if(PL.rest>0||PL.effOnly){PL.rest=0;PL.effKey=null;PL.effOnly=false;advance();continue}if(s.t==='set')logSet(s,suggest(s.x,s.i),true);else{cur().secDone[s.sec.id]=true;save();advance()}}}"
+FINISH = "()=>{for(let i=0;i<500&&PL.open&&!PL.end;i++){const {s}=curStep();if(inRest()){PL.rest=0;PL.effKey=null;PL.effOnly=false;advance();continue}if(s.t==='set')logSet(s,suggest(s.x,s.i),true);else{cur().secDone[s.sec.id]=true;save();advance()}}}"
 
 with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)

@@ -109,6 +109,11 @@ These read as understandable but may not be what a Farsi-speaking trainer would 
 | Phase name | توان | Power | Perhaps «قدرت انفجاری» |
 | Coach step texts | all 134 exercises | | Written with Claude, checked only by automated rules |
 | Health cautions | `js/coach.js` | | Need a qualified reader, not only a language check |
+| Rest screen (4.3) | آماده‌ام، در حال استراحت، زمان‌سنج استراحت | Ready, Resting, Rest timer | Written with Claude |
+| Tabs (4.3) | روش، تنظیم، سابقه | How, Adjust, History | Short words chosen to fit a narrow button |
+| Active rest (4.3) | در زمان استراحت، اگر دوست داشتید؛ انجام دادم؛ آویزان شدن از میله | While you rest, if you like; Did it; Hang from the bar | Written with Claude |
+| Stretches (4.3) | all 25 in `js/recover.js` | | Written with Claude, checked only by automated rules |
+| Gregorian months (4.3) | ژانویه، فوریه، مارس، آوریل، مه، ژوئن، ژوئیه، اوت، سپتامبر، اکتبر، نوامبر، دسامبر | | The French-derived names used in Iran |
 
 ## Adding or changing Farsi text
 

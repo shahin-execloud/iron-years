@@ -86,12 +86,16 @@ with sync_playwright() as p:
     ok('S1 player moves from warm-up to the first set', pg.is_visible('[data-act=pdone]'))
     pg.screenshot(path=os.path.join(SHOTS,'s1-player.png')); purity(pg,'fa','player set screen')
     first_name=pg.inner_text('.pname')
+    # since 4.3 the rest timer is a choice and a new person starts without it; this journey switches it on
+    pg.evaluate("()=>{S.ui.rtimer=true;save()}")
     pg.click('[data-act=pinc]'); pg.click('[data-act=pdone]'); pg.wait_for_timeout(250)
-    ok('S1 Done starts a rest with a giant countdown', pg.is_visible('#restnum'))
+    ok('S1 with the rest timer on, Done starts a rest with a giant countdown', pg.is_visible('#restnum'))
     big=pg.evaluate("()=>parseFloat(getComputedStyle(document.getElementById('restnum')).fontSize)")
     ok('S1 gym timer digits are huge (over 140px on a phone)', big>140, big)
     pg.screenshot(path=os.path.join(SHOTS,'s1-rest.png')); purity(pg,'fa','rest screen')
     pg.click('[data-act=restskip]'); pg.wait_for_timeout(200)
+    # since 4.3 Swap and More are behind the Adjust tab
+    pg.click('#player [data-act=ptab][data-v=adjust]'); pg.wait_for_timeout(150); purity(pg,'fa','adjust tab')
     pg.click('#player [data-act=swap]'); pg.wait_for_timeout(200); purity(pg,'fa','swap sheet')
     alts=pg.eval_on_selector_all('[data-act=doswap]','e=>e.map(x=>x.dataset.id)')
     alt_eq=pg.evaluate("ids=>ids.filter(Boolean).map(i=>EXD[i][0])",alts)

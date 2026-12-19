@@ -11,7 +11,7 @@ const a=loadApp({root,lang:'en'});
 const version=a.ev('VERSION');
 const workout=`(function(n){openPlayer();let logged=0;
   for(let i=0;i<400&&PL.open&&!PL.end;i++){const {s}=curStep();
-    if(PL.rest>0||PL.effOnly){PL.rest=0;PL.effKey=null;PL.effOnly=false;advance();continue}
+    if((typeof inRest==='function'?inRest():PL.rest>0||PL.effOnly)){PL.rest=0;PL.effKey=null;PL.effOnly=false;advance();continue}
     if(s.t==='set'){if(n&&logged>=n)break;logSet(s,suggest(s.x,s.i));logged++}
     else{cur().secDone[s.sec.id]=true;save();advance()}}
   if(!n&&!PL.end)finishWorkout();closePlayer()})`;

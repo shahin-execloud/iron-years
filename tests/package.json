@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Automated checks for Iron Years",
   "scripts": {
-    "test": "node run.js && node v4.js && node v41.js && node figures.js && node v42.js"
+    "test": "node run.js && node v4.js && node v41.js && node figures.js && node v42.js && node v43.js"
   },
   "license": "MIT",
   "devDependencies": {

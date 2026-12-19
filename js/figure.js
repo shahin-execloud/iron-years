@@ -514,6 +514,8 @@ function setData(d) { DATA = d; }
 /* Where the muscles of an exercise come from: in the app, musclesOf() from js/anatomy.js reading js/muscles.js. */
 function setMuscles(f) { MUSF = f; }
 function has(id) { return !!(DATA && DATA.figures[id]); }
+/* 4.3: a figure is shown in the app only after a person has compared it with the exercise's name, equipment and position (see docs/FIGURES.md) */
+function approved(id) { return has(id) && !!(DATA.approved && DATA.approved[id]); }
 function resolve(id) { // the full figure: pose, equipment, cameras and muscles
   const f = resolve0(id); if (!f || f.m || typeof id !== 'string') return f;
   const src = MUSF || (typeof root.musclesOf === 'function' ? root.musclesOf : null); if (!src) return f;
@@ -610,7 +612,7 @@ function watch() {
   scan(document.body); return true;
 }
 
-const API = { draw: draw, renderRGBA: renderRGBA, resolve: resolve, has: has, validate: validate, seen: seen, viewOrder: viewOrder, mainSeen: mainSeen, solve: solve, setData: setData, setMuscles: setMuscles, watch: watch, cssPal: cssPal, GROUPS: GROUPS, DIM: DIM, PAL: PAL, version: 2 };
+const API = { draw: draw, renderRGBA: renderRGBA, resolve: resolve, has: has, approved: approved, validate: validate, seen: seen, viewOrder: viewOrder, mainSeen: mainSeen, solve: solve, setData: setData, setMuscles: setMuscles, watch: watch, cssPal: cssPal, GROUPS: GROUPS, DIM: DIM, PAL: PAL, version: 2 };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.IYFigure = API;
 if (typeof root.IYFIG !== 'undefined') setData(root.IYFIG);
 if (typeof module === 'undefined' && typeof document !== 'undefined' && !root.IYFIG_NO_WATCH) { if (document.body) watch(); else document.addEventListener('DOMContentLoaded', watch); }

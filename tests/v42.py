@@ -7,12 +7,13 @@ text, offline, and after a real update from an installed 4.1.0. See tests/README
 The update rehearsal needs the 4.1.0 code in a folder:
   git worktree add /tmp/iy410 v4.1.0 && IRON_YEARS_PREV41=/tmp/iy410 python3 tests/v42.py
 """
-import functools, http.server, json, os, sys, threading
+import functools, http.server, json, os, re, sys, threading
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 URL = os.environ.get('IRON_YEARS_URL', 'http://127.0.0.1:8765/')
 PREV41 = os.environ.get('IRON_YEARS_PREV41', '')
+CUR = re.search(r"const VERSION='([0-9.]+)'", open(os.path.join(ROOT, 'js', 'app.js'), encoding='utf-8').read()).group(1)   # the version being tested
 SHOTS = os.path.join(HERE, 'screenshots'); os.makedirs(SHOTS, exist_ok=True)
 CHROME = os.environ.get('CHROME_PATH'); LAUNCH = {'executable_path': CHROME} if CHROME else {}
 PURITY = open(os.path.join(HERE, 'suite.py'), encoding='utf-8').read().split('PURITY="""')[1].split('"""')[0].replace('\\\\', '\\')
@@ -63,6 +64,8 @@ with sync_playwright() as p:
         pg.screenshot(path=os.path.join(SHOTS, f'v42-{lang}-card.png'))
         pg.tap('#news42 [data-act=news42ok]'); pg.wait_for_timeout(250)
         ok(T + 'US-210 "Got it" closes the card', not pg.is_visible('#news42') and pg.evaluate("()=>S.seen.join()") == '4.0,4.1,4.2')
+        # since 4.3 one more one-time card follows; it is closed too before the first screen is measured
+        ok(T + 'the 4.3 card follows, one card at a time', pg.is_visible('#news43')); pg.tap('#news43 [data-act=news43ok]'); pg.wait_for_timeout(250)
         ok(T + 'NFR-07 with the day strip and the figures, Start is still on the first screen', pg.evaluate("()=>document.querySelector('.hero [data-act=play]').getBoundingClientRect().bottom<=innerHeight"))
         pg.evaluate("()=>document.getElementById('daylist').scrollIntoView()"); drawn(pg, '#daylist .exrow canvas.posecv')
         pg.wait_for_function("()=>[...document.querySelectorAll('#daylist canvas.posecv')].filter(c=>{const r=c.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0}).every(c=>c.dataset.drawn)", timeout=8000)
@@ -83,6 +86,7 @@ with sync_playwright() as p:
         ok(T + 'the figure takes less than a quarter of the screen height', px and px['ch'] <= 844 * .25, px)
         bad = pg.evaluate(PURITY, lang); ok(T + 'no mixed language on the exercise screen', not bad, bad[:5])
         pg.screenshot(path=os.path.join(SHOTS, f'v42-{lang}-set.png'))
+        pg.evaluate('()=>{S.ui.rtimer=true;save()}')   # since 4.3 the rest timer is a choice; this check covers the screen with the timer
         pg.tap('#player [data-act=pdone]'); pg.wait_for_timeout(900); drawn(pg, '#player #nextstrip canvas.posecv')
         ok(T + 'rest screen: the done banner, the timer and the Next strip with its figure all fit on the first screen', pg.is_visible('#setdone') and pg.evaluate("()=>PL.rest>0") and pg.evaluate("()=>document.getElementById('nextstrip').getBoundingClientRect().bottom<=innerHeight"))
         px = pg.evaluate(PIXELS, '#player #nextstrip canvas.posecv')
@@ -96,6 +100,7 @@ with sync_playwright() as p:
         bad = pg.evaluate(PURITY, lang); ok(T + 'no mixed language on the preview', not bad, bad[:5])
         pg.screenshot(path=os.path.join(SHOTS, f'v42-{lang}-preview.png')); pg.tap('#preview [data-act=pvclose]')
         pg.evaluate("()=>{PL.rest=0;PL.effKey=null;PL.effOnly=false;advance()}"); pg.wait_for_timeout(250)
+        pg.tap('#player [data-act=ptab][data-v=adjust]'); pg.wait_for_timeout(150)   # since 4.3 Swap is behind the Adjust tab
         pg.tap('#player [data-act=swap]'); drawn(pg, '#sheetbg [data-act=doswap] canvas.posecv')
         ok(T + 'swap list: the options show drawn figures', pg.evaluate("()=>[...document.querySelectorAll('#sheetbg [data-act=doswap] canvas.posecv')].filter(c=>c.dataset.drawn).length") >= 1)
         pg.tap('#sheetbg [data-act=sheetclose]'); pg.wait_for_timeout(150); pg.evaluate('()=>closePlayer()')
@@ -192,7 +197,7 @@ with sync_playwright() as p:
     ok('the gallery draws its figures', g.evaluate("()=>{const c=document.querySelector('#grid canvas[data-done]');return c.width>100&&c.height>50}"))
     g.close()
     ctx.set_offline(True); pg.reload(); pg.wait_for_timeout(900)
-    ok('NFR-02 with no internet the app opens', pg.is_visible('#daystrip') and pg.evaluate('()=>VERSION') == '4.2.0')
+    ok('NFR-02 with no internet the app opens', pg.is_visible('#daystrip') and pg.evaluate('()=>VERSION') == CUR)
     pg.click('.hero [data-act=play]'); pg.wait_for_timeout(250); to_first_set(pg); drawn(pg, '#player .figpair canvas.posecv')
     px = pg.evaluate(PIXELS, '#player .figpair canvas.posecv')
     ok('NFR-02 with no internet the exercise figure is drawn', px and px['left'] > 20 and px['right'] > 20, px)
@@ -219,32 +224,38 @@ with sync_playwright() as p:
         pg = ctx.new_page(); hook(pg, 'installed 4.1.0'); pg.goto(U); pg.wait_for_timeout(800)
         ok('rehearsal: version 4.1.0 is installed first', pg.evaluate('()=>VERSION') == '4.1.0')
         pg.evaluate("()=>{OB.lang='en';Object.assign(OB.profile,{name:'Shah',age:'40',exp:'exp',goal:'muscle',goals:['muscle','strength','health'],ms:['pushup20','pullupsN'],days:3,mins:45,coach:'cheer'});OB.profile.eq.kb=true;OB.profile.eq.bar=true;finishOB()}")
-        pg.evaluate("()=>{openPlayer();for(let i=0;i<500&&PL.open&&!PL.end;i++){const {s}=curStep();if(PL.rest>0||PL.effOnly){PL.rest=0;PL.effKey=null;PL.effOnly=false;advance();continue}if(s.t==='set')logSet(s,suggest(s.x,s.i),true);else{cur().secDone[s.sec.id]=true;save();advance()}}if(!PL.end)finishWorkout();closePlayer()}")
+        pg.evaluate("()=>{openPlayer();for(let i=0;i<500&&PL.open&&!PL.end;i++){const {s}=curStep();if(PL.rest>0||PL.effOnly){PL.rest=0;PL.effKey=null;PL.effOnly=false;advance();continue}if(s.t==='set')logSet(s,suggest(s.x,s.i),true);else{cur().secDone[s.sec.id]=true;save();advance()}}if(!PL.end)finishWorkout();closePlayer()}")   # this runs in the 4.1.0 code
         pg.wait_for_timeout(1500)
         before = pg.evaluate("()=>({p:localStorage.getItem('iy.p.'+S.id),dev:localStorage.getItem('iy.device'),keys:Object.keys(localStorage).sort(),n:S.n,xp:xp(),id:S.id})")
         sw = pg.evaluate("async()=>{const r=await navigator.serviceWorker.ready;return [!!r.active,await caches.keys()]}")
         ok('rehearsal: 4.1.0 is saved for offline use and holds one finished workout', sw[0] and sw[1] == ['iron-years-v4.1.0'] and before['n'] == 1, [sw, before['n']])
-        pg.close(); site['root'] = ROOT                      # publish 4.2 at the same address
+        pg.close(); site['root'] = ROOT                      # publish the current version at the same address
         pg = ctx.new_page(); hook(pg, 'updated'); pg.goto(U); v = ''
         for i in range(40):
             pg.wait_for_timeout(500)
             try: v = pg.evaluate('()=>VERSION')
             except Exception: v = '(reloading)'
-            if v == '4.2.0': break
-        ok('US-210 on reopening, the installed app updates itself to 4.2.0 within 20 seconds', v == '4.2.0', v)
+            if v == CUR: break
+        ok('US-210 on reopening, the installed app updates itself to the current version within 20 seconds', v == CUR, v)
         pg.wait_for_timeout(900)
         after = pg.evaluate("()=>({p:localStorage.getItem('iy.p.'+S.id),dev:localStorage.getItem('iy.device'),keys:Object.keys(localStorage).sort(),n:S.n,xp:xp(),goals:goalsOf().join(),ms:S.profile.ms.join()})")
-        ok('NFR-01 the person and every stored value are exactly as before the update', after['p'] == before['p'] and after['keys'] == before['keys'], [after['keys'], before['keys']])
-        ok('only the app version on the device changed', json.loads(after['dev'])['ver'] == '4.2.0' and {k: v for k, v in json.loads(after['dev']).items() if k != 'ver'} == {k: v for k, v in json.loads(before['dev']).items() if k != 'ver'})
+        # 4.2 changed nothing that is stored. 4.3 adds its settings (data format 5) and keeps an untouched copy of the old data.
+        def kept(a, c, path=''):
+            if not isinstance(a, dict): return [] if a == c else [path]
+            return [path + '.' + k for k in a if not isinstance(c, dict) or k not in c] + [x for k in a if isinstance(c, dict) and k in c for x in kept(a[k], c[k], path + '.' + k)]
+        pb, pa = json.loads(before['p']), json.loads(after['p'])
+        ok('NFR-01 every value the person stored is as it was before the update', [x for x in kept(pb, pa) if x not in ('.dv',)] == [] and after['keys'] == sorted(before['keys'] + ['iy.bak']), [kept(pb, pa), after['keys']])
+        ok('the update only adds the 4.3 settings to the person', sorted(set(pa) - set(pb)) == ['coolLast', 'xcount', 'xlast'] and sorted(set(pa['ui']) - set(pb['ui'])) == ['arest', 'rtimer'] and pa['ui']['rtimer'] is True, [sorted(set(pa) - set(pb)), sorted(set(pa['ui']) - set(pb['ui']))])
+        ok('on the device only the app version and the data format changed', json.loads(after['dev'])['ver'] == CUR and {k: v for k, v in json.loads(after['dev']).items() if k not in ('ver', 'dv')} == {k: v for k, v in json.loads(before['dev']).items() if k not in ('ver', 'dv')})
         ok('US-313 sessions, points, goals and targets are the same', after['n'] == before['n'] and after['xp'] == before['xp'] and after['goals'] == 'muscle,strength,health' and after['ms'] == 'pushup20,pullupsN', after)
         ok('US-210 no setup again, and the one-time card about the figures is shown', pg.is_visible('#news42') and not pg.is_visible('#ob') and pg.is_visible('#daystrip'))
         caches = pg.evaluate("async()=>{const ks=await caches.keys();const c=await caches.open(ks[0]);return [ks,(await c.keys()).map(r=>new URL(r.url).pathname.split('/').pop()).join(' ')]}")
-        ok('the old saved copy of the app is gone and the new one holds the figure files', caches[0] == ['iron-years-v4.2.0'] and 'figure.js' in caches[1] and 'figure-data.js' in caches[1] and 'habit.js' in caches[1], caches)
-        if v == '4.2.0':
+        ok('the old saved copy of the app is gone and the new one holds the figure files', caches[0] == ['iron-years-v' + CUR] and 'figure.js' in caches[1] and 'figure-data.js' in caches[1] and 'habit.js' in caches[1], caches)
+        if v == CUR:
             pg.evaluate("()=>document.getElementById('daylist').scrollIntoView()"); drawn(pg, '#daylist .exrow canvas.posecv')
             ok('US-207 after the update the list shows drawn figures', pg.evaluate(PIXELS, '#daylist .exrow canvas.posecv')['ink'] > .04)
             ctx.set_offline(True); pg.reload(); pg.wait_for_timeout(900)
-            ok('NFR-02 the updated app works with no internet', pg.evaluate('()=>VERSION') == '4.2.0' and pg.is_visible('#daystrip'))
+            ok('NFR-02 the updated app works with no internet', pg.evaluate('()=>VERSION') == CUR and pg.is_visible('#daystrip'))
         else:
             ok('US-207 after the update the list shows drawn figures', False, 'the app did not update'); ok('NFR-02 the updated app works with no internet', False, 'the app did not update')
         ctx.set_offline(False); ctx.close(); srv.shutdown()

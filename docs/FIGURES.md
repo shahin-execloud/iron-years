@@ -28,11 +28,16 @@ Every exercise has a figure: a 3D body in the exercise position, shown from two 
    ```
 
 4. Look at it: open `figures.html`, or run `node tests/figure-sheet.js out.png goblet_split`.
-5. Run `node tests/figures.js`. It fails with a plain sentence if the exercise has no figure, a limb cannot reach, a joint is under the floor, a muscle name is wrong, a main muscle is hidden in both views, or the equipment is not drawn.
+5. Add the id to the `approved` list at the end of `js/figure-data.js`. Do this only after step 4: the list means "this picture was looked at next to the exercise's name, equipment and position". Until an id is on the list, the app shows the flat front-and-back figure for it.
+6. Run `node tests/figures.js`. It fails with a plain sentence if the exercise has no figure, a limb cannot reach, a joint is under the floor, a muscle name is wrong, a main muscle is hidden in both views, or the equipment is not drawn.
 
 The "Add a figure" box at the bottom of `figures.html` shows the picture and the same checks while you type. In that box, and in any entry you only want to try, the muscles can be written in the entry itself as `m: [...]` and `s: [...]`.
 
-An exercise without a pose entry still works in the app: it gets the flat front-and-back figure until its pose is added.
+An exercise without a pose entry, or with a pose that is not on the `approved` list, still works in the app: it gets the flat front-and-back figure with its muscles. It never gets the picture of another exercise.
+
+Two exercises may share one picture only where the body position is identical. `tests/figures.js` lists those pairs (`SAME_POSITION`) and fails for any other pair.
+
+After changing a pose, look at the picture again (`node tests/figure-sheet.js out.png id`) before leaving its id on the list. `node tests/figure-sheet.js --all folder` saves every figure for a full review; the last one was on 2026-12-19.
 
 ### Asking an AI assistant to add figures
 
