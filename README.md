@@ -41,14 +41,24 @@ Or scan the QR code above with your phone camera.
 - **Skills build step by step.** Every exercise sits on a ladder from easiest to hardest, and you move up when you're ready.
 - **Uses only what you have:** bodyweight, bands, kettlebells, a suspension trainer or a pull-up bar.
 - **Change anything.** Easier, Harder or Swap on every exercise, plus *Short on time*, *Feeling tired*, *No equipment today* and *Something hurts*.
-- **A giant rest timer** you can read from across the room. The screen stays on while you train.
+- **Rest your way.** After a set, tap Ready when you are. A giant rest timer you can read from across the room is there if you want it, and between exercises the app suggests something useful to do, such as a plank. The screen stays on while you train.
+- **A cooldown that fits.** The stretches at the end are chosen for the muscles you trained that day, and they change from session to session.
 - **A step-by-step coach for every exercise.** Tap **Coach** for short, simple steps, when to breathe, common mistakes and a safety note, in your coach's style. It can read the steps aloud and works without internet.
 - **A voice coach** that reads tips aloud in your language, with your choice of voice and coaching style.
 - **Targets and rewards.** 25 targets from a first push-up to a one-arm push-up, with numbers you set yourself, quick fitness checks such as the 30-second chair stand, points, levels and badges.
 - **A daily habit.** A day streak that forgives one missed day a week, and one small win of a few minutes for rest days.
 - **See every exercise.** A 3D figure shows the position from two angles, with the equipment, and lights up the muscles the exercise trains. The muscle names are written underneath.
-- **Your whole programme.** Now, Today, Week and Month, one tap apart.
+- **Your whole programme.** Now, Today, Week and Month, one tap apart, with every date in both the Persian and the Gregorian calendar.
 - **Easy to see and tap.** Large text and buttons for older users, three looks (deep blue, light, high contrast), and the whole app in English or Farsi.
+
+#### New in version 4.3
+
+- **Ready when you are.** The rest screen waits for you. The rest timer is now a choice, with a switch on the rest screen; at zero it gives a sound and waits.
+- **Something to do while you rest.** Between exercises the app suggests a plank, a hang from the bar or a balance hold that does not tire what comes next. One tap logs it.
+- **A cooldown that follows the workout.** Each stretch says which muscles it is for.
+- **One thing per screen.** The exercise screen shows the figure, the name, the set and Done. Coaching, adjustments and history are behind three tabs.
+- **Both calendars** on every date.
+- The update arrives by itself and keeps everything you entered. If you already use the app, your rest timer stays on.
 
 #### New in version 4.2
 
@@ -158,14 +168,24 @@ Everything stays on the phone: no accounts, no adverts, no tracking. After the f
 - **مهارت قدم‌به‌قدم ساخته می‌شود.** هر حرکت روی یک نردبان از آسان‌ترین تا سخت‌ترین است و هر وقت آماده باشید بالاتر می‌روید.
 - **فقط از وسایلی که دارید استفاده می‌کند:** وزن بدن، کش، کتل‌بل، بند تعلیقی یا میله بارفیکس.
 - **هر چیزی را عوض کنید.** «آسان‌تر»، «سخت‌تر» یا «عوض کردن» برای هر حرکت، به‌اضافه «وقت کم دارم»، «خسته‌ام»، «امروز وسیله ندارم» و «جایی درد می‌کند».
-- **زمان‌سنج بزرگ استراحت** که از آن سر اتاق هم خوانده می‌شود. صفحه در طول تمرین خاموش نمی‌شود.
+- **استراحت به روش خودتان.** پس از هر ست، هر وقت آماده بودید «آماده‌ام» را بزنید. اگر بخواهید، زمان‌سنج بزرگ استراحت که از آن سر اتاق هم خوانده می‌شود در دسترس است، و بین حرکات، برنامه کاری مفید مثل پلانک پیشنهاد می‌کند. صفحه در طول تمرین خاموش نمی‌شود.
+- **سرد کردنِ متناسب با تمرین.** کشش‌های پایان جلسه برای همان عضلاتی انتخاب می‌شوند که آن روز تمرین داده‌اید، و از جلسه‌ای به جلسه دیگر عوض می‌شوند.
 - **مربی گام‌به‌گام برای هر حرکت.** روی **«مربی»** بزنید تا گام‌های کوتاه و ساده، زمان دم و بازدم، اشتباه‌های رایج و نکته ایمنی را به سبک مربی خودتان ببینید. می‌تواند گام‌ها را بلند بخواند و بدون اینترنت کار می‌کند.
 - **مربی صوتی** که نکته‌ها را به زبان خودتان بلند می‌خواند، با صدا و سبک مربی دلخواه شما.
 - **هدف و جایزه.** ۲۵ هدف، از اولین شنا سوئدی تا شنا سوئدی تک‌دست، با عددهایی که خودتان تعیین می‌کنید، سنجش‌های سریع آمادگی مثل آزمون ۳۰ ثانیه‌ای نشست و برخاست، امتیاز، سطح و نشان.
 - **عادت روزانه.** شمارش روزهای پیاپی که یک روز غیبت در هفته را می‌بخشد، و یک قدم کوچک چنددقیقه‌ای برای روزهای استراحت.
 - **هر حرکت را ببینید.** یک تصویر سه‌بعدی، وضعیت بدن را از دو زاویه همراه با وسایل نشان می‌دهد و عضلاتی را که در آن حرکت تمرین می‌بینند روشن می‌کند. نام عضلات زیر آن نوشته می‌شود.
-- **همه برنامه شما.** «الان»، «امروز»، «هفته» و «ماه»، تنها با یک لمس.
+- **همه برنامه شما.** «الان»، «امروز»، «هفته» و «ماه»، تنها با یک لمس، و هر تاریخ در هر دو تقویم شمسی و میلادی.
 - **راحت برای دیدن و لمس کردن.** نوشته و دکمه‌های بزرگ برای افراد مسن‌تر، سه ظاهر (آبی تیره، روشن، کنتراست بالا)، و کل برنامه به فارسی یا انگلیسی.
+
+#### تازه‌های نسخه ۴٫۳
+
+- **هر وقت آماده بودید.** صفحه استراحت منتظر شما می‌ماند. زمان‌سنج استراحت حالا اختیاری است و کلیدش در همان صفحه استراحت است؛ وقتی به صفر می‌رسد صدایی می‌دهد و منتظر می‌ماند.
+- **کاری برای زمان استراحت.** بین حرکات، برنامه پلانک، آویزان شدن از میله یا یک حرکت تعادلی پیشنهاد می‌کند که حرکت بعدی را خسته نکند. با یک لمس ثبت می‌شود.
+- **سرد کردن بر اساس تمرین همان روز.** هر کشش می‌گوید برای کدام عضله است.
+- **هر صفحه، یک کار.** صفحه حرکت فقط تصویر، نام، ست و «انجام شد» را نشان می‌دهد. مربی، تنظیم‌ها و سابقه پشت سه زبانه‌اند.
+- **هر دو تقویم** برای هر تاریخ.
+- به‌روزرسانی خودش می‌رسد و هر چه وارد کرده‌اید سر جایش می‌ماند. اگر از قبل از برنامه استفاده می‌کنید، زمان‌سنج استراحت شما روشن می‌ماند.
 
 #### تازه‌های نسخه ۴٫۲
 

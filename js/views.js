@@ -22,7 +22,7 @@ function showPlayer(){PL.vis=true;$('player').hidden=false;renderPlayer()}
 function hidePlayer(){PL.vis=false;$('player').hidden=true}
 
 /* ---------- the switcher: the same four labelled options, in the same place, on every programme view ---------- */
-function nowBadge(){if(!PL.open||PL.end)return '';if(PL.rest>0)return fmt(PL.rest);if(PL.holdOn)return fmt(PL.hold);if(PL.timerOn)return fmt(PL.timer);return ''}
+function nowBadge(){if(!PL.open||PL.end)return '';if(PL.rest>0)return fmt(PL.rest);if(PL.resting&&PL.restT0)return fmt(Math.round((Date.now()-PL.restT0)/1000));if(PL.holdOn)return fmt(PL.hold);if(PL.timerOn)return fmt(PL.timer);return ''}
 function vsw(cur){const t=nowBadge();const live=PL.open&&!PL.end;
   return `<nav class="vsw" aria-label="${tr(['Programme views','نماهای برنامه'])}">${PVIEWS.map(v=>`<button data-act="pv" data-v="${v}" aria-pressed="${cur===v}"${v==='now'&&live?' class="live"':''}>${ic(PVI[v])}<span>${tr(PVN[v])}</span>${v==='now'?`<b class="vswt" data-vswt${t?'':' hidden'}>${t}</b>`:''}</button>`).join('')}</nav>`}
 function vswTick(){const t=nowBadge();document.querySelectorAll('[data-vswt]').forEach(e=>{e.textContent=nf(t);e.hidden=!t});
@@ -44,6 +44,8 @@ const lname=l=>Array.isArray(l.n)?tr(l.n):String(l.n||'');
 function dfmt(d,o){try{return new Intl.DateTimeFormat(isFa()?'fa-IR':'en-GB',Object.assign({timeZone:'UTC'},o)).format(new Date(parse(d)))}catch(e){return d}}
 const weekdayName=(d,w)=>dfmt(d,{weekday:w||'long'});
 const dayMonth=d=>dfmt(d,{day:'numeric',month:isFa()?'long':'short'});
+/* 4.3: a span of days in both calendars: '14 Dec – 20 Dec (23 Azar – 29 Azar)' */
+function dualRange(a,b){const li=LI();const [x,y]=calOrder(li);const o={year:false};return calDate(a,x,li,o)+' – '+calDate(b,x,li,o)+' ('+calDate(a,y,li,o)+' – '+calDate(b,y,li,o)+')'}
 /* Day, month and year in the calendar this person reads: the Persian calendar in Farsi, otherwise Gregorian. */
 function calParts(d){const g={y:+d.slice(0,4),m:+d.slice(5,7),day:+d.slice(8,10)};if(!isFa())return g;
   try{const p=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{timeZone:'UTC',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date(parse(d)));
@@ -100,10 +102,10 @@ function dayRow(o){let main;
   if(o.kind==='done'){const sets=o.logs.reduce((a,l)=>a+(l.sets||0),0),dur=o.logs.reduce((a,l)=>a+(l.dur||0),0);main=`<b>${esc(lname(o.logs[0]))}</b><span class="small muted">${dur} ${tr(['min','دقیقه'])} · ${sets} ${tr(['sets','ست'])}</span>`}
   else if(o.kind==='plan'){const P=prog(o.i);main=`<b>${esc(tr(P.tpl.n))}</b><span class="small muted">${tr([`About ${planMin(o.i)} minutes`,`حدود ${planMin(o.i)} دقیقه`])}${P.deload?' · '+tr(['lighter week','هفته سبک']):''}</span>`}
   else main=`<b>${tr(KIND.rest)}</b>${o.acts.length?`<span class="small muted">${tr([`${actMin(o)} minutes of activity`,`${actMin(o)} دقیقه تحرک`])}</span>`:''}`;
-  return `<button class="dayrow ${o.kind}${o.today?' today':''}" data-act="day" data-d="${o.d}"><span class="dayname"><b>${esc(weekdayName(o.d))}</b><span class="small muted">${esc(dayMonth(o.d))}</span>${o.today?`<span class="tag now">${tr(['Today','امروز'])}</span>`:''}</span><span class="daymain">${main}${o.kind==='rest'?'':kindTag(o.kind)}</span>${ic('fwd','flip')}</button>`}
+  return `<button class="dayrow ${o.kind}${o.today?' today':''}" data-act="day" data-d="${o.d}"><span class="dayname"><b>${esc(weekdayName(o.d))}</b><span class="small muted">${dualHtml(o.d,{year:false})}</span>${o.today?`<span class="tag now">${tr(['Today','امروز'])}</span>`:''}</span><span class="daymain">${main}${o.kind==='rest'?'':kindTag(o.kind)}</span>${ic('fwd','flip')}</button>`}
 function renderWeek(){const t=today();const wk=weekKey(t);const sch=schedule(wk,addDays(wk,6));const P=prog();
   return `<section class="card" id="weekhead"><div class="spread"><h1>${tr(['This week','این هفته'])}</h1><span class="tag gold">${tr(PHASES[P.phase].n)} · ${tr(['week','هفته'])} ${P.wib+1}/4</span></div>
-   <p class="small muted">${esc(dayMonth(wk))} – ${esc(dayMonth(addDays(wk,6)))}${P.deload?' · '+tr(['lighter week','هفته سبک']):''}</p>${weekRings()}
+   <p class="small muted" id="weekrange">${esc(dualRange(wk,addDays(wk,6)))}${P.deload?' · '+tr(['lighter week','هفته سبک']):''}</p>${weekRings()}
    <button class="btn" data-act="activity">${ic('plus')} ${tr(['Log a walk or activity','ثبت پیاده‌روی یا فعالیت'])}</button></section>
   <div class="days" id="weekdays">${[0,1,2,3,4,5,6].map(k=>dayRow(sch[addDays(wk,k)])).join('')}</div>
   ${typeof weekMap==='function'?weekMap():''}
@@ -114,9 +116,9 @@ function renderMonth(){const t=today();const M=monthSpan(monthAt||t);const sch=s
   const heads=[0,1,2,3,4,5,6].map(k=>`<span class="mhead">${esc(weekdayName(addDays('2024-01-01',(start+k)%7),isFa()?'narrow':'short'))}</span>`).join('');
   const n={done:0,plan:0};let cells='';for(let k=0;k<lead;k++)cells+='<span class="mcell empty"></span>';
   for(let k=0;k<M.len;k++){const d=addDays(M.first,k);const o=sch[d];if(o.kind!=='rest')n[o.kind]++;
-    cells+=`<button class="mcell ${o.kind}${o.today?' today':''}" data-act="day" data-d="${d}" aria-label="${esc(dfmt(d,{day:'numeric',month:'long'}))}: ${tr(KIND[o.kind])}${o.today?sep()+tr(['today','امروز']):''}"><b>${calParts(d).day}</b>${o.kind==='done'?ic('check'):o.kind==='plan'?ic('kb'):'<i></i>'}</button>`}
-  const canNext=M.first<addDays(t,75);
-  return `<section class="card" id="monthhead"><div class="spread"><h1>${esc(dfmt(M.first,{month:'long',year:'numeric'}))}</h1><span class="small muted">${tr([`${n.done} completed · ${n.plan} planned`,`${n.done} انجام‌شده · ${n.plan} در برنامه`])}</span></div>
+    cells+=`<button class="mcell ${o.kind}${o.today?' today':''}" data-act="day" data-d="${d}" aria-label="${esc(dualDate(d,{year:false,long:true}))}: ${tr(KIND[o.kind])}${o.today?sep()+tr(['today','امروز']):''}"><b>${calParts(d).day}</b><small class="d2">${otherDay(d)}</small>${o.kind==='done'?ic('check'):o.kind==='plan'?ic('kb'):'<i></i>'}</button>`}
+  const canNext=M.first<addDays(t,75);const MH=dualMonth(M.first,M.last);
+  return `<section class="card" id="monthhead"><div class="spread"><h1>${esc(MH.main)}<span class="small muted d2" id="month2">${esc(MH.other)}</span></h1><span class="small muted">${tr([`${n.done} completed · ${n.plan} planned`,`${n.done} انجام‌شده · ${n.plan} در برنامه`])}</span></div>
     <div class="mnav"><button class="btn sm" data-act="mnav" data-v="-1">${ic('back','flip')} ${tr(['Earlier','قبل‌تر'])}</button>${monthAt?`<button class="btn sm" data-act="mnav" data-v="0">${tr(['This month','این ماه'])}</button>`:'<span></span>'}<button class="btn sm" data-act="mnav" data-v="1"${canNext?'':' disabled'}>${tr(['Later','بعدتر'])} ${ic('fwd','flip')}</button></div></section>
    <div class="card" id="phase"><div class="eyebrow">${ic('mountain')} ${tr(['Training phase','مرحله تمرین'])}</div><div class="spread"><h2>${tr(PHASES[P.phase].n)}</h2><span class="tag gold">${tr(['week','هفته'])} ${P.wib+1}/4${P.deload?' · '+tr(['lighter week','هفته سبک']):''}</span></div>
     <div class="dots">${[0,1,2,3].map(k=>`<i class="${k<=P.wib?'on':''}"></i>`).join('')}</div><p class="small muted">${tr(['Each phase lasts 4 weeks. The fourth week is lighter, so your body can recover.','هر مرحله ۴ هفته طول می‌کشد. هفته چهارم سبک‌تر است تا بدن فرصت بازیابی داشته باشد.'])}</p></div>
@@ -125,8 +127,8 @@ function renderMonth(){const t=today();const M=monthSpan(monthAt||t);const sch=s
     <p class="small muted">${tr(['Future sessions are planned, not fixed: the plan adapts to your progress.','جلسه‌های آینده پیشنهادی‌اند، نه قطعی: برنامه با پیشرفت شما تنظیم می‌شود.'])}</p></div>`}
 
 /* ---------- one day's programme, opened from the Week or Month view ---------- */
-function daySheet(d){const o=schedule(d,d)[d];const t=today();let b=`<h2>${esc(weekdayName(d))}${sep()}${esc(dfmt(d,{day:'numeric',month:'long'}))}</h2>`;
-  if(o.kind==='done')b+=`<p>${kindTag('done')}</p>`+o.logs.map(l=>`<div class="exrow"><span class="picbox">${ic('trophy')}</span><div class="grow"><b>${esc(lname(l))}</b><br><span class="small muted">${l.dur||0} ${tr(['min','دقیقه'])} · ${l.sets||0} ${tr(['sets','ست'])}${l.light?' · '+tr(['lighter session','جلسه سبک']):''}</span></div></div>`).join('');
+function daySheet(d){const o=schedule(d,d)[d];const t=today();let b=`<h2>${esc(weekdayName(d))}${sep()}${dualHtml(d,{long:true})}</h2>`;
+  if(o.kind==='done')b+=`<p>${kindTag('done')}</p>`+o.logs.map(l=>`<div class="exrow"><span class="picbox">${ic('trophy')}</span><div class="grow"><b>${esc(lname(l))}</b><br><span class="small muted">${l.dur||0} ${tr(['min','دقیقه'])} · ${l.sets||0} ${tr(['sets','ست'])}${l.light?' · '+tr(['lighter session','جلسه سبک']):''}</span>${l.x&&l.x.length?`<br><span class="small muted logx">${ic('bolt')} ${esc(l.x.map(extraText).filter(Boolean).join(sep()))}</span>`:''}</div></div>`).join('');
   else if(o.kind==='plan'){const pl=plan(o.i);const tot=pl.secs.reduce((a,s)=>a+s.min,0);const mine=d===t;const c=mine?cur():null;const any=c&&buildSteps(pl).some(s=>stepDone(s,c));
     b+=`<p class="row">${kindTag('plan')}<b>${esc(tr(pl.T.n))}</b><span class="small muted">${tr([`About ${tot} minutes`,`حدود ${tot} دقیقه`])}${pl.P.deload?' · '+tr(['lighter week','هفته سبک']):''}</span></p>
      ${mine?'':`<p class="small muted">${tr(['Planned, not fixed: the plan adapts to your progress, so exercises can change before this day.','پیشنهادی، نه قطعی: برنامه با پیشرفت شما تنظیم می‌شود و حرکات تا آن روز ممکن است عوض شوند.'])}</p>`}

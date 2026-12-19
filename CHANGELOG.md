@@ -4,6 +4,7 @@ Every released version has a tag on GitHub (for example `v3.1.0`), created autom
 
 | Version | Released | Tag | Built on branch | Stored data format |
 | --- | --- | --- | --- | --- |
+| 4.3.0 | 2026-12-19 | `v4.3.0` | `feature/rest-cooldown-dates` | 5 |
 | 4.2.0 | 2026-12-14 | `v4.2.0` | `feature/exercise-figures` | 4 |
 | 4.1.0 | 2026-12-14 | `v4.1.0` | `feature/goals-targets-habit` | 4 |
 | 4.0.0 | 2026-12-14 | `v4.0.0` | `feature/programme-views`, then `feature/anatomy-design` | 3 |
@@ -11,6 +12,60 @@ Every released version has a tag on GitHub (for example `v3.1.0`), created autom
 | 3.0.2 | 2026-12-07 | `v3.0.2` | `main` | 1 |
 
 Version numbers: the first number changes for a big change, the second for a new feature, the third for a bug fix. An upgrade never changes or removes what a person entered; it only adds new settings.
+
+## 4.3.0 · 2026-12-19 · Rest your way, a cooldown that fits, both calendars
+
+**Open the app:** https://shahin-execloud.github.io/iron-years/
+
+The requirements this release was built from are in [docs/REQUIREMENTS-4.3.md](docs/REQUIREMENTS-4.3.md) (US-01 to US-12, FR-01 to FR-22). They came from using 4.2.
+
+### New
+- **Ready when you are.** After a set the rest screen shows one main button, Ready. Nothing counts you down and nothing moves on by itself. The screen shows how long you have rested.
+- **The rest timer is a choice.** A switch on the rest screen and in Me turns the countdown on or off. With it on, reaching zero gives a sound and says the time is up, then waits for you. −15 and +15 are still there.
+- **Something to do while you rest.** Between two exercises the app offers up to three options, such as a plank, a hang from the bar, a wall sit or a one-leg stand, each with a suggested time or count and a figure. One tap logs it; a second tap corrects the amount. Simply resting is always an equal choice, and the suggestions can be switched off in Me.
+- The suggestions never work the main muscles of the next exercise, never use the grip before an exercise that needs it (no hang before pull-ups), use only equipment you have, and follow your health answers. While a doctor's clearance is pending, only steadying holds are offered.
+- **Extras count.** What you did while resting is shown in the workout summary, in Progress and on the day's sheet.
+- **A cooldown that follows the workout.** The stretches are chosen for the muscles you trained that day, each main muscle at least once. Each stretch says which muscles it is for, in words and on a small figure. 25 stretches, all done with a chair, a wall, a step or a door frame.
+- **A cooldown that changes.** Stretches used in the last two sessions are avoided where another one does the same job. Stretches that a sore area rules out are left out.
+- **Both calendars.** Every date shows in the Persian solar calendar and the Gregorian calendar: the week, the month (heading and both day numbers in every cell), a day's sheet, the history in Progress and the history of an exercise. In Farsi the Persian date comes first, in English the Gregorian one.
+- People who already use the app are told once what is new.
+
+### Changed
+- **One thing per screen.** The exercise screen shows the figure, the name, the set, the repetitions and Done. Everything else is one tap away behind three tabs labelled with a word: **How** (coach, steps, spoken tips, video), **Adjust** (weight, easier, harder, swap, more) and **History** (your last sessions with this exercise).
+- The Next strip moved from the exercise screen to the rest screen, where the next exercise is decided. It is still on the warm-up, finisher and cooldown screens.
+- The exercise screen now fits the first screen of a 360 × 640 phone with the tabs, with nothing to scroll.
+- "Skip rest" is now "Ready".
+- **For people who already use the app the rest timer stays on.** The only difference is at zero: the app waits for Ready and no longer starts the next set by itself. New people start with the timer off.
+- A cooldown that needs more stretches than usual to reach every trained muscle (a long session that trains nearly the whole body) uses holds of 15 or 20 seconds, so it stays within its minutes.
+
+### Fixed
+- **Band triceps push-down** was drawn with straight arms, seen from behind, and looked like a straight-arm pull for the back. It now shows bent elbows and the band coming from above in front.
+- The Persian date no longer depends on the phone's own calendar support: it is worked out by the app, and checked day by day against the system calendar from 2000 to 2060.
+
+### Figures
+- All 134 exercise figures were looked at again next to the exercise's name, equipment and position, and are on a reviewed list (`approved` in `js/figure-data.js`). The app shows a posed figure only for an exercise on that list. An exercise with a new or unreviewed pose gets the neutral flat figure with its muscles, never the picture of another exercise.
+- A check now fails if two exercises share one picture, unless the body position really is the same (the two suspension rows; pull-up and hang).
+
+### Kept
+- Everything stored by 4.2, 4.1, 4.0, 3.1 or 3.0.2 is unchanged after the upgrade. An untouched copy of the old data is kept on the phone.
+- The update adds five settings with their defaults: rest timer (on for existing people), rest suggestions (on), the stretches of the last two cooldowns, and the last amount and the count of each extra.
+- Version 4.2.0 can open data saved by 4.3, so a rollback is possible.
+- Still private and offline: no account, no tracking, no notifications. One language at a time.
+- The coach, the programme views, goals, targets, the day streak, small wins, profiles, PIN and backup codes work as in 4.2.
+
+### Under the hood
+- Two new files, about 22 KB together: `js/recover.js` (stretches, the rule that chooses them, the options for active rest) and `js/dates.js` (both calendars). The release adds 40 KB in all. Both files are saved for offline use.
+- Stored-data format 5. How long each rest really lasted is kept with the set and, as an average, in the exercise's history. Nothing uses it yet.
+- 314 new checks: 121 in a simulated browser (`tests/v43.js`), 188 in Chrome (`tests/v43.py`), including a real update from an installed 4.2.0 with a workout under way, and 5 for the figures. With the earlier ones, 763 simulated and 697 browser checks run on every change. The earlier checks were updated where this release changes behaviour on purpose (the tabs, the Next strip, the timer at zero).
+
+### Known gaps
+- Checked in desktop Chrome and a simulated browser, not on a real iPhone or Android phone.
+- No trainer or physiotherapist has reviewed the stretches, the options for active rest or their suggested amounts. The figures were reviewed by Claude from pictures, not by a trainer.
+- The stretches have a flat front-and-back figure with the target muscles lit, not a figure in the stretch position.
+- A session that trains more than six muscle groups leaves less room for variety: reaching every muscle comes first, and at least one stretch changes from one such session to the next.
+- The look of the app and its icons were not changed in this release.
+- The new Farsi texts were written with Claude and checked only by the automated rules (no Latin letters, Persian digits). A native speaker has not read them.
+- The pictures of the screens in the README still show 4.2.
 
 ## 4.2.0 · 2026-12-14 · Exercise figures
 

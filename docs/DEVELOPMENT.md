@@ -14,6 +14,8 @@ Plain HTML, CSS and JavaScript. No build step, no server. `main` is the live app
 | `js/habit.js` | Day streak, small wins, earned badges, and the feedback after a finished set (4.1) |
 | `js/data.js` | Exercises, ladders, questions, goals, targets, small wins and texts in both languages; the list of looks |
 | `js/muscles.js` | The 15 muscle groups and the main and supporting muscles of every exercise |
+| `js/dates.js` | Both calendars (4.3): the Persian date worked out by arithmetic, month names, and `dualDate` / `dualHtml` that every screen uses to show a date |
+| `js/recover.js` | Recovery (4.3): the cooldown stretches and the rule that chooses them, and the options for active rest and the rule that offers them |
 | `js/anatomy.js` | The flat anatomy figure for the body maps (shapes and drawing), and the helpers that put a figure on a screen |
 | `js/figure.js`, `js/figure-data.js` | The exercise figures (4.2): every exercise in its position from two angles, drawn from one pose entry each. See `docs/FIGURES.md` |
 | `figures.html` | Shows every exercise figure, and lets you try a new one. Not part of the installed app |
@@ -23,17 +25,17 @@ Plain HTML, CSS and JavaScript. No build step, no server. `main` is the live app
 | `tools/make-anatomy.js` | Authoring aid for the figure's shapes. Not needed to run the app |
 | `tests/` | Automated checks, and saved data from older versions in `tests/fixtures/` |
 | `CHANGELOG.md` | Every version with its tag, branch and data format |
-| `docs/REQUIREMENTS-4.1.md` | The user stories and requirements 4.1 was built from; the checks are named after its IDs |
+| `docs/REQUIREMENTS-4.1.md`, `docs/REQUIREMENTS-4.3.md` | The user stories and requirements 4.1 and 4.3 were built from; the checks are named after their IDs |
 | `docs/FARSI.md` | The Farsi glossary, the phrases replaced in 4.1, and what a native speaker still has to read |
 
 ## Releasing
 
 1. Work on a branch (`feature/...` or `fix/...`).
 2. Raise `VERSION` in `js/app.js` and `CACHE` in `sw.js`. Add any new file to `FILES` in `sw.js`.
-3. Add a section for the version to `CHANGELOG.md` (heading: `## 4.2.0 · date · short name`). It becomes the release notes.
+3. Add a section for the version to `CHANGELOG.md` (heading: `## 4.3.0 · date · short name`). It becomes the release notes.
 4. Run `cd tests && npm install && npm test`, and the browser checks (see `tests/README.md`). GitHub runs all of them on every push.
 5. Merge into `main`. GitHub Pages publishes it within a minute or two.
-6. GitHub tags the release by itself: `.github/workflows/release.yml` sees the new version number on `main`, runs the checks, then creates the tag (`v4.2.0`) and the release. Nobody has to create tags by hand.
+6. GitHub tags the release by itself: `.github/workflows/release.yml` sees the new version number on `main`, runs the checks, then creates the tag (`v4.3.0`) and the release. Nobody has to create tags by hand.
 
 Installed apps check for a new version each time they are opened or brought back to the front. The new files
 are downloaded as one complete set and switched in at once; if the person is in the middle of a workout or
@@ -42,21 +44,25 @@ a form, the app asks first. A rollback must be published under a new, higher ver
 ## Stored data never gets lost
 
 - Storage keys: `iy.device` (people, language, last look), `iy.p.<id>` (one person), `iy.bak` (copy kept before an upgrade).
-- `DATA` in `js/app.js` counts changes to the stored format (1 = 3.0.x, 2 = 3.1, 3 = 4.0, 4 = 4.1 and 4.2). To change the format, raise
+- `DATA` in `js/app.js` counts changes to the stored format (1 = 3.0.x, 2 = 3.1, 3 = 4.0, 4 = 4.1 and 4.2, 5 = 4.3). To change the format, raise
   `DATA` and add one entry to `UPGRADES`. A step may only add settings with default values. It never changes a stored value:
   4.0 keeps the old theme in `ui.skin` and stores the new look next to it as `ui.look`. 4.1 keeps the single goal in
   `profile.goal` and stores the list of goals next to it as `profile.goals`; it also adds `profile.msT` (own target numbers),
   `msAt` (when a target was picked), `wins` (small wins), `badges` (earned badges) and `bestDays` (longest day streak).
-- `seen` lists the "what is new" cards a person has closed (`'4.0'`, `'4.1'`, `'4.2'`). An upgrade leaves it empty so the card shows once; a new person starts with it filled.
+  4.3 adds `ui.rtimer` (the rest timer: `true` for a person who upgrades, `false` for a new person), `ui.arest` (suggestions while resting),
+  `coolLast` (the stretches of the last two cooldowns), `xlast` and `xcount` (the last amount and the count of each extra).
+  A session in `log` may carry `x` (its extras), a set in `cur.sets` may carry `rest` (seconds really rested), and an entry in `hist` may carry `rest` (the average).
+- `seen` lists the "what is new" cards a person has closed (`'4.0'`, `'4.1'`, `'4.2'`, `'4.3'`). An upgrade leaves it empty so the card shows once; a new person starts with it filled.
   One card is shown at a time, oldest first. A card that already mentions a later feature closes the later card with it, so nobody is told twice:
   the 4.0 and the 4.1 card both mention the exercise figures and add `'4.2'` when they are closed. A release that stores nothing new, such as 4.2, adds no upgrade step.
-- Before a new release, save what the current version stores (here for 4.2.0, the version on `main`):
-  `git worktree add /tmp/old v4.2.0 && node tests/make-fixture.js /tmp/old tests/fixtures/v4.2.0.json`,
+- Before a new release, save what the current version stores (here for 4.3.0, the version on `main`):
+  `git worktree add /tmp/old v4.3.0 && node tests/make-fixture.js /tmp/old tests/fixtures/v4.3.0.json`,
   then add an upgrade section for that fixture in the newest test file. The older fixtures stay, so every
   release proves it can upgrade from every earlier one.
 - Rollback check: the checks open data saved by the new version in the code of earlier versions. `IRON_YEARS_PREV` is a folder with
-  the 4.0.0 code and `IRON_YEARS_PREV41` one with the 4.1.0 code (GitHub fetches both tags on every push). `tests/v42.py` also uses the
-  4.1.0 folder to rehearse a real update: it installs 4.1.0 in Chrome, then publishes the new version at the same address.
+  the 4.0.0 code, `IRON_YEARS_PREV41` one with the 4.1.0 code and `IRON_YEARS_PREV42` one with the 4.2.0 code (GitHub fetches the tags on
+  every push). `tests/v42.py` and `tests/v43.py` also use the 4.1.0 and 4.2.0 folders to rehearse a real update: they install the old
+  version in Chrome, then publish the new version at the same address.
 - When the plan engine changes, `node tests/make-plan-fixture.js /tmp/old tests/fixtures/plans-v4.2.0.json` saves a fingerprint of the
   plans the old version builds, so the checks can prove which plans changed and which did not.
 
@@ -91,6 +97,24 @@ a form, the app asks first. A rollback must be published under a new, higher ver
   only the main muscles named, a smaller rest ring). `tests/v42.py` measures 360 × 640, 375 × 667 and 360 × 740: the figure, the name
   and Done must be on the first screen with nothing to scroll.
 
+## Rest, the cooldown and dates (4.3)
+
+- **The exercise screen.** `renderPlayer()` draws the figure, the name, the set, the repetitions and Done, then three tabs (`PL.tab` is
+  `'how'`, `'adjust'`, `'hist'` or `null`). All three panels are in the page; the closed ones carry `hidden`. A new set starts with the tabs closed.
+- **The rest screen.** `inRest()` says whether it is up. `PL.resting` is a rest that waits for Ready, `PL.rest` the countdown (0 when the
+  timer is off or has run out), `PL.restOver` a countdown that reached zero, `PL.restT0` when the rest began, `PL.restPlan` its suggested seconds.
+  `advance()` is the only way on; it writes the seconds really rested to the set. Nothing but a tap calls it from a rest.
+- **Active rest.** `AREST` in `js/recover.js` lists the options. Most are exercises of `EXD`, so they bring their name, figure, muscles and
+  health rules. `restOptions(next, previous, turn)` applies the rules; `restExtras()` draws them; `logExtra()` writes to `cur().extras`.
+  To add an option, add one line to `AREST`. An option that is not a workout exercise also needs an entry in `AREST_OWN`, its muscles in
+  `js/muscles.js` and its pose in `js/figure-data.js`.
+- **The cooldown.** `STRETCHES` in `js/recover.js` lists the stretches with the muscles each one is for. `coolFor()` is called by `plan()`;
+  `chooseStretches()` is the rule (described in `docs/REQUIREMENTS-4.3.md`). The result is remembered per input, because `plan()` runs often.
+  To add a stretch, add one line; keep at least two stretches for every muscle group.
+- **Dates.** Show a date with `dualDate(d)` (text) or `dualHtml(d)` (the second calendar quieter); never format a date by hand.
+  `toJalali()` is plain arithmetic and is checked against the system's Persian calendar for 2000 to 2060.
+- **Figures.** A new or changed pose is shown only once its id is in `approved` in `js/figure-data.js`. See `docs/FIGURES.md`.
+
 ## Goals, targets and the daily habit (4.1)
 
 - **Goals.** `goalsOf(profile)` returns the ordered list of one to three goals; the first is the main goal. Always read goals through it,
@@ -119,4 +143,5 @@ a form, the app asks first. A rollback must be published under a new, higher ver
 from a workout. The layer sits above the player and the preview, so the timer and the current set carry on underneath.
 
 To add an exercise: add it to `EXD` and a ladder in `js/data.js`, its steps to `js/coach-steps.js`, its muscles to `js/muscles.js`, and its pose to `js/figure-data.js`.
+Look at the picture, then add the id to `approved` in `js/figure-data.js`; until then the app shows the flat figure for it.
 The tests fail if an exercise has no steps, a step is longer than 15 words, the two languages are mixed, it has no main muscle, or it has no figure.

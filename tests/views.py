@@ -81,6 +81,7 @@ with sync_playwright() as p:
         ok(T + 'US-207 the working muscles are painted red on the exercise screen', share > .004, share)
         ok(T + 'no sideways overflow on Now', pg.evaluate(OVERFLOW)); bad = pg.evaluate(PURITY, lang); ok(T + 'no mixed language on Now', not bad, bad[:5])
         pg.screenshot(path=os.path.join(SHOTS, f'v4-{lang}-now.png'))
+        pg.evaluate('()=>{S.ui.rtimer=true;save()}')   # since 4.3 the rest timer is a choice; these checks cover the timer
         pg.click('#player [data-act=pdone]'); pg.wait_for_timeout(1300); r0 = pg.evaluate('()=>PL.rest')
         pg.click('#player #nextstrip'); pg.wait_for_timeout(1300)
         ok(T + 'US-201 the rest timer keeps running under the preview', pg.is_visible('#preview') and pg.evaluate('()=>PL.rest') < r0 and pg.is_visible('#pvtimer'))
@@ -122,7 +123,7 @@ with sync_playwright() as p:
         w = pg.evaluate("()=>{const e=document.getElementById('restnum');const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width/innerWidth}")
         if secs >= 10: ok(f'NFR-10 in gym mode the rest timer digits fill at least 60% of the screen width ({secs})', w >= .6, w)
         else: ok('NFR-10 a single digit is still giant (over 30% of the screen width)', w >= .3, w)
-    ok('NFR-10 the exercise name is large in gym mode', pg.evaluate("()=>{PL.rest=0;renderPlayer();return parseFloat(getComputedStyle(document.querySelector('#player .pname')).fontSize)}") >= 30)
+    ok('NFR-10 the exercise name is large in gym mode', pg.evaluate("()=>{PL.rest=0;PL.resting=false;PL.effOnly=false;renderPlayer();return parseFloat(getComputedStyle(document.querySelector('#player .pname')).fontSize)}") >= 30)
     pg.evaluate('()=>closePlayer()'); ctx.close()
 
     # ---- reduced motion (US-209, FR-215)
@@ -139,7 +140,8 @@ with sync_playwright() as p:
     figure_ready(pg, '#player .figpair')
     ok('US-207 the exercise screen draws the position from two angles', pg.evaluate("()=>{const c=document.querySelector('#player .figpair canvas.posecv');return !!c.dataset.drawn&&c.width>300&&c.width>c.height}"))
     ok('US-207 the equipment and both angles are painted (the picture is not blank)', pg.evaluate("()=>{const c=document.querySelector('#player .figpair canvas.posecv'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let l=0,r=0,h=c.width>>1;for(let y=0;y<c.height;y+=3)for(let x=0;x<c.width;x+=3){const i=(y*c.width+x)*4;if(d[i]>170&&d[i+1]<110&&d[i+2]<120){if(x<h)l++;else r++}}return l>20&&r>20}"))
-    pg.click('#player #nextstrip'); figure_ready(pg, '#preview')
+    # since 4.3 the Next strip is on the rest screen, not on the exercise screen
+    pg.click('#player [data-act=pdone]'); pg.wait_for_timeout(300); pg.click('#player #nextstrip'); figure_ready(pg, '#preview')
     t = pg.evaluate("()=>{const c=document.querySelector('#preview canvas.posecv');const t0=performance.now();IYFigure.draw(c,c.dataset.pose,{key:'timing'});return performance.now()-t0}")
     ok('NFR-11 a large figure is drawn in under 1.5 seconds on a slow test machine, after the screen has appeared', t < 1500, t)
     pg.click('#preview [data-act=pvclose]')
@@ -153,7 +155,7 @@ with sync_playwright() as p:
     ctx.set_offline(True); pg.reload(); pg.wait_for_timeout(900)
     ok('NFR-02 with no internet the app opens with the figure', pg.is_visible('#herofig svg') and red_share(pg, '#herofig') > .02)
     pg.click('#vsw [data-v=week]'); pg.wait_for_timeout(150); a = pg.is_visible('#weekdays'); pg.click('#vsw [data-v=month]'); pg.wait_for_timeout(150); c = pg.is_visible('#mgrid')
-    pg.click('#vsw [data-v=now]'); pg.wait_for_timeout(200); to_first_set(pg); pg.click('#player #nextstrip'); pg.wait_for_timeout(150)
+    pg.click('#vsw [data-v=now]'); pg.wait_for_timeout(200); to_first_set(pg); pg.click('#player [data-act=pdone]'); pg.wait_for_timeout(250); pg.click('#player #nextstrip'); pg.wait_for_timeout(150)
     ok('NFR-02 Week, Month, Now and the preview all work with no internet', a and c and pg.is_visible('#preview .figpair'))
     ctx.set_offline(False); b.close()
 

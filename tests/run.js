@@ -39,7 +39,7 @@ const data=A0.ev('({EXD,COACH_EX,COACH_FAM,COACH_STYLE,COACH_HELP,COACH_GEN,COAC
 const ids=Object.keys(data.EXD);
 const entry=(id,l,s)=>A0.ev(`coachEntry(${JSON.stringify(id)},'${l}','${s}')`);
 t('app starts with no JavaScript errors',()=>eq(A0.errors,[]));
-t('the app is version 4.2.0 with stored-data format 4',()=>{assert.strictEqual(data.VERSION,'4.2.0');assert.strictEqual(data.DATA,4)});
+t('the app is version 4.3.0 with stored-data format 5',()=>{assert.strictEqual(data.VERSION,'4.3.0');assert.strictEqual(data.DATA,5)});
 t('FR-103 every exercise in the app has coach steps',()=>{const miss=ids.filter(i=>!data.COACH_EX[i]);eq(miss,[])});
 t('FR-103 no coach steps for exercises that do not exist',()=>eq(Object.keys(data.COACH_EX).filter(i=>!data.EXD[i]),[]));
 t('FR-103 every exercise belongs to a known family',()=>eq(ids.filter(i=>!data.COACH_FAM[data.COACH_EX[i][0]]),[]));
@@ -112,6 +112,8 @@ t('US-101 one tap closes the coach and returns to the same set',()=>{assert(!coa
 t('US-105 auto-read is off by default: nothing was spoken',()=>{assert.strictEqual(A.ev('S.voice.auto'),false);assert.strictEqual(A.w.__spoken.length,0)});
 
 section('Rest timer keeps running under the coach');
+/* since 4.3 the rest timer is a choice and a new person starts without it; these checks are about the timer, so it is switched on */
+A.ev('S.ui.rtimer=true');
 A.click('#player [data-act=pdone]');
 t('logging a set starts the rest timer',()=>assert(A.ev('PL.rest')>0));
 t('US-101 the rest screen offers the coach for the next exercise',()=>assert(A.$('#player [data-act=coach]')));
@@ -124,8 +126,10 @@ t('FR-106 opening the coach does not change logged sets or the current step',()=
 A.click('#coach [data-act=coclose]');
 t('FR-106 closing the coach returns to the rest screen, timer intact',()=>{assert(A.$('#restnum'));assert.strictEqual(A.ev('PL.rest'),rest0-3)});
 A.click('#player [data-act=coach]');A.ev('PL.rest=1;tick()');
-t('FR-106 when rest ends under the coach, the workout moves on and the coach stays open',()=>{assert(coachOpen(A));assert.strictEqual(A.ev('PL.rest'),0);assert(A.ev('PL.idx')>idx1);assert(A.$('#cotimer').hidden)});
+/* 4.3 (FR-15): at zero the app gives a cue and waits for the person; it no longer moves on by itself */
+t('FR-106 when rest ends under the coach, the coach stays open and the workout waits for the person',()=>{assert(coachOpen(A));assert.strictEqual(A.ev('PL.rest'),0);assert.strictEqual(A.ev('PL.idx'),idx1);assert.strictEqual(A.ev('PL.restOver'),true);assert(!/\d:\d\d/.test(A.$('#cotimer').textContent))});
 A.click('#coach [data-act=coclose]');
+t('FR-106 after the coach is closed, Ready starts the next set',()=>{assert(A.$('#restover'));A.click('#player [data-act=restskip]');assert(A.ev('PL.idx')>idx1);assert(A.$('#player [data-act=pdone]'))});
 
 section('Coach style');
 const exNow=A.ev('curStep().s.x.e.id');
@@ -228,7 +232,7 @@ t('NFR-13 with no voice the coach still works as text, with no errors',()=>{F.cl
 t('US-104 the step counter uses Persian digits',()=>assert(/گام ۱ از [۳-۶]/.test(F.text('#costep .tag'))));
 t('FR-111 reported conditions add their caution lines, in Farsi',()=>{F.ev("closeCoach();openCoach('pushup')");const s=F.text('#cocaution');assert(s.includes(data.COACH_CAUTION.wrist.push[1]));assert(s.includes(data.COACH_CAUTION.backpain.all[1]))});
 t('NFR-05 the Farsi coach shows no Latin letters or Western digits, for every exercise',()=>{ids.forEach((i,k)=>{F.ev(`S.profile.coach='${STYLES[k%4]}';closeCoach();openCoach('${i}')`);assertFarsiOnly(F,F.$('#coach'),i+' one');F.click('#coach [data-act=coview][data-v=all]');F.click(`#coach [data-act=cohelp][data-v=${['hurt','hard','easy','noeq'][k%4]}]`);assertFarsiOnly(F,F.$('#coach'),i+' all')});F.ev("S.profile.coach='cheer';closeCoach()")});
-F.click('#player [data-act=pdone]');F.click('#player [data-act=coach]');
+F.ev('S.ui.rtimer=true');F.click('#player [data-act=pdone]');F.click('#player [data-act=coach]');
 t('US-104 the rest timer inside the coach uses Persian digits',()=>{const s=F.$('#cotimer').textContent;assert(/استراحت/.test(s));assert(/[۰-۹]:[۰-۹][۰-۹]/.test(s));assert(!ASCII_DIGIT.test(s))});
 F.ev('tick()');t('US-104 the timer stays in Persian digits as it counts',()=>assert(!ASCII_DIGIT.test(F.$('#cotimer').textContent)));
 F.ev('closeCoach();PL.rest=0;PL.effKey=null;advance()');
@@ -251,7 +255,7 @@ const after=U.storage();
 t('the fixture is real 3.0.2 data with two people',()=>{assert.strictEqual(FX.version,'3.0.2');assert.strictEqual(JSON.parse(FX.storage['iy.device']).profiles.length,2)});
 t('US-107 the upgraded app starts with no errors',()=>eq(U.errors,[]));
 t('NFR-01 every value stored by 3.0.2 is unchanged after the upgrade',()=>{const out=[];for(const k of Object.keys(FX.storage)){assert(after[k]!=null,k+' missing');deepKept(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k,out)}eq(out,[])});
-t('FR-113 the upgrade only adds the new settings and the data version',()=>{const out=[];for(const k of Object.keys(FX.storage))addedKeys(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k.startsWith('iy.p.')?'profile':'device',out);eq([...new Set(out)].sort(),['device.dv','device.ver','profile.dv','profile.news','profile.seen','profile.ui.look','profile.voice.auto','profile.badges','profile.bestDays','profile.msAt','profile.profile.goals','profile.profile.msT','profile.wins'].sort())});
+t('FR-113 the upgrade only adds the new settings and the data version',()=>{const out=[];for(const k of Object.keys(FX.storage))addedKeys(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k.startsWith('iy.p.')?'profile':'device',out);eq([...new Set(out)].sort(),['device.dv','device.ver','profile.dv','profile.news','profile.seen','profile.ui.look','profile.voice.auto','profile.badges','profile.bestDays','profile.msAt','profile.profile.goals','profile.profile.msT','profile.wins','profile.ui.rtimer','profile.ui.arest','profile.coolLast','profile.xlast','profile.xcount'].sort())});
 t('FR-113 new settings get their default values',()=>{for(const id of Object.values(FX.people)){const p=JSON.parse(after['iy.p.'+id]);assert.strictEqual(p.voice.auto,false);assert.strictEqual(p.dv,data.DATA)}});
 t('FR-113 an untouched copy of the 3.0.2 data is kept on the phone',()=>{const b=JSON.parse(after['iy.bak']);eq(b.data,FX.storage);assert.strictEqual(b.dv,1)});
 t('US-107 no set-up question is asked again',()=>assert(U.$('#ob').hidden));

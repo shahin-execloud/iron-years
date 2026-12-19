@@ -1,15 +1,15 @@
 /* Iron Years app logic. Everything runs on the device; each person has their own profile. */
 'use strict';
-const VERSION='4.2.0';
+const VERSION='4.3.0';
 /* ============ storage: device list of people + one state per person ============ */
 const DKEY='iy.device';
 function readLS(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function writeLS(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
-/* Data upgrades. DATA counts changes to what is stored on the phone: 1 = versions 3.0.x, 2 = version 3.1, 3 = version 4.0, 4 = version 4.1.
+/* Data upgrades. DATA counts changes to what is stored on the phone: 1 = versions 3.0.x, 2 = version 3.1, 3 = version 4.0, 4 = versions 4.1 and 4.2, 5 = version 4.3.
    A step only ADDS settings with default values; it never changes or deletes what a person entered.
    Before the first step runs, an untouched copy of the stored data is kept under BKEY.
    For a later version: raise DATA and add one entry to UPGRADES. */
-const DATA=4,BKEY='iy.bak';
+const DATA=5,BKEY='iy.bak';
 const UPGRADES=[
  {to:2,profile(s){if(!s.voice||typeof s.voice!=='object')s.voice={};if(!('auto' in s.voice))s.voice.auto=false;if(!('news' in s))s.news='3.1'}},
  /* 4.0: the saved colour theme (ui.skin) is kept as it is. The new look is stored next to it as ui.look.
@@ -19,7 +19,12 @@ const UPGRADES=[
  /* 4.1: several goals, own target numbers, small wins, earned badges and the longest day streak.
     The single goal (profile.goal) is kept as it is; the list of goals is stored next to it as profile.goals. */
  {to:4,profile(s){const p=s.profile;if(p&&typeof p==='object'){if(!Array.isArray(p.goals))p.goals=p.goal?[p.goal]:[];if(!p.msT||typeof p.msT!=='object')p.msT={}}
-   if(!Array.isArray(s.wins))s.wins=[];if(!s.badges||typeof s.badges!=='object')s.badges={};if(!s.msAt||typeof s.msAt!=='object')s.msAt={};if(!('bestDays' in s))s.bestDays=0}}
+   if(!Array.isArray(s.wins))s.wins=[];if(!s.badges||typeof s.badges!=='object')s.badges={};if(!s.msAt||typeof s.msAt!=='object')s.msAt={};if(!('bestDays' in s))s.bestDays=0}},
+ /* 4.3: the rest timer becomes a choice. A person who already uses the app keeps it switched on (ui.rtimer), a new person starts without it.
+    Suggestions for the rest between exercises start switched on (ui.arest). Also new: the stretches of the last two cooldowns (coolLast),
+    and the last amount and the count of each extra done while resting (xlast, xcount). Nothing that was stored is changed. */
+ {to:5,profile(s){if(!s.ui||typeof s.ui!=='object')s.ui={};if(!('rtimer' in s.ui))s.ui.rtimer=true;if(!('arest' in s.ui))s.ui.arest=true;
+   if(!Array.isArray(s.coolLast))s.coolLast=[];if(!s.xlast||typeof s.xlast!=='object')s.xlast={};if(!s.xcount||typeof s.xcount!=='object')s.xcount={}}}
 ];
 function upgradeProfile(s){const from=s.dv||1;UPGRADES.forEach(u=>{if(u.to>from&&u.profile)u.profile(s)});s.dv=DATA;return s}
 function upgradeData(){try{const raw=localStorage.getItem(DKEY);if(!raw)return;const dev=JSON.parse(raw);if(!dev||typeof dev!=='object'||(dev.dv||1)>=DATA)return;
@@ -38,8 +43,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function parse(s){const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)}
 function addDays(s,n){return new Date(parse(s)+n*864e5).toISOString().slice(0,10)}
-function blank(id){return{v:3,dv:DATA,id,created:Date.now(),updated:0,lang:curLang(),color:AVCOL[Math.floor(Math.random()*AVCOL.length)],ui:Object.assign({},UIDEF),voice:Object.assign({},VOICEDEF),profile:null,start:today(),n:0,log:[],lv:{},load:{},hist:{},prs:[],swings:0,tests:[],acts:[],cur:null,msDone:{},balN:0,wins:[],badges:{},msAt:{},bestDays:0,seen:['4.0','4.1','4.2']}}
-function norm(o,id){const s=Object.assign(blank(id),o||{});if(o&&(o.dv||1)<DATA){s.dv=o.dv||1;if(!('seen' in o))delete s.seen;upgradeProfile(s)}if(!Array.isArray(s.seen))s.seen=['4.0','4.1','4.2'];s.ui=Object.assign({},UIDEF,s.ui||{});s.voice=Object.assign({},VOICEDEF,s.voice||{});['log','prs','tests','acts','wins'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});['lv','load','hist','msDone','badges','msAt'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});if(typeof s.bestDays!=='number')s.bestDays=0;return s}
+function blank(id){return{v:3,dv:DATA,id,created:Date.now(),updated:0,lang:curLang(),color:AVCOL[Math.floor(Math.random()*AVCOL.length)],ui:Object.assign({},UIDEF),voice:Object.assign({},VOICEDEF),profile:null,start:today(),n:0,log:[],lv:{},load:{},hist:{},prs:[],swings:0,tests:[],acts:[],cur:null,msDone:{},balN:0,wins:[],badges:{},msAt:{},bestDays:0,coolLast:[],xlast:{},xcount:{},seen:['4.0','4.1','4.2','4.3']}}
+function norm(o,id){const s=Object.assign(blank(id),o||{});if(o&&(o.dv||1)<DATA){s.dv=o.dv||1;if(!('seen' in o))delete s.seen;upgradeProfile(s)}if(!Array.isArray(s.seen))s.seen=['4.0','4.1','4.2','4.3'];s.ui=Object.assign({},UIDEF,s.ui||{});s.voice=Object.assign({},VOICEDEF,s.voice||{});['log','prs','tests','acts','wins','coolLast'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});['lv','load','hist','msDone','badges','msAt','xlast','xcount'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});if(typeof s.bestDays!=='number')s.bestDays=0;return s}
 
 /* ============ language helpers: one language at a time ============ */
 function defLang(){return (navigator.language||'').toLowerCase().startsWith('fa')?'fa':'en'}
@@ -52,7 +57,8 @@ const fa=s=>String(s==null?'':s).replace(/\d/g,d=>FD[d]);
 const nf=n=>isFa()?fa(n):String(n);
 const sep=()=>isFa()?'، ':', ';
 function digitize(root){if(!root||!isFa())return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest('script,style,textarea,input,[data-raw]')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n;while(n=w.nextNode()){if(/\d/.test(n.nodeValue))n.nodeValue=fa(n.nodeValue)}}
-function fdate(s){try{return new Intl.DateTimeFormat(isFa()?'fa-IR':'en-GB',{timeZone:'UTC',year:'numeric',month:isFa()?'long':'short',day:'numeric'}).format(new Date(parse(s)))}catch(e){return s}}
+/* 4.3: a date is always shown in both calendars (js/dates.js) */
+function fdate(s){return dualDate(s)}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const EQL={bw:['No equipment','بدون وسیله'],band:['Band','کش'],kb:['Weights','وزنه'],trx:['Straps','بند تعلیقی'],bar:['Bar','میله'],barkb:['Bar and weight','میله و وزنه']};
@@ -160,8 +166,10 @@ function plan(i){
     if(L.C)secs.push({id:'C',name:SN.C,min:L.C,ex:[{key:'C1',pat:T.C[0],role:'acc'},{key:'C2',pat:T.C[1],role:'acc'}]});
   }
   if(!gentle&&L.fin&&!P.deload&&!light){const f=(hasCond('bp')||hasCond('heart'))?FIN_BP:mainGoal()==='independent'?FIN_LIFE:FIN[T.fin][P.w%3];secs.push({id:'fin',name:SN.fin,min:L.fin,fin:f,pic:'fin'})}
-  secs.push({id:'cool',name:SN.cool,min:L.cool,list:COOL[T.k],pic:'cool'});
+  const cs={id:'cool',name:SN.cool,min:L.cool,pic:'cool'};secs.push(cs);
   secs.forEach(s=>{if(s.ex)s.ex.forEach(x=>{x.e=exFor(x.pat,x.key);x.p=pres(x.role,x.pat,P,light,x.key)})});
+  /* 4.3: the cooldown stretches the muscles this session trains (js/recover.js). Once the cooldown has been shown it stays as it is (c.cool). */
+  const cl=coolFor({secs},c,L.cool,i);cs.list=cl.list;cs.items=cl.items;cs.ids=cl.ids;
   return{P,T,secs,light,gentle}}
 function findX(k){return plan().secs.flatMap(s=>s.ex||[]).find(x=>x.key===k)}
 function cur(){if(!S.cur||S.cur.i!==S.n)S.cur={i:S.n,light:false,sets:{},secDone:{},t0:null,mod:{},swap:{},adj:{},checks:{}};['mod','swap','adj','checks','sets','secDone'].forEach(k=>{if(!S.cur[k])S.cur[k]={}});return S.cur}
@@ -268,7 +276,7 @@ function lookUI(u){
   return `<div class="opts skins" role="group" aria-label="${tr(['Look','ظاهر'])}">${LOOKS.map(s=>`<button class="opt" data-act="ui" data-k="look" data-v="${s[0]}" aria-pressed="${lookOf(u)===s[0]}"><span class="swatch" style="background:linear-gradient(135deg,${s[2]} 55%,${s[3]} 55%)"></span><b>${tr(s[1])}</b></button>`).join('')}</div>
   <div class="spread"><b>${tr(['Text size','اندازه متن'])}</b><div class="seg">${[['m',['Normal','معمولی']],['l',['Large','بزرگ']],['xl',['Extra large','خیلی بزرگ']]].map(o=>`<button data-act="ui" data-k="size" data-v="${o[0]}" aria-pressed="${u.size===o[0]}">${tr(o[1])}</button>`).join('')}</div></div>
   <div class="spread"><b>${tr(['Buttons','دکمه‌ها'])}</b><div class="seg">${[['std',['Normal','معمولی']],['big',['Big and easy','بزرگ و راحت']]].map(o=>`<button data-act="ui" data-k="tap" data-v="${o[0]}" aria-pressed="${u.tap===o[0]}">${tr(o[1])}</button>`).join('')}</div></div>
-  <div class="stack" style="gap:8px">${[['gym',['Giant gym timer, readable from across the room','تایمر غول‌پیکر، خوانا از آن سر باشگاه']],['sound',['Sounds','صدا']],['vibe',['Vibration','لرزش']],['beeps',['Beeps in the last 3 seconds of rest','بوق در ۳ ثانیه آخر استراحت']],['motion',['Glow, animations and confetti','درخشش، انیمیشن و جشن']],['simple',['Simple view: fewer details','نمای ساده: جزئیات کمتر']]].map(t=>`<button class="tog" data-act="ui" data-k="${t[0]}" aria-pressed="${!!u[t[0]]}"><span>${tr(t[1])}</span><i></i></button>`).join('')}</div>`}
+  <div class="stack" style="gap:8px">${[['gym',['Giant gym timer, readable from across the room','تایمر غول‌پیکر، خوانا از آن سر باشگاه']],['sound',['Sounds','صدا']],['vibe',['Vibration','لرزش']],['rtimer',['Rest timer between sets (you still start the next set yourself)','زمان‌سنج استراحت بین ست‌ها (ست بعدی را خودتان شروع می‌کنید)']],['arest',['Suggest something to do while resting','پیشنهاد حرکت برای زمان استراحت']],['beeps',['Beeps in the last 3 seconds of rest','بوق در ۳ ثانیه آخر استراحت']],['motion',['Glow, animations and confetti','درخشش، انیمیشن و جشن']],['simple',['Simple view: fewer details','نمای ساده: جزئیات کمتر']]].map(t=>`<button class="tog" data-act="ui" data-k="${t[0]}" aria-pressed="${!!u[t[0]]}"><span>${tr(t[1])}</span><i></i></button>`).join('')}</div>`}
 function voiceUI(vs,lang){const L=langVoices(lang);const ok=('speechSynthesis' in window)&&L.length>0;
   return `<button class="tog" data-act="vo" data-k="on" aria-pressed="${!!vs.on}"><span>${ic('speaker')} ${tr(['Voice coach reads tips and counts down','مربی صوتی نکات را می‌خواند و شمارش معکوس می‌کند'])}</span><i></i></button>
   ${ok?`<button class="tog" data-act="vo" data-k="auto" aria-pressed="${!!vs.auto}"><span>${ic('coach')} ${tr(['Read the coach steps aloud as soon as the coach opens','خواندن گام‌های مربی با صدا، همین که مربی باز شد'])}</span><i></i></button>`:''}
@@ -329,6 +337,11 @@ function news41(){return `<div class="card news" id="news41"><h3>${ic('sparkle')
 function news42(){return `<div class="card news" id="news42"><h3>${ic('sparkle')} ${tr(['New: see every exercise','تازه: هر حرکت را ببینید'])}</h3>
   <p class="small">${tr(['Each exercise now has a figure that shows the position from two angles, with the muscles it trains in red. Tap an exercise to see it larger.','هر حرکت حالا تصویری دارد که وضعیت بدن را از دو زاویه نشان می‌دهد و عضلاتی را که تمرین می‌بینند قرمز می‌کند. برای دیدن تصویر بزرگ‌تر روی حرکت بزنید.'])}</p>
   <div class="row"><button class="btn primary" data-act="news42ok">${ic('check')} ${tr(['Got it','فهمیدم'])}</button></div></div>`}
+/* The one-time note about 4.3, for people who already use the app. */
+function news43(){return `<div class="card news" id="news43"><h3>${ic('sparkle')} ${tr(['New: rest your way, and a cooldown that fits','تازه: استراحت به روش خودتان، و سرد کردنِ متناسب با تمرین'])}</h3>
+  <ul class="newslist small"><li>${tr(['After a set, tap Ready when you are. The rest timer is now a choice: it is still on for you, and you can switch it off on the rest screen.','پس از هر ست، هر وقت آماده بودید «آماده‌ام» را بزنید. زمان‌سنج استراحت حالا اختیاری است: برای شما هنوز روشن است و می‌توانید در صفحه استراحت خاموشش کنید.'])}</li><li>${tr(['Between exercises the app suggests something useful, such as a plank, and counts it.','بین حرکات، برنامه کاری مفید مثل پلانک پیشنهاد می‌کند و آن را حساب می‌کند.'])}</li><li>${tr(['The cooldown stretches what you trained that day.','سرد کردن همان عضلاتی را می‌کشد که آن روز تمرین داده‌اید.'])}</li><li>${tr(['The exercise screen shows one thing; the rest is behind three tabs. Dates show both calendars.','صفحه حرکت فقط یک چیز را نشان می‌دهد؛ بقیه پشت سه زبانه است. تاریخ‌ها در هر دو تقویم دیده می‌شوند.'])}</li></ul>
+  <p class="small muted">${tr(['Everything you entered is still here.','هر چه وارد کرده بودید سر جایش است.'])}</p>
+  <div class="row"><button class="btn primary" data-act="news43ok">${ic('check')} ${tr(['Got it','فهمیدم'])}</button></div></div>`}
 function renderToday(){
   const c=cur();const pl=plan();const P=pl.P;const m=c.mod||{};const tot=pl.secs.reduce((a,s)=>a+s.min,0);
   const exs=pl.secs.flatMap(s=>s.ex||[]);const steps=buildSteps(pl);const done=steps.filter(s=>stepDone(s,c)).length;
@@ -343,6 +356,7 @@ function renderToday(){
      <div class="row"><button class="btn primary" data-act="newsweek">${ic('week')} ${tr(['Show my week','هفته‌ام را نشان بده'])}</button>${coachNew?`<button class="btn" data-act="newsshow">${ic('coach')} ${tr(['Show me the coach','مربی را نشانم بده'])}</button>`:''}<button class="btn" data-act="newsok">${ic('check')} ${tr(['Got it','فهمیدم'])}</button></div></div>`}
   else if(!S.seen.includes('4.1'))h+=news41();
   else if(!S.seen.includes('4.2'))h+=news42();
+  else if(!S.seen.includes('4.3'))h+=news43();
   /* a workout that is under way makes today a workout day, whatever the calendar says */
   const kind=done||(PL.open&&!PL.end)?'plan':todayKind();
   h+=dayStrip();if(kind!=='plan')h+=winCard();
@@ -387,7 +401,7 @@ function renderProgress(){
   h+=`<div class="card"><h2>${tr(['Skill ladders','نردبان‌های مهارت'])}</h2>${Object.keys(PN).filter(avail).map(p=>{const L=safeIds(p);const l=lvl(p);return `<div class="exrow">${figThumb(L[l-1])}<div class="grow"><div class="spread small"><b>${esc(tr(PN[p]))}</b><span class="muted">${esc(exOf(L[l-1]).n)}</span></div><div class="dots">${L.map((_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</div></div></div>`}).join('')}</div>`;
   h+=`<div class="card"><h2>${tr(['Last 12 weeks','۱۲ هفته اخیر'])}</h2><div class="heat">${cells.join('')}</div><p class="small muted">${tr(['Each square is a day. Filled: workout. Outlined: other activity.','هر مربع یک روز است. توپر: تمرین. توخالی: فعالیت دیگر.'])}</p></div>`;
   h+=`<div class="card"><h2>${tr(['Badges','نشان‌ها'])}</h2><div class="badges">${BADGES.map(b=>`<div class="badge${badgeOn(b)?' on':''}">${ic(b[1])}<b>${esc(tr(b[2]))}</b><span class="tiny muted">${esc(tr(b[3]))}</span></div>`).join('')}</div></div>`;
-  h+=`<div class="card"><h2>${tr(['Recent','اخیر'])}</h2><ul class="facts">${S.log.slice(-8).reverse().map(l=>`<li><span>${esc(fdate(l.d))} · ${esc(Array.isArray(l.n)?tr(l.n):l.n)}</span><b>${l.sets} ${tr(['sets','ست'])}</b></li>`).join('')}${S.acts.slice(-5).reverse().map(a=>`<li><span>${esc(fdate(a.d))} · ${esc(tr((ACTS.find(x=>x[0]===a.type)||ACTS[0])[1]))}</span><b>${a.min} ${tr(['min','دقیقه'])}</b></li>`).join('')||''}</ul>${S.prs.length?`<h3>${ic('trophy')} ${tr(['Personal records','رکوردهای شخصی'])}</h3><ul class="facts">${S.prs.slice(-10).reverse().map(p=>`<li><span>${esc(tr(p.t))}</span><b>${esc(fdate(p.d))}</b></li>`).join('')}</ul>`:''}</div>`;
+  h+=`<div class="card"><h2>${tr(['Recent','اخیر'])}</h2><ul class="facts">${S.log.slice(-8).reverse().map(l=>`<li><span class="wrapok">${dualHtml(l.d)} · ${esc(Array.isArray(l.n)?tr(l.n):l.n)}${l.x&&l.x.length?`<span class="small muted logx">${ic('bolt')} ${esc(l.x.map(extraText).filter(Boolean).join(sep()))}</span>`:''}</span><b>${l.sets} ${tr(['sets','ست'])}</b></li>`).join('')}${S.acts.slice(-5).reverse().map(a=>`<li><span class="wrapok">${dualHtml(a.d)} · ${esc(tr((ACTS.find(x=>x[0]===a.type)||ACTS[0])[1]))}</span><b>${a.min} ${tr(['min','دقیقه'])}</b></li>`).join('')||''}</ul>${S.prs.length?`<h3>${ic('trophy')} ${tr(['Personal records','رکوردهای شخصی'])}</h3><ul class="facts">${S.prs.slice(-10).reverse().map(p=>`<li><span class="wrapok">${esc(tr(p.t))}</span><b>${dualHtml(p.d)}</b></li>`).join('')}</ul>`:''}</div>`;
   return h}
 function renderLibrary(){
   let h=`<div class="seg"><button data-act="lib" data-v="ex" aria-pressed="${libTab==='ex'}">${tr(['Exercises','حرکات'])}</button><button data-act="lib" data-v="sci" aria-pressed="${libTab==='sci'}">${tr(['Science notes','نکات علمی'])}</button></div>`;
@@ -448,7 +462,11 @@ function render(){
   digitize($('top'));digitize(sw);digitize(app)}
 
 /* ============ guided workout player ============ */
-const PL={open:false,vis:false,idx:0,rest:0,restTotal:0,effKey:null,enc:'',hold:0,holdOn:false,timer:0,timerOn:false,t0:0,end:null,last:null,scr:null};
+const PL={open:false,vis:false,idx:0,rest:0,restTotal:0,effKey:null,enc:'',hold:0,holdOn:false,timer:0,timerOn:false,t0:0,end:null,last:null,scr:null,
+  /* 4.3: resting = the rest screen is up (with or without a countdown); restT0 = when the rest began; restPlan = its suggested seconds;
+     restOver = the countdown reached zero and waits for the person; tab = the open detail tab of the exercise screen */
+  resting:false,restT0:0,restPlan:0,restOver:false,tab:null};
+const inRest=()=>PL.rest>0||PL.effOnly||PL.resting;
 function buildSteps(pl){const st=[];pl.secs.forEach(sec=>{if(sec.list)st.push({t:'list',sec});else if(sec.fin)st.push({t:'timer',sec});else{const n=Math.max(...sec.ex.map(x=>x.p.s));for(let i=0;i<n;i++)sec.ex.forEach(x=>{if(i<x.p.s)st.push({t:'set',sec,x,i})})}});return st}
 function stepDone(s,c){if(s.t==='set'){const st=c.sets[s.x.key];return !!(st&&((st.reps||[])[s.i]!=null||(st.skip||[])[s.i]))}return !!c.secDone[s.sec.id]}
 function plSteps(){return buildSteps(plan())}
@@ -456,11 +474,11 @@ function firstOpen(steps){const c=cur();const i=steps.findIndex(s=>!stepDone(s,c
 /* Now view. A workout that is already under way is shown exactly as it was left: same set, same timer. */
 function nowHash(){view='today';pview='now';if(location.hash!=='#now')location.hash='#now'}
 function openPlayer(key){const c=cur();
-  if(PL.open&&!PL.end){if(key){const st=plSteps();const k=st.findIndex(s=>s.t==='set'&&s.x.key===key&&!stepDone(s,c));if(k>=0&&k!==PL.idx){PL.idx=k;PL.rest=0;PL.effKey=null;PL.effOnly=false;PL.holdOn=false;showPlayer();nowHash();announce();return}}showPlayer();nowHash();return}
+  if(PL.open&&!PL.end){if(key){const st=plSteps();const k=st.findIndex(s=>s.t==='set'&&s.x.key===key&&!stepDone(s,c));if(k>=0&&k!==PL.idx){PL.idx=k;PL.rest=0;PL.resting=false;PL.restOver=false;PL.restT0=0;PL.tab=null;PL.effKey=null;PL.effOnly=false;PL.holdOn=false;showPlayer();nowHash();announce();return}}showPlayer();nowHash();return}
   if(!c.t0){c.t0=Date.now();save()}ensureAudio();wakeOn();const st=plSteps();
-  PL.open=true;PL.vis=true;PL.end=null;PL.rest=0;PL.holdOn=false;PL.timerOn=false;PL.idx=key?Math.max(0,st.findIndex(s=>s.t==='set'&&s.x.key===key&&!stepDone(s,c))):firstOpen(st);if(PL.idx<0)PL.idx=firstOpen(st);
+  PL.open=true;PL.vis=true;PL.end=null;PL.rest=0;PL.resting=false;PL.restOver=false;PL.restT0=0;PL.tab=null;PL.holdOn=false;PL.timerOn=false;PL.idx=key?Math.max(0,st.findIndex(s=>s.t==='set'&&s.x.key===key&&!stepDone(s,c))):firstOpen(st);if(PL.idx<0)PL.idx=firstOpen(st);
   $('player').hidden=false;ensureTick();renderPlayer();nowHash();announce()}
-function closePlayer(){PL.open=false;PL.vis=false;PL.rest=0;PL.holdOn=false;PL.timerOn=false;$('player').hidden=true;wakeOff();try{speechSynthesis.cancel()}catch(e){}leaveNow();render()}
+function closePlayer(){PL.open=false;PL.vis=false;PL.rest=0;PL.resting=false;PL.restOver=false;PL.restT0=0;PL.holdOn=false;PL.timerOn=false;$('player').hidden=true;wakeOff();try{speechSynthesis.cancel()}catch(e){}leaveNow();render()}
 function curStep(){const st=plSteps();return{st,s:st[Math.min(PL.idx,st.length-1)]}}
 function announce(){const {s}=curStep();if(!s||!S.voice.on||CO.open)return;
   if(s.t==='set'){const [lo,hi]=range(s.x.e,s.x.p);let t=`${s.x.e.n}. ${tr(['Set','ست'])} ${s.i+1} ${tr(['of','از'])} ${s.x.p.s}. ${lo} ${tr(['to','تا'])} ${hi} ${unitLabel(s.x.e)}.`;if(S.voice.tips&&s.i===0)t+=' '+s.x.e.cues[0]+'.';speak(t)}
@@ -469,7 +487,9 @@ function announce(){const {s}=curStep();if(!s||!S.voice.on||CO.open)return;
 function ensureTick(){if(!TICK)TICK=setInterval(tick,1000)}
 function tick(){tickCore();if(CO.open)coachTick();vswTick()}
 function tickCore(){
-  if(PL.rest>0){PL.rest--;if(PL.rest===10&&S.voice.on)speak(tr(['Ten seconds','ده ثانیه']));if(PL.rest>0&&PL.rest<=3){beep();if(S.voice.on&&S.voice.count)speak(String(PL.rest))}if(PL.rest===0){chime();PL.effKey=null;advance();return}updRest()}
+  if(PL.rest>0){PL.rest--;if(PL.rest===10&&S.voice.on)speak(tr(['Ten seconds','ده ثانیه']));if(PL.rest>0&&PL.rest<=3){beep();if(S.voice.on&&S.voice.count)speak(String(PL.rest))}/* 4.3: at zero the app gives a cue and waits. Only the person starts the next set. */
+    if(PL.rest===0){chime();PL.restOver=true;if(S.voice.on)speak(tr(['Time. Start when you are ready.','وقت تمام شد. هر وقت آماده بودید شروع کنید.']));renderPlayer();return}updRest()}
+  else if(PL.resting||PL.effOnly){const g=$('restel');if(g&&PL.restT0)g.textContent=nf(fmt(Math.round((Date.now()-PL.restT0)/1000)))}
   if(PL.holdOn){PL.hold--;if(PL.hold>0&&PL.hold<=3){beep();if(S.voice.on&&S.voice.count)speak(String(PL.hold))}if(PL.hold<=0){PL.holdOn=false;chime();const {s}=curStep();if(s&&s.t==='set')logSet(s,PL.holdTarget,true);return}const g=$('holdnum');if(g)g.textContent=nf(fmt(PL.hold))}
   if(PL.timerOn){PL.timer--;if(PL.timer<=0){PL.timerOn=false;chime();renderPlayer();return}const g=$('timernum');if(g)g.textContent=nf(fmt(PL.timer))}
   if(PL.open){const e=$('elapsed');const c=cur();if(e&&c.t0)e.textContent=nf(fmt(Math.round((Date.now()-c.t0)/1000)))}
@@ -483,11 +503,24 @@ function logSet(s,val,quiet){const st=setEntry(s.x.key);st.reps[s.i]=val;st.skip
   const {st:steps}=curStep();const lastOfEx=!steps.slice(PL.idx+1).some(z=>z.t==='set'&&z.x.key===s.x.key);
   PL.last={key:s.x.key,i:s.i,total:s.x.p.s,exDone:lastOfEx};if(quiet)burst(lastOfEx);else cheer(lastOfEx?'ex':'set');
   PL.enc=encour();if(S.voice.on)speak(PL.enc);
-  const r=restFor(s,steps);PL.effKey=lastOfEx?s.x.key:null;
-  if(r>0){PL.rest=r;PL.restTotal=r;ensureTick();renderPlayer();if(S.voice.on){const nx=steps[PL.idx+1];setTimeout(()=>speak(`${tr(['Rest','استراحت'])} ${r} ${tr(['seconds','ثانیه'])}. ${tr(['Next','بعدی'])}: ${nx.x.e.n}.`,{queue:true}),50)}}
-  else{if(lastOfEx){PL.rest=0;PL.effOnly=true;renderPlayer()}else advance()}}
-function advance(){const {st}=curStep();PL.effOnly=false;const c=cur();let j=PL.idx+1;while(j<st.length&&stepDone(st[j],c))j++;
+  const r=restFor(s,steps);PL.effKey=lastOfEx?s.x.key:null;PL.restT0=Date.now();PL.restOver=false;PL.tab=null;
+  /* 4.3: the rest screen waits for the Ready button. The countdown is only shown when the person keeps the rest timer switched on. */
+  if(r>0){PL.resting=true;PL.restPlan=r;PL.restTotal=r;PL.rest=S.ui.rtimer?r:0;ensureTick();renderPlayer();if(S.voice.on){const nx=steps[PL.idx+1];setTimeout(()=>speak(`${tr(['Rest','استراحت'])}${S.ui.rtimer?' '+r+' '+tr(['seconds','ثانیه']):''}. ${tr(['Next','بعدی'])}: ${nx.x.e.n}.`,{queue:true}),50)}}
+  else{if(lastOfEx){PL.rest=0;PL.effOnly=true;ensureTick();renderPlayer()}else{PL.restT0=0;advance()}}}
+function advance(){const {st}=curStep();
+  /* 4.3: how long the person really rested is kept with the set (sets[key].rest), for later use */
+  if(PL.restT0&&PL.last){const z=setEntry(PL.last.key);z.rest=z.rest||[];z.rest[PL.last.i]=Math.max(1,Math.min(3600,Math.round((Date.now()-PL.restT0)/1000)));save()}
+  PL.restT0=0;PL.resting=false;PL.restOver=false;PL.tab=null;PL.effOnly=false;const c=cur();let j=PL.idx+1;while(j<st.length&&stepDone(st[j],c))j++;
   if(j>=st.length){const k=st.findIndex(s=>!stepDone(s,c));if(k<0){finishWorkout();return}j=k}PL.idx=j;PL.rest=0;renderPlayer();announce()}
+/* 4.3: things to do while resting, offered between two exercises (never between the sets of one exercise). One tap logs one. */
+function restExtras(st,nx,c){const L=PL.last;if(!L||!L.exDone||!nx||nx.t!=='set')return '';const prev=findX(L.key);const ids=restOptions(nx.x.e,prev&&prev.e,PL.idx);if(!ids.length)return '';
+  const mine=id=>(c.extras||[]).find(x=>x.id===id&&x.at===PL.idx);const care=hasCond('bp')||hasCond('heart');
+  return `<div class="xopts" id="xopts"><b>${ic('bolt')} ${tr(['While you rest, if you like','در زمان استراحت، اگر دوست داشتید'])}</b>
+   ${ids.map(id=>{const a=AREST[id];const got=mine(id);const v=got?got.v:arAmount(id);const u=arUnit(id);const own=AREST_OWN[id];
+     return `<div class="xopt${got?' done':''}" data-x="${id}">${figThumb(arFig(id))}<span class="grow"><b>${esc(arName(id))}</b><span class="small muted xamt">${v} ${u}</span>${own&&own.tip?`<span class="tiny muted">${esc(tr(own.tip))}</span>`:''}</span>
+      ${got?`<span class="xstep"><button data-act="xadj" data-id="${id}" data-v="-1" aria-label="${tr(['Less','کمتر'])}">−</button><output>${v}</output><button data-act="xadj" data-id="${id}" data-v="1" aria-label="${tr(['More','بیشتر'])}">+</button><button class="xdrop" data-act="xdrop" data-id="${id}" aria-label="${tr(['Remove','حذف'])}">${ic('close')}</button></span>`
+        :`<button class="btn sm xlog" data-act="xlog" data-id="${id}" data-v="${v}">${ic('check')} ${tr(['Did it','انجام دادم'])}</button>`}</div>`}).join('')}
+   <p class="tiny muted">${tr(['Only if you feel like it. Simply resting is just as good.','فقط اگر دوست داشتید. استراحت ساده هم به همان اندازه خوب است.'])}${care?' '+tr(['Keep breathing; never hold your breath.','نفس بکشید؛ هرگز نفس را حبس نکنید.']):''}</p></div>`}
 function renderPlayer(){const el=$('player');if(!PL.open){el.hidden=true;return}const c=cur();
   /* a new screen (the next set, a rest, the finish) starts at its top; the same screen drawn again keeps its place.
      If Done does not fit on a small phone or with large text, the new set starts scrolled just far enough to show it. */
@@ -496,14 +529,25 @@ function renderPlayer(){const el=$('player');if(!PL.open){el.hidden=true;return}
   const {st,s}=curStep();if(!s){closePlayer();return}const doneN=st.filter(z=>stepDone(z,c)).length;const pct=Math.round(100*doneN/st.length);
   const top=`<div class="ptop topbar"><button class="btn sm" data-act="pclose" aria-label="${tr(['Pause and close','توقف و بستن'])}">${ic('close')}<span>${tr(['Close','بستن'])}</span></button><div class="grow"><div class="spread small"><b>${esc(tr(s.sec.name))}</b><span class="muted">${ic('clock')} <span id="elapsed">0:00</span></span></div><div class="pbar"><i style="width:${pct}%"></i></div></div><button class="btn sm" data-act="pfinish">${ic('check')} ${tr(['Finish','پایان'])}</button></div>`;
   let body='';
-  if(PL.rest>0||PL.effOnly){const nx=st[PL.idx+1];const C=2*Math.PI*46;const ek=PL.effKey&&findX(PL.effKey);const est=ek?setEntry(PL.effKey).eff:null;
-    body=`<div class="pmain" aria-live="polite">${setDoneBanner()}${PL.rest>0?(S.ui.gym?`<div class="giant ${dcls(PL.rest)}" id="restnum">${PL.rest}</div><div class="pbar big"><i id="restbar" style="width:${(100*PL.rest/Math.max(1,PL.restTotal)).toFixed(1)}%;background:var(--good)"></i></div><div class="muted" style="font-weight:800;font-size:1.3rem">${tr(['rest','استراحت'])}</div>`:`<div class="restring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--panel2)" stroke-width="6"/><circle id="restarc" cx="50" cy="50" r="46" fill="none" stroke="var(--good)" stroke-width="6" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="${(C*PL.rest/Math.max(1,PL.restTotal)).toFixed(1)} ${C.toFixed(1)}"/></svg><div><div class="giant ${dcls(PL.rest)}" id="restnum">${PL.rest}</div><div class="muted" style="font-weight:800">${tr(['rest','استراحت'])}</div></div></div>`)+`
-     <div class="row" style="justify-content:center"><button class="btn" data-act="restadj" data-v="-15">−15</button><button class="btn primary" data-act="restskip">${ic('next')} ${tr(['Skip rest','رد کردن استراحت'])}</button><button class="btn" data-act="restadj" data-v="15">+15</button></div>`:`<button class="btn huge primary" data-act="restskip">${ic('next')} ${tr(['Next','بعدی'])}</button>`}
+  if(inRest()){const nx=st[PL.idx+1];const C=2*Math.PI*46;const ek=PL.effKey&&findX(PL.effKey);const est=ek?setEntry(PL.effKey).eff:null;const toSet=!!(nx&&nx.t==='set');
+    /* 4.3: one main button, Ready. The countdown is shown only when the rest timer is switched on; at zero it gives a cue and waits. */
+    const clock=PL.rest>0?(S.ui.gym?`<div class="giant ${dcls(PL.rest)}" id="restnum">${PL.rest}</div><div class="pbar big"><i id="restbar" style="width:${(100*PL.rest/Math.max(1,PL.restTotal)).toFixed(1)}%;background:var(--good)"></i></div><div class="muted" style="font-weight:800;font-size:1.3rem">${tr(['rest','استراحت'])}</div>`:`<div class="restring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--panel2)" stroke-width="6"/><circle id="restarc" cx="50" cy="50" r="46" fill="none" stroke="var(--good)" stroke-width="6" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="${(C*PL.rest/Math.max(1,PL.restTotal)).toFixed(1)} ${C.toFixed(1)}"/></svg><div><div class="giant ${dcls(PL.rest)}" id="restnum">${PL.rest}</div><div class="muted" style="font-weight:800">${tr(['rest','استراحت'])}</div></div></div>`)
+      :PL.restOver?`<div class="restover" id="restover">${ic('check')}<span>${tr(['Rest time is up. Start when you are ready.','زمان استراحت تمام شد. هر وقت آماده بودید شروع کنید.'])}</span></div>`
+      :`<div class="restfree" id="restfree"><span class="muted">${tr(['Resting','در حال استراحت'])}</span><b id="restel">${PL.restT0?fmt(Math.round((Date.now()-PL.restT0)/1000)):'0:00'}</b></div>`;
+    body=`<div class="pmain restscreen" aria-live="polite">${setDoneBanner()}${clock}
+     <button class="btn huge primary" data-act="restskip" id="readybtn">${ic('next')} ${tr(toSet?['Ready','آماده‌ام']:['Next','بعدی'])}</button>
+     ${PL.rest>0?`<div class="row restadj" style="justify-content:center"><button class="btn sm" data-act="restadj" data-v="-15">−15</button><button class="btn sm" data-act="restadj" data-v="15">+15</button></div>`:''}
      ${ek?`<div class="stack" style="width:100%;gap:6px"><b>${tr(['How did that exercise feel?','آن حرکت چطور بود؟'])}</b><div class="effort">${['easy','solid','hard','limit'].map(o=>`<button data-act="eff" data-k="${PL.effKey}" data-v="${o}" aria-pressed="${est===o}">${tr(EFF[o])}</button>`).join('')}</div></div>`:''}
-     ${nextStrip(st,PL.idx,c,true)}${nx&&nx.t==='set'?`<button class="btn coachbtn" data-act="coach" data-id="${nx.x.e.id}" data-k="${nx.x.key}">${ic('coach')} ${tr(['Coach for the next exercise','مربی برای حرکت بعدی'])}</button>`:''}</div>`}
-  else if(s.t==='list'){const ch=c.checks[s.sec.id]||[];
+     ${restExtras(st,nx,c)}
+     ${nextStrip(st,PL.idx,c,true)}${toSet?`<button class="btn coachbtn" data-act="coach" data-id="${nx.x.e.id}" data-k="${nx.x.key}">${ic('coach')} ${tr(['Coach for the next exercise','مربی برای حرکت بعدی'])}</button>`:''}
+     ${PL.resting?`<button class="tog resttog" data-act="rtimer" aria-pressed="${!!S.ui.rtimer}"><span>${tr(['Rest timer','زمان‌سنج استراحت'])}</span><i></i></button>`:''}</div>`}
+  else if(s.t==='list'){const ch=c.checks[s.sec.id]||[];const items=s.sec.items;
+    /* 4.3: the cooldown is chosen for the muscles trained today; from the moment it is shown it stays the same */
+    if(s.sec.id==='cool'&&s.sec.ids&&!c.cool){c.cool=s.sec.ids.slice();save()}
+    const forToday=items?trainedGroups(plan(),c).main.slice(0,5).map(k=>MUSCLES[k][LI()]).join(sep()):'';
     body=`<div class="pmain">${secIcon(s.sec)}<div class="pname">${esc(tr(s.sec.name))}</div><span class="muted">${tr([`About ${s.sec.min} minutes. Tap each one as you do it.`,`حدود ${s.sec.min} دقیقه. هر کدام را که انجام دادید بزنید.`])}</span>
-     <div class="checklist">${s.sec.list.map((it,i)=>`<button data-act="chk" data-s="${s.sec.id}" data-i="${i}" aria-pressed="${!!ch[i]}">${ic(ch[i]?'check':'timer')}<span>${esc(tr(it))}</span></button>`).join('')}</div>
+     ${items&&forToday?`<p class="small cooltoday" id="cooltoday">${ic('leaf')} ${tr(['Chosen for what you trained today','برای آنچه امروز تمرین کردید'])}: <b>${esc(forToday)}</b></p>`:''}
+     <div class="checklist${items?' stretches':''}">${s.sec.list.map((it,i)=>{const sm=items&&items[i];return `<button data-act="chk" data-s="${s.sec.id}" data-i="${i}" aria-pressed="${!!ch[i]}"${sm?` data-stretch="${sm.id}"`:''}>${ic(ch[i]?'check':'timer')}<span class="grow">${esc(tr(it))}${sm?`<span class="small muted forwhat">${tr(['For','برای'])}: ${esc(stretchFor(sm))}</span>`:''}</span>${sm?`<span class="figbox sfig">${figSvg(figSide(sm.m.slice(0,1)),sm.m.slice(0,1),sm.m.slice(1),{crop:true})}</span>`:''}</button>`}).join('')}</div>
      <button class="btn huge primary" data-act="secok" data-s="${s.sec.id}">${ic('check')} ${tr(['Done, next','انجام شد، بعدی'])}</button>${nextStrip(st,PL.idx,c)}</div>`}
   else if(s.t==='timer'){const T=s.sec.min*60;if(!PL.timerOn&&PL.timerFor!==s.sec.id){PL.timer=T;PL.timerFor=s.sec.id}
     body=`<div class="pmain">${secIcon(s.sec)}<div class="pname">${esc(tr(s.sec.fin.n))}</div><p style="max-width:34ch">${esc(tr(s.sec.fin.t))}</p><div class="giant go" id="timernum">${fmt(PL.timer)}</div>
@@ -512,26 +556,34 @@ function renderPlayer(){const el=$('player');if(!PL.open){el.hidden=true;return}
   else{const x=s.x,e=x.e,p=x.p;const [lo,hi]=range(e,p);const se=setEntry(x.key);const logged=se.reps[s.i]!=null;const val=logged?se.reps[s.i]:(se.pend[s.i]!=null?se.pend[s.i]:suggest(x,s.i));const l=lastOf(e.id);
     const kg=se.kg||S.load[e.id]||(usesKb(e)?((prof().kbs||[])[Math.floor((prof().kbs||[]).length/2)]||8):null);
     const breathe=hasCond('bp')||hasCond('heart')?`<p class="small caution">${ic('heart')} ${tr(['Breathe out on the effort. Never hold your breath.','هنگام فشار آوردن نفس را بیرون بدهید. هرگز نفس را حبس نکنید.'])}</p>`:'';
-    body=`<div class="pmain" aria-live="polite">${figPair(e.id,LI())}<div class="pname">${esc(e.n)}</div>
-     <div class="row" style="justify-content:center"><span class="tag gold">${tr(['Set','ست'])} ${s.i+1} ${tr(['of','از'])} ${p.s}</span>${e.lv?`<span class="tag">${tr(['Level','سطح'])} ${e.lv}/${e.max}</span>`:''}${e.swapped?`<span class="tag">${tr(['swapped','عوض شده'])}</span>`:''}</div>
+    /* 4.3: one thing on the screen: the figure, the name, the set and its repetitions, and one main button.
+       Everything else is one tap away behind three tabs that are labelled with a word. */
+    const isHold=e.unit==='s';const tab=PL.tab;const H=hist(e.id);
+    const tabBtn=(k,icn,lab)=>`<button role="tab" id="pt-${k}" data-act="ptab" data-v="${k}" aria-selected="${tab===k}" aria-controls="pp-${k}">${ic(icn)}<span>${tr(lab)}</span></button>`;
+    const pane=(k,inner)=>`<div class="ppanel" id="pp-${k}" role="tabpanel" aria-labelledby="pt-${k}"${tab===k?'':' hidden'}>${inner}</div>`;
+    body=`<div class="pmain exscreen" aria-live="polite">${figPair(e.id,LI())}<div class="pname">${esc(e.n)}</div>
+     <div class="row" style="justify-content:center"><span class="tag gold">${tr(['Set','ست'])} ${s.i+1} ${tr(['of','از'])} ${p.s}</span></div>
      ${pips(p.s,i=>se.reps[i]!=null||!!se.skip[i],s.i)}
      <div class="target">${lo}–${hi}</div><div class="muted" style="font-weight:800">${unitLabel(e)}${p.rir==='crisp'?' · '+tr(['fast and crisp','سریع و دقیق']):'<span class="adv"> · '+tr([`stop with ${p.rir} reps in the tank`,`وقتی هنوز ${p.rir} تکرار دیگر می‌توانید، دست نگه دارید`])+'</span>'}</div>
      ${breathe}
-     ${e.unit==='s'?`<div class="giant go" id="holdnum" style="font-size:min(24vw,26vh)">${fmt(PL.holdOn?PL.hold:val)}</div><button class="btn huge ${PL.holdOn?'':'primary'}" data-act="hold" data-v="${val}">${ic(PL.holdOn?'pause':'timer')} ${tr(PL.holdOn?['Stop the hold','توقف']:[`Start a ${val}-second hold`,`شروع: ${val} ثانیه نگه دارید`])}</button>`:''}
+     ${isHold?`<div class="giant go" id="holdnum" style="font-size:min(24vw,26vh)">${fmt(PL.holdOn?PL.hold:val)}</div><button class="btn huge ${PL.holdOn?'':'primary'}" data-act="hold" data-v="${val}">${ic(PL.holdOn?'pause':'timer')} ${tr(PL.holdOn?['Stop the hold','توقف']:[`Start a ${val}-second hold`,`شروع: ${val} ثانیه نگه دارید`])}</button>`:''}
      <div class="stepper"><button data-act="pdec" aria-label="${tr(['Less','کمتر'])}">−</button><output aria-live="polite">${val}</output><button data-act="pinc" aria-label="${tr(['More','بیشتر'])}">+</button></div>
-     ${usesKb(e)?`<div class="chips" style="justify-content:center">${(prof().kbs||[]).map(k=>`<button class="chip" data-act="kg" data-k="${x.key}" data-id="${e.id}" data-v="${k}" aria-pressed="${kg===k}">${k} ${tr(['kg','کیلو'])}</button>`).join('')}</div>`:''}
-     ${l?`<span class="small muted">${tr(['Last time','دفعه قبل'])}: ${l.reps.join(sep())}${l.kg?' · '+l.kg+' '+tr(['kg','کیلو']):''}</span>`:''}
-     <button class="btn huge donebtn ${logged?'good':'primary'}" data-act="pdone">${ic('check')} ${logged?tr(['Done ✓ (tap to change)','انجام شد ✓ (برای تغییر بزنید)']):tr(['Done','انجام شد'])}</button>
-     <button class="btn wide coachbtn" data-act="coach" data-id="${e.id}" data-k="${x.key}">${ic('coach')} ${tr(['Coach: show me how','مربی: نشانم بده چطور'])}</button>
-     <div class="ptools">
+     <button class="btn huge donebtn ${logged?'good':isHold?'':'primary'}" data-act="pdone">${ic('check')} ${logged?tr(['Done ✓ (tap to change)','انجام شد ✓ (برای تغییر بزنید)']):tr(['Done','انجام شد'])}</button>
+     <div class="ptabs" role="tablist" aria-label="${tr(['More about this exercise','بیشتر درباره این حرکت'])}">${tabBtn('how','coach',['How','روش'])}${tabBtn('adjust','swap',['Adjust','تنظیم'])}${tabBtn('hist','chart',['History','سابقه'])}</div>
+     ${pane('how',`<button class="btn wide coachbtn" data-act="coach" data-id="${e.id}" data-k="${x.key}">${ic('coach')} ${tr(['Coach: show me how','مربی: نشانم بده چطور'])}</button>
+      <div class="cues"><b>${tr(['How to do it','روش انجام'])}</b><ul>${e.cues.map(cu=>`<li>${esc(cu)}</li>`).join('')}</ul></div>
+      <div class="ptools two"><button data-act="ptip">${ic('speaker')}${tr(['Hear tips','شنیدن نکات'])}</button><span class="small vidlink">${link(tr(['Watch a video','دیدن ویدیو']),demo(e))}</span></div>`)}
+     ${pane('adjust',`${e.lv||e.swapped?`<div class="row" style="justify-content:center">${e.lv?`<span class="tag">${tr(['Level','سطح'])} ${e.lv}/${e.max}</span>`:''}${e.swapped?`<span class="tag">${tr(['swapped','عوض شده'])}</span>`:''}</div>`:''}
+      ${usesKb(e)?`<div class="chips" style="justify-content:center">${(prof().kbs||[]).map(k=>`<button class="chip" data-act="kg" data-k="${x.key}" data-id="${e.id}" data-v="${k}" aria-pressed="${kg===k}">${k} ${tr(['kg','کیلو'])}</button>`).join('')}</div>`:''}
+      <div class="ptools">
       <button data-act="easier" ${e.prev?'':'disabled'}>${ic('down')}${tr(['Easier','آسان‌تر'])}</button>
       <button data-act="harder" ${e.next?'':'disabled'}>${ic('up')}${tr(['Harder','سخت‌تر'])}</button>
       <button data-act="swap" data-k="${x.key}">${ic('swap')}${tr(['Swap','عوض کردن'])}</button>
-      <button data-act="ptip">${ic('speaker')}${tr(['Hear tips','شنیدن نکات'])}</button>
-      <button data-act="pmore" data-k="${x.key}">${ic('more')}${tr(['More','بیشتر'])}</button></div>
-     ${nextStrip(st,PL.idx,c)}
-     <div class="cues"><b>${tr(['How to do it','روش انجام'])}</b><ul>${e.cues.map(cu=>`<li>${esc(cu)}</li>`).join('')}</ul><span class="small">${link(tr(['Watch a video','دیدن ویدیو']),demo(e))}</span></div></div>`}
-  el.innerHTML=`<div class="phead">${top}<div class="vswbar">${vsw('now')}</div></div><div class="layer-in">${body}</div>`;digitize(el);top0(PL.idx+(PL.rest>0||PL.effOnly?'r':'s'));const e2=$('elapsed');if(e2&&c.t0)e2.textContent=nf(fmt(Math.round((Date.now()-c.t0)/1000)))}
+      <button data-act="pmore" data-k="${x.key}">${ic('more')}${tr(['More','بیشتر'])}</button></div>`)}
+     ${pane('hist',l?`<span class="small muted lasttime">${tr(['Last time','دفعه قبل'])}: ${l.reps.join(sep())}${l.kg?' · '+l.kg+' '+tr(['kg','کیلو']):''}</span>
+      <ul class="facts" id="exhist">${H.slice(-5).reverse().map(h=>`<li><span class="wrapok">${dualHtml(h.d,{year:false})}</span><b>${h.reps.join(sep())}${h.kg?' · '+h.kg+' '+tr(['kg','کیلو']):''}</b></li>`).join('')}</ul>`:`<p class="small muted" id="nohist">${tr(['Nothing yet. Your sets appear here after the first session with this exercise.','هنوز چیزی نیست. ست‌های شما پس از اولین جلسه با این حرکت اینجا می‌آید.'])}</p>`)}
+     </div>`}
+  el.innerHTML=`<div class="phead">${top}<div class="vswbar">${vsw('now')}</div></div><div class="layer-in">${body}</div>`;digitize(el);top0(PL.idx+(inRest()?'r':'s'));const e2=$('elapsed');if(e2&&c.t0)e2.textContent=nf(fmt(Math.round((Date.now()-c.t0)/1000)))}
 
 /* ============ finishing ============ */
 function finishWorkout(){
@@ -541,12 +593,15 @@ function finishWorkout(){
     const h=hist(x.e.id);const prevBest=Math.max(0,...h.filter(e=>(e.kg||0)>=(kg||0)).map(e=>Math.max(...e.reps)));const prevKg=Math.max(0,...h.map(e=>e.kg||0));const top=Math.max(...reps);
     if(h.length&&top>prevBest)prs.push([`${x.e.en}: ${top}${kg?' @ '+kg+' kg':''}`,`${x.e.fa}: ${top}${kg?' با '+kg+' کیلو':''}`]);
     if(kg&&h.length&&kg>prevKg)prs.push([`${x.e.en}: first time at ${kg} kg`,`${x.e.fa}: اولین بار با ${kg} کیلو`]);
-    h.push({d,reps,kg,eff:st.eff||'solid'});S.hist[x.e.id]=h.slice(-12);if(kg)S.load[x.e.id]=kg;if(/^swing/.test(x.e.id))sw+=reps.reduce((a,b)=>a+b,0)}));
+    const rs=(st.rest||[]).filter(v=>v>0);const he={d,reps,kg,eff:st.eff||'solid'};if(rs.length)he.rest=Math.round(rs.reduce((a,b)=>a+b,0)/rs.length);h.push(he);S.hist[x.e.id]=h.slice(-12);if(kg)S.load[x.e.id]=kg;if(/^swing/.test(x.e.id))sw+=reps.reduce((a,b)=>a+b,0)}));
   const fin=pl.secs.find(s=>s.fin);if(fin&&c.secDone.fin&&fin.fin.sw&&has('kb'))sw+=fin.fin.sw;
   if(!sets&&!Object.keys(c.secDone).length){toast(tr(['Tick at least one set before finishing.','پیش از پایان، دست‌کم یک ست را تیک بزنید.']));return}
   const dur=c.t0?Math.max(3,Math.round((Date.now()-c.t0)/60000)):(prof().mins||30);const xp0=xp();const r0=rank().name;
   const before=BADGES.filter(badgeOn).map(b=>b[0]);
-  S.log.push({d,n:pl.T.n,i:S.n,sets,dur:Math.min(dur,180),light:c.light,bal});S.swings+=sw;prs.forEach(t=>S.prs.push({d,t}));if(bal)S.balN=(S.balN||0)+1;
+  /* 4.3: extras done while resting go into the session's record (x); the cooldown that was shown is remembered, so the next ones differ */
+  const xs=sumExtras(c.extras);const le={d,n:pl.T.n,i:S.n,sets,dur:Math.min(dur,180),light:c.light,bal};if(xs.length){le.x=xs;xs.forEach(x=>{S.xcount[x.id]=(S.xcount[x.id]||0)+1})}
+  if(Array.isArray(c.cool)&&c.cool.length)S.coolLast=[c.cool.slice()].concat(S.coolLast||[]).slice(0,2);
+  S.log.push(le);S.swings+=sw;prs.forEach(t=>S.prs.push({d,t}));if(bal)S.balN=(S.balN||0)+1;
   S.n++;S.cur=null;const got=checkMilestones();save();
   const after=BADGES.filter(b=>badgeOn(b)&&!before.includes(b[0]));const R=rank();const nx=prog();
   const line=coachLine('done');if(S.voice.on)speak(line);
@@ -555,12 +610,13 @@ function finishWorkout(){
    ${R.name!==r0?`<div class="note"><b>${ic('sparkle')} ${tr(['New level:','سطح جدید:'])} ${esc(R.name)}</b></div>`:''}
    ${got.map(m=>`<div class="note"><b>${ic('mountain')} ${tr(['Target reached:','به هدف رسیدید:'])} ${esc(msTitle(m))}</b></div>`).join('')}
    ${finishStreak()}
+   ${xs.length?`<div class="card" id="finextras" style="width:100%;text-align:start"><b>${ic('bolt')} ${tr(['Extras while resting','حرکت‌های زمان استراحت'])}</b><ul style="margin:0;padding-inline-start:1.2em">${xs.map(x=>`<li>${esc(extraText(x))}</li>`).join('')}</ul></div>`:''}
    ${prs.length?`<div class="card" style="width:100%;text-align:start"><b>${ic('trophy')} ${tr(['Personal records','رکوردهای شخصی'])}</b><ul style="margin:0;padding-inline-start:1.2em">${prs.map(p=>`<li>${esc(tr(p))}</li>`).join('')}</ul></div>`:''}
    ${after.length?`<div class="card" style="width:100%"><b>${tr(['New badge','نشان جدید'])}</b><div class="row" style="justify-content:center">${after.map(b=>`<span class="tag gold">${ic(b[1])} ${esc(tr(b[2]))}</span>`).join('')}</div></div>`:''}
    <p class="small muted">${tr(['Next','بعدی'])}: ${esc(tr(nx.tpl.n))}${nx.deload?' · '+tr(['lighter week','هفته سبک']):''}. ${tr(['Recovery: protein within a few hours, a walk later, and good sleep tonight.','برای بازیابی بدن: تا چند ساعت دیگر پروتئین بخورید، بعداً کمی پیاده‌روی کنید و امشب خوب بخوابید.'])}</p>
    <button class="btn huge primary" data-act="pclose">${tr(['Done','تمام'])}</button>
    <button class="btn" data-act="sharewin">${ic('share')} ${tr(['Share my win','فرستادن موفقیت'])}</button></div></div>`;
-  PL.rest=0;PL.holdOn=false;PL.timerOn=false;renderPlayer();confetti()}
+  PL.rest=0;PL.resting=false;PL.restOver=false;PL.restT0=0;PL.holdOn=false;PL.timerOn=false;renderPlayer();confetti()}
 
 /* ============ bottom sheets ============ */
 function sheet(html){const b=$('sheetbg');b.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}<button class="btn wide" data-act="sheetclose">${tr(['Close','بستن'])}</button></div>`;b.hidden=false;digitize(b)}
@@ -612,7 +668,7 @@ function showPicker(){S=null;closePlayerSilent();clearScreens();const el=$('pick
    <p class="small muted">${tr(['Each person has their own private plan and progress on this device.','هر فرد برنامه و پیشرفت خصوصی خودش را روی این دستگاه دارد.'])}</p>
    <button class="btn" data-act="restore">${ic('upload')} ${tr(['Restore from a backup','بازگردانی از پشتیبان'])}</button></div>`;digitize(el)}
 function applyUIDevice(){const h=document.documentElement;const f=curLang()==='fa';h.lang=f?'fa':'en';h.dir=f?'rtl':'ltr';document.title=tr(['Iron Years','سال‌های آهنین'])}
-function closePlayerSilent(){PL.open=false;PL.vis=false;PL.rest=0;PL.holdOn=false;PL.timerOn=false;$('player').hidden=true;leaveNow()}
+function closePlayerSilent(){PL.open=false;PL.vis=false;PL.rest=0;PL.resting=false;PL.restOver=false;PL.restT0=0;PL.holdOn=false;PL.timerOn=false;$('player').hidden=true;leaveNow()}
 function pinPad(id,mode){PIN={id,buf:'',mode,first:''};renderPin()}
 function renderPin(){const el=$('pinlayer');el.hidden=false;const m=D.profiles.find(p=>p.id===PIN.id)||{};
   const title=PIN.mode==='enter'?tr(['Enter your PIN','رمز خود را وارد کنید']):PIN.mode==='set1'?tr(['Choose a 4-digit PIN','یک رمز چهاررقمی انتخاب کنید']):tr(['Type it again','دوباره وارد کنید']);
@@ -822,13 +878,20 @@ document.addEventListener('click',async e=>{
   if(a==='msmore'){if(msMore(t.dataset.id)){save();render();toast(tr(['New target set. Go for it!','هدف تازه ثبت شد. موفق باشید!']))}return}
   if(a==='news41ok'||a==='news41goals'){['4.1','4.2'].forEach(v=>{if(!S.seen.includes(v))S.seen.push(v)});save();if(a==='news41goals'){openOB(true,false,'goal');return}render();return}
   if(a==='news42ok'){if(!S.seen.includes('4.2'))S.seen.push('4.2');save();render();return}
+  if(a==='news43ok'){if(!S.seen.includes('4.3'))S.seen.push('4.3');save();render();return}
   /* workout player */
   if(a==='play'){openPlayer();return}
   if(a==='playkey'){openPlayer(t.dataset.k);return}
   if(a==='pclose'){if(PL.end){PL.end=null;closePlayer();return}closePlayer();return}
   if(a==='pfinish'){finishWorkout();return}
   if(a==='restskip'){PL.rest=0;PL.effKey=null;advance();return}
-  if(a==='restadj'){PL.rest=Math.max(1,PL.rest+(+v));PL.restTotal=Math.max(PL.restTotal,PL.rest);updRest();return}
+  /* 4.3 */
+  if(a==='rtimer'){S.ui.rtimer=!S.ui.rtimer;if(PL.resting){if(S.ui.rtimer){const el=PL.restT0?Math.round((Date.now()-PL.restT0)/1000):0;PL.rest=Math.max(0,(PL.restPlan||0)-el);PL.restTotal=PL.restPlan||PL.rest||1;PL.restOver=PL.rest===0;ensureTick()}else{PL.rest=0;PL.restOver=false}}save();renderPlayer();return}
+  if(a==='ptab'){PL.tab=PL.tab===v?null:v;renderPlayer();const pn=$('pp-'+v);if(PL.tab&&pn&&pn.scrollIntoView)try{pn.scrollIntoView({block:'nearest'})}catch(e){}return}
+  if(a==='xlog'){const id=t.dataset.id;if(!AREST[id])return;logExtra(id,+v);ensureAudio();ding('tick');toast(tr(['Logged','ثبت شد'])+': '+extraText({id,v:+v}));renderPlayer();return}
+  if(a==='xadj'){const id=t.dataset.id;const e=(cur().extras||[]).find(x=>x.id===id&&x.at===PL.idx);if(e&&AREST[id]){const stp=AREST[id][1]==='s'?5:1;logExtra(id,Math.max(stp,e.v+(+v)*stp));renderPlayer()}return}
+  if(a==='xdrop'){dropExtra(t.dataset.id);renderPlayer();return}
+  if(a==='restadj'){PL.rest=Math.max(1,PL.rest+(+v));PL.restTotal=Math.max(PL.restTotal,PL.rest);PL.restOver=false;updRest();return}
   if(a==='eff'){setEntry(t.dataset.k).eff=v;save();renderPlayer();return}
   if(a==='chk'){const c=cur();const L=c.checks[t.dataset.s]=c.checks[t.dataset.s]||[];L[+t.dataset.i]=!L[+t.dataset.i];save();if(L[+t.dataset.i]){ensureAudio();ding('tick')}renderPlayer();return}
   if(a==='secok'){const c=cur();c.secDone[t.dataset.s]=true;PL.timerOn=false;save();ensureAudio();cheer('set');advance();return}
@@ -879,7 +942,7 @@ function coachSayPage(){const E=coachEntry(CO.id,S.lang,prof().coach);const P=co
     u.onend=()=>{if(tok!==CO.tok||!CO.open)return;if(i<P.length-1){CO.idx=i+1;renderCoach();coachSayPage()}else{CO.playing=false;renderCoach()}};
     u.onerror=()=>{if(tok!==CO.tok)return;CO.playing=false;if(CO.open)renderCoach()};
     speechSynthesis.speak(u)}catch(e){CO.playing=false}}
-function coachTimerText(){if(!PL.open)return '';if(PL.rest>0)return tr(['Rest','استراحت'])+' '+fmt(PL.rest);if(PL.holdOn)return tr(['Hold','نگه دارید'])+' '+fmt(PL.hold);if(PL.timerOn)return fmt(PL.timer);return ''}
+function coachTimerText(){if(!PL.open)return '';if(PL.rest>0)return tr(['Rest','استراحت'])+' '+fmt(PL.rest);if(PL.resting)return tr(['Rest','استراحت']);if(PL.holdOn)return tr(['Hold','نگه دارید'])+' '+fmt(PL.hold);if(PL.timerOn)return fmt(PL.timer);return ''}
 function coachTick(){const el=$('cotimer');if(!el)return;const t=coachTimerText();el.textContent=nf(t);el.hidden=!t}
 function openCoach(id,key){if(!S||!S.profile||!COACH_EX[id])return;CO.open=true;CO.id=id;CO.key=key||null;CO.idx=0;CO.all=false;CO.help=null;CO.playing=false;
   const el=$('coach');el.hidden=false;if(S.voice.auto&&coachVoice())coachSayPage();renderCoach();el.scrollTop=0}

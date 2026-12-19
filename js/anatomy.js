@@ -30,7 +30,8 @@ function figSvg(v,main,sup,o){o=o||{};const has=k=>ANAT[v][k];const lv=o.lv;let 
 /* 4.2: an exercise is shown in its position, from two angles, drawn by js/figure.js from js/figure-data.js.
    The flat front-and-back figure above is still used for the body maps (Today's muscles, the weekly map),
    and for an exercise that has no pose yet. */
-const hasPose=id=>typeof IYFigure!=='undefined'&&IYFigure.has(id);
+/* 4.3: only a reviewed figure is shown (IYFIG.approved). An exercise whose pose is new or not yet reviewed gets the neutral flat figure. */
+const hasPose=id=>typeof IYFigure!=='undefined'&&(IYFigure.approved?IYFigure.approved(id):IYFigure.has(id));
 const poseCv=(id,one)=>`<canvas class="posecv" data-pose="${id}"${one?' data-view="0"':''} aria-hidden="true"></canvas>`;
 /* small picture for lists: the exercise position, one view */
 function figThumb(id){if(hasPose(id))return `<span class="figbox pose" data-fig="${id}">${poseCv(id,true)}</span>`;
