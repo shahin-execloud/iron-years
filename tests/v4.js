@@ -322,8 +322,8 @@ t('FR-209 a warning has an icon and words, in the warning colour',()=>{G.ev("S.p
 /* ================= 10. looks and comfort for older users ================= */
 section('Still comfortable for older users (US-209)');
 G.ev("go('plan')");
-t('FR-215 three looks can be chosen: deep blue, light and high contrast',()=>eq(G.$$('#app [data-act=ui][data-k=look]').map(b=>b.dataset.v+':'+b.textContent.trim()),['navy:Deep blue','light:Light','contrast:High contrast']));
-t('FR-215 a new person starts with the deep blue look',()=>{assert.strictEqual(G.w.document.documentElement.dataset.look,'navy');assert.strictEqual(G.$('#app [data-act=ui][data-k=look][aria-pressed=true]').dataset.v,'navy')});
+t('FR-215 the looks can be chosen: soft fabric (4.4), deep blue, light and high contrast',()=>eq(G.$$('#app [data-act=ui][data-k=look]').map(b=>b.dataset.v+':'+b.textContent.trim()),['fabric:Soft fabric','navy:Deep blue','light:Light','contrast:High contrast']));
+t('FR-215 a new person starts with the soft fabric look (deep blue until 4.3)',()=>{assert.strictEqual(G.w.document.documentElement.dataset.look,'fabric');assert.strictEqual(G.$('#app [data-act=ui][data-k=look][aria-pressed=true]').dataset.v,'fabric')});
 G.click('#app [data-act=ui][data-k=look][data-v=light]');
 t('FR-215 choosing the light look applies it at once and saves it',()=>{assert.strictEqual(G.w.document.documentElement.dataset.look,'light');const st=JSON.parse(G.storage()['iy.p.'+G.ev('S.id')]);assert.strictEqual(st.ui.look,'light');assert.strictEqual(JSON.parse(G.storage()['iy.device']).look,'light')});
 G.click('#app [data-act=ui][data-k=look][data-v=contrast]');
@@ -351,7 +351,7 @@ t('the fixture is real 3.1.0 data with two people',()=>{assert.strictEqual(FX.ve
 t('US-210 the upgraded app starts with no errors',()=>eq(U.errors,[]));
 t('NFR-01 every value stored by 3.1 is unchanged after the upgrade',()=>{const out=[];for(const k of Object.keys(FX.storage)){assert(after[k]!=null,k+' missing');deepKept(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k,out)}eq(out.filter(x=>!MARK.test(x.split(':')[0])),[])});
 t('FR-216 the upgrade only adds the new look, the list of seen notices and the 4.1 settings',()=>{const out=[];for(const k of Object.keys(FX.storage))addedKeys(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k.startsWith('iy.p.')?'profile':'device',out);eq([...new Set(out)].sort(),['profile.seen','profile.ui.look','profile.badges','profile.bestDays','profile.msAt','profile.profile.goals','profile.profile.msT','profile.wins','profile.ui.rtimer','profile.ui.arest','profile.coolLast','profile.xlast','profile.xcount'].sort())});
-t('FR-216 the version markers are raised',()=>{const d=JSON.parse(after['iy.device']);assert.strictEqual(d.dv,5);assert.strictEqual(d.ver,'4.3.0');assert.strictEqual(JSON.parse(after['iy.p.'+FX.people.first]).dv,5)});
+t('FR-216 the version markers are raised',()=>{const d=JSON.parse(after['iy.device']);assert.strictEqual(d.dv,5);assert.strictEqual(d.ver,'4.4.0');assert.strictEqual(JSON.parse(after['iy.p.'+FX.people.first]).dv,5)});
 t('FR-216 an untouched copy of the 3.1 data is kept on the phone',()=>{const b=JSON.parse(after['iy.bak']);eq(b.data,FX.storage);assert.strictEqual(b.dv,2);assert.strictEqual(b.from,'3.1.0')});
 t('US-210 the earlier colour theme is kept in storage and mapped to the closest new look',()=>{const a=JSON.parse(after['iy.p.'+FX.people.first]),b=JSON.parse(after['iy.p.'+FX.people.second]);assert.strictEqual(a.ui.skin,'ocean');assert.strictEqual(a.ui.look,'navy');assert.strictEqual(b.ui.skin,'day');assert.strictEqual(b.ui.look,'light')});
 t('US-210 every earlier theme has a new look',()=>eq(U.ev('LOOKMAP'),{night:'navy',ocean:'navy',forest:'navy',rose:'navy',day:'light',contrast:'contrast'}));
@@ -392,8 +392,8 @@ t('backup codes keep the same prefix, so a 4.0 backup can be read by earlier ver
 /* The upgrade from 4.0.0 is checked in v41.js, the one from 4.1.0 in v42.js. */
 R.close();
 const N=loadApp({voices:[EN],now:WED});onboard(N,{});
-t('a person who starts with the current version sees no "what is new" card',()=>{assert(!N.$('#news'));assert(!N.$('#news41'));assert(!N.$('#news42'));assert(!N.$('#news43'));eq(N.ev('S.seen'),['4.0','4.1','4.2','4.3']);assert.strictEqual(N.ev('S.dv'),5);assert.strictEqual(N.ev('S.ui.rtimer'),false)});
-t('FR-216 the app and the offline cache carry the same new version number',()=>{assert.strictEqual(N.ev('VERSION'),'4.3.0');assert(read('sw.js').includes("const CACHE='iron-years-v4.3.0'"))});
+t('a person who starts with the current version sees no "what is new" card',()=>{assert(!N.$('#news'));assert(!N.$('#news41'));assert(!N.$('#news42'));assert(!N.$('#news43'));eq(N.ev('S.seen'),['4.0','4.1','4.2','4.3','4.4']);assert.strictEqual(N.ev('S.dv'),5);assert.strictEqual(N.ev('S.ui.rtimer'),false)});
+t('FR-216 the app and the offline cache carry the same new version number',()=>{assert.strictEqual(N.ev('VERSION'),'4.4.0');assert(read('sw.js').includes("const CACHE='iron-years-v4.4.0'"))});
 N.close();
 /* Rollback: the previous version must be able to read what this version stores. Needs the old code in a folder:
    git worktree add /tmp/iy310 v3.1.0 && IRON_YEARS_OLD=/tmp/iy310 npm test */

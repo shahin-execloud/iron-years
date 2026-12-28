@@ -97,6 +97,8 @@ These read as understandable but may not be what a Farsi-speaking trainer would 
 | Where | Current Farsi | English | Doubt |
 | --- | --- | --- | --- |
 | Exercise name | حشره مرده | Dead bug | Often said as «ددباگ» |
+| Look (4.4) | پارچه‌ای نرم | Soft fabric | New in 4.4; check it reads as a look, not a material |
+| Colour names (4.4) | نارنجی آتشین، آبی برقی، قرمز آتشین، سبز لیمویی، سرخابی، زرد آفتابی | Ember orange, Electric blue, Fire red, Lime, Magenta, Sunshine | New in 4.4 |
 | Exercise name | سگ و پرنده | Bird dog | Often «برد داگ» |
 | Exercise name | نگه داشتن بدن گرد | Hollow-body hold | Unclear; perhaps «هالو بادی» or «حالت قایق» |
 | Exercise name | اره بدن با بند تعلیقی | Suspension body saw | Literal |

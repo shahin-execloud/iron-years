@@ -49,7 +49,13 @@ Or scan the QR code above with your phone camera.
 - **A daily habit.** A day streak that forgives one missed day a week, and one small win of a few minutes for rest days.
 - **See every exercise.** A 3D figure shows the position from two angles, with the equipment, and lights up the muscles the exercise trains. The muscle names are written underneath.
 - **Your whole programme.** Now, Today, Week and Month, one tap apart, with every date in both the Persian and the Gregorian calendar.
-- **Easy to see and tap.** Large text and buttons for older users, three looks (deep blue, light, high contrast), and the whole app in English or Farsi.
+- **Easy to see and tap.** Large text and buttons for older users, four looks (soft fabric in your own colours, deep blue, light, high contrast), and the whole app in English or Farsi.
+
+#### New in version 4.4
+
+- **A soft look.** Rounded cards like soft cloth, fields pressed gently into it, and room around every section, so you focus on one thing at a time.
+- **Energetic colours you can change.** Ember orange and electric blue to start with. Under Me, pick a main and a second colour, from six or any of your own. Red stays for the muscles you train.
+- If you already use the app, your look stays until you change it. One card shows you the new look, and everything you entered is kept.
 
 #### New in version 4.3
 
@@ -176,7 +182,13 @@ Everything stays on the phone: no accounts, no adverts, no tracking. After the f
 - **عادت روزانه.** شمارش روزهای پیاپی که یک روز غیبت در هفته را می‌بخشد، و یک قدم کوچک چنددقیقه‌ای برای روزهای استراحت.
 - **هر حرکت را ببینید.** یک تصویر سه‌بعدی، وضعیت بدن را از دو زاویه همراه با وسایل نشان می‌دهد و عضلاتی را که در آن حرکت تمرین می‌بینند روشن می‌کند. نام عضلات زیر آن نوشته می‌شود.
 - **همه برنامه شما.** «الان»، «امروز»، «هفته» و «ماه»، تنها با یک لمس، و هر تاریخ در هر دو تقویم شمسی و میلادی.
-- **راحت برای دیدن و لمس کردن.** نوشته و دکمه‌های بزرگ برای افراد مسن‌تر، سه ظاهر (آبی تیره، روشن، کنتراست بالا)، و کل برنامه به فارسی یا انگلیسی.
+- **راحت برای دیدن و لمس کردن.** نوشته و دکمه‌های بزرگ برای افراد مسن‌تر، چهار ظاهر (پارچه‌ای نرم با رنگ‌های دلخواه شما، آبی تیره، روشن، کنتراست بالا)، و کل برنامه به فارسی یا انگلیسی.
+
+#### تازه‌های نسخه ۴٫۴
+
+- **ظاهری نرم.** کارت‌هایی گرد مثل پارچه‌ای نرم، جای نوشتن که آرام در آن فرو رفته، و فضای کافی دور هر بخش تا هر بار به یک چیز توجه کنید.
+- **رنگ‌های پرانرژی که می‌توانید عوض کنید.** در ابتدا نارنجی آتشین و آبی برقی. در بخش «من» یک رنگ اصلی و یک رنگ دوم انتخاب کنید، از میان شش رنگ یا هر رنگی که دوست دارید. رنگ قرمز همچنان برای عضلات درگیر است.
+- اگر از قبل از برنامه استفاده می‌کنید، ظاهر شما تا وقتی عوضش نکنید می‌ماند. یک کارت ظاهر تازه را نشانتان می‌دهد و هر چه وارد کرده‌اید سر جایش می‌ماند.
 
 #### تازه‌های نسخه ۴٫۳
 

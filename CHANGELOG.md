@@ -4,6 +4,7 @@ Every released version has a tag on GitHub (for example `v3.1.0`), created autom
 
 | Version | Released | Tag | Built on branch | Stored data format |
 | --- | --- | --- | --- | --- |
+| 4.4.0 | 2026-12-28 | `v4.4.0` | `feature/soft-fabric` | 5 |
 | 4.3.0 | 2026-12-19 | `v4.3.0` | `feature/rest-cooldown-dates` | 5 |
 | 4.2.0 | 2026-12-14 | `v4.2.0` | `feature/exercise-figures` | 4 |
 | 4.1.0 | 2026-12-14 | `v4.1.0` | `feature/goals-targets-habit` | 4 |
@@ -12,6 +13,25 @@ Every released version has a tag on GitHub (for example `v3.1.0`), created autom
 | 3.0.2 | 2026-12-07 | `v3.0.2` | `main` | 1 |
 
 Version numbers: the first number changes for a big change, the second for a new feature, the third for a bug fix. An upgrade never changes or removes what a person entered; it only adds new settings.
+
+## 4.4.0 · 2026-12-28 · A soft look in your own colours
+
+**Open the app:** https://shahin-execloud.github.io/iron-years/
+
+### New
+- **Soft fabric, the new default look.** Cards look like soft graphite cloth with a fine weave and a gentle light from above. Corners are rounder, cards are raised on a soft shadow, and fields are pressed into the cloth. Sections stand further apart, so you look at one thing at a time.
+- **Energetic colours.** Ember orange for actions and electric blue for details. Red is still kept for the muscles you train, and warnings are still amber.
+- **Your own colours.** Under Me (and in the setup's look step), choose a main colour and a second colour from six energetic ones (ember orange, electric blue, fire red, lime, magenta, sunshine) or any colour of your own. Each person on the phone has their own. A colour is lightened just enough to stay readable, and the words on a coloured button switch between dark and white to read well. With red chosen, a short note says the muscles then stand out a little less.
+- Deep blue, light and high contrast are unchanged and one tap away. Your colours belong to soft fabric; the high-contrast look is never coloured by them.
+- **Told once.** A person who already uses the app keeps their look and sees one card about soft fabric, with *Try the soft look* and *Got it*.
+
+### Stored data
+- Format 5, as in 4.3. The only new setting, `ui.accent` (the person's own colours), is stored only once someone picks a colour. The update adds nothing to what is stored.
+- 4.3.0 opens data saved by 4.4: it shows soft fabric as deep blue and ignores the colours (checked in `tests/v44.js` with `IRON_YEARS_PREV43`).
+
+### Checks
+- `tests/v44.js` (48 checks): the soft fabric values and their contrast, the raised and pressed shadows, corners and section space, red for muscles only, the colour picker in both languages, readable colours for any choice, the setup step, and the update from saved 4.3.0, 4.2.0 and 4.1.0 data. `tests/fixtures/v4.3.0.json` is new.
+- Earlier checks that named the version, the three looks or the deep blue default were brought up to date.
 
 ## 4.3.0 · 2026-12-19 · Rest your way, a cooldown that fits, both calendars
 

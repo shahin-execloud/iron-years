@@ -1,6 +1,6 @@
 /* Iron Years app logic. Everything runs on the device; each person has their own profile. */
 'use strict';
-const VERSION='4.3.0';
+const VERSION='4.4.0';
 /* ============ storage: device list of people + one state per person ============ */
 const DKEY='iy.device';
 function readLS(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
@@ -9,6 +9,8 @@ function writeLS(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}
    A step only ADDS settings with default values; it never changes or deletes what a person entered.
    Before the first step runs, an untouched copy of the stored data is kept under BKEY.
    For a later version: raise DATA and add one entry to UPGRADES. */
+/* 4.4 stores one new setting, ui.accent (the person's own colours), and only once they pick a colour; without it the look's own
+   colours are used. Nothing is added on upgrade, so there is no upgrade step and DATA stays 5. Earlier versions ignore it and show 'fabric' as navy. */
 const DATA=5,BKEY='iy.bak';
 const UPGRADES=[
  {to:2,profile(s){if(!s.voice||typeof s.voice!=='object')s.voice={};if(!('auto' in s.voice))s.voice.auto=false;if(!('news' in s))s.news='3.1'}},
@@ -43,8 +45,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function parse(s){const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)}
 function addDays(s,n){return new Date(parse(s)+n*864e5).toISOString().slice(0,10)}
-function blank(id){return{v:3,dv:DATA,id,created:Date.now(),updated:0,lang:curLang(),color:AVCOL[Math.floor(Math.random()*AVCOL.length)],ui:Object.assign({},UIDEF),voice:Object.assign({},VOICEDEF),profile:null,start:today(),n:0,log:[],lv:{},load:{},hist:{},prs:[],swings:0,tests:[],acts:[],cur:null,msDone:{},balN:0,wins:[],badges:{},msAt:{},bestDays:0,coolLast:[],xlast:{},xcount:{},seen:['4.0','4.1','4.2','4.3']}}
-function norm(o,id){const s=Object.assign(blank(id),o||{});if(o&&(o.dv||1)<DATA){s.dv=o.dv||1;if(!('seen' in o))delete s.seen;upgradeProfile(s)}if(!Array.isArray(s.seen))s.seen=['4.0','4.1','4.2','4.3'];s.ui=Object.assign({},UIDEF,s.ui||{});s.voice=Object.assign({},VOICEDEF,s.voice||{});['log','prs','tests','acts','wins','coolLast'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});['lv','load','hist','msDone','badges','msAt','xlast','xcount'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});if(typeof s.bestDays!=='number')s.bestDays=0;return s}
+function blank(id){return{v:3,dv:DATA,id,created:Date.now(),updated:0,lang:curLang(),color:AVCOL[Math.floor(Math.random()*AVCOL.length)],ui:Object.assign({},UIDEF),voice:Object.assign({},VOICEDEF),profile:null,start:today(),n:0,log:[],lv:{},load:{},hist:{},prs:[],swings:0,tests:[],acts:[],cur:null,msDone:{},balN:0,wins:[],badges:{},msAt:{},bestDays:0,coolLast:[],xlast:{},xcount:{},seen:['4.0','4.1','4.2','4.3','4.4']}}
+function norm(o,id){const s=Object.assign(blank(id),o||{});if(o&&(o.dv||1)<DATA){s.dv=o.dv||1;if(!('seen' in o))delete s.seen;upgradeProfile(s)}if(!Array.isArray(s.seen))s.seen=['4.0','4.1','4.2','4.3','4.4'];s.ui=Object.assign({},UIDEF,s.ui||{});s.voice=Object.assign({},VOICEDEF,s.voice||{});['log','prs','tests','acts','wins','coolLast'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});['lv','load','hist','msDone','badges','msAt','xlast','xcount'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});if(typeof s.bestDays!=='number')s.bestDays=0;return s}
 
 /* ============ language helpers: one language at a time ============ */
 function defLang(){return (navigator.language||'').toLowerCase().startsWith('fa')?'fa':'en'}
@@ -265,15 +267,37 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 /* ============ look and feel ============ */
 function applyUI(){const src=obOpen&&OB?OB:S;const u=Object.assign({},UIDEF,(src&&src.ui)||{});const h=document.documentElement;const f=curLang()==='fa';
-  h.lang=f?'fa':'en';h.dir=f?'rtl':'ltr';h.dataset.look=lookOf(u);h.dataset.skin=u.skin;
+  h.lang=f?'fa':'en';h.dir=f?'rtl':'ltr';h.dataset.look=lookOf(u);h.dataset.skin=u.skin;applyAccent(u,lookOf(u));
   h.classList.toggle('fs-l',u.size==='l');h.classList.toggle('fs-xl',u.size==='xl');h.classList.toggle('big',u.tap==='big');h.classList.toggle('simple',!!u.simple);h.classList.toggle('nomotion',!u.motion);h.classList.toggle('gym',!!u.gym);
   const title=tr(['Iron Years','سال‌های آهنین']);document.title=title;const at=document.querySelector('meta[name=apple-mobile-web-app-title]');if(at)at.content=title;
   const mf=$('mf');if(mf){const want=f?'manifest-fa.webmanifest':'manifest-en.webmanifest';if(mf.getAttribute('href')!==want)mf.setAttribute('href',want)}
   const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=getComputedStyle(h).getPropertyValue('--bg').trim()||LOOKS[0][2];
   document.querySelectorAll('.tabs a').forEach(a=>{const L={today:['Today','امروز'],progress:['Progress','پیشرفت'],library:['Learn','آموزش'],plan:['Me','من']}[a.dataset.tab];if(!a.querySelector('svg'))a.insertAdjacentHTML('afterbegin',ic({today:'today',progress:'chart',library:'book',plan:'user'}[a.dataset.tab]));a.querySelector('span').textContent=tr(L)});
   const nav=document.querySelector('.tabs');if(nav)nav.setAttribute('aria-label',tr(['Sections','بخش‌ها']))}
+/* ============ your own colours (4.4) ============
+   In the soft fabric look a person may choose a main and a second colour. Each is lightened just enough to stay readable
+   (4.5 to 1) on every surface of the look, and the ink on a coloured button is whichever of dark or white reads better. */
+const okHex=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
+const hexRGB=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+function relLum(c){const v=hexRGB(c).map(x=>{x/=255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*v[0]+.7152*v[1]+.0722*v[2]}
+const cRatio=(x,y)=>{const p=relLum(x),q=relLum(y);return (Math.max(p,q)+.05)/(Math.min(p,q)+.05)};
+const lighten=(c,k)=>'#'+hexRGB(c).map(v=>Math.round(v+(255-v)*k).toString(16).padStart(2,'0')).join('');
+function readable(c,on){let k=0,x=c;while(k<1&&on.some(b=>cRatio(x,b)<4.5)){k=Math.min(1,k+.04);x=lighten(c,k)}return x}
+const inkOn=c=>cRatio('#14110d',c)>=cRatio('#ffffff',c)?'#14110d':'#ffffff';
+function isRed(c){const [r,g,b]=hexRGB(c).map(v=>v/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if(!d||mx!==r)return false;const h=(((g-b)/d)%6+6)%6*60;return (h<=18||h>=345)&&d/(1-Math.abs(mx+mn-1))>.45}
+function accentOf(u){const x=u&&u.accent;return{a:x&&okHex(x.a)?x.a.toLowerCase():null,b:x&&okHex(x.b)?x.b.toLowerCase():null}}
+const ACCVARS=['--accent','--accent2','--on','--glow','--hero-accent','--hero-on','--hero-tint'];
+function applyAccent(u,look){const h=document.documentElement,st=h.style;ACCVARS.forEach(n=>st.removeProperty(n));const A=accentOf(u);if(look!=='fabric'||(!A.a&&!A.b))return;
+  const cs=getComputedStyle(h),surf=['--bg','--panel','--panel2'].map(n=>cs.getPropertyValue(n).trim()).filter(okHex),hero=cs.getPropertyValue('--hero').match(/#[0-9a-fA-F]{6}/g)||[];if(!surf.length)return;
+  if(A.a){const x=readable(A.a,surf),y=readable(A.a,hero.length?hero:surf),[r,g,b]=hexRGB(x);st.setProperty('--accent',x);st.setProperty('--on',inkOn(x));st.setProperty('--glow',`0 0 18px rgba(${r},${g},${b},.38)`);st.setProperty('--hero-accent',y);st.setProperty('--hero-on',inkOn(y))}
+  if(A.b){const x=readable(A.b,surf),[r,g,b]=hexRGB(x);st.setProperty('--accent2',x);st.setProperty('--hero-tint',`rgba(${r},${g},${b},.14)`)}}
+function accentUI(u){const A=accentOf(u),row=(k,lab)=>{const cur=A[k];return `<div class="stack" style="gap:6px"><b>${tr(lab)}</b><div class="swrow" role="group" aria-label="${tr(lab)}">${ACCENTS.map(p=>`<button class="swb" data-act="acc" data-k="${k}" data-v="${p[0]}" aria-pressed="${cur===p[0]}" aria-label="${tr(p[1])}" title="${tr(p[1])}" style="--sw:${p[0]}"></button>`).join('')}<label class="swb own" title="${tr(['Choose your own','رنگ دلخواه'])}" ${cur&&!ACCENTS.some(p=>p[0]===cur)?`aria-pressed="true" style="--sw:${cur};background:var(--sw)"`:''}><span aria-hidden="true">+</span><input type="color" data-acc="${k}" value="${cur||(k==='a'?'#ff9a4d':'#6cc4ff')}" aria-label="${tr(['Choose your own','رنگ دلخواه'])}"></label></div></div>`};
+  return `<div class="cpick" id="cpick"><h3>${tr(['Your colours','رنگ‌های شما'])}</h3><p class="small muted">${tr(['The main colour is for buttons and what matters most, the second for small details. Colours are adjusted a little if needed, so text stays easy to read.','رنگ اصلی برای دکمه‌ها و نکته‌های مهم است و رنگ دوم برای جزئیات. اگر لازم باشد رنگ کمی روشن‌تر می‌شود تا نوشته‌ها راحت خوانده شوند.'])}</p>
+   ${row('a',['Main colour','رنگ اصلی'])}${row('b',['Second colour','رنگ دوم'])}
+   ${(A.a&&isRed(A.a))||(A.b&&isRed(A.b))?`<p class="small muted">${tr(['Muscles at work are shown in red, so with a red colour they stand out a little less.','عضلات درگیر با رنگ قرمز نشان داده می‌شوند؛ با رنگ قرمز کمی کمتر به چشم می‌آیند.'])}</p>`:''}
+   ${A.a||A.b?`<div><button class="btn sm" data-act="acc" data-k="reset">${ic('swap')} ${tr(["Use the look's own colours",'رنگ‌های خود این ظاهر'])}</button></div>`:''}</div>`}
 function lookUI(u){
-  return `<div class="opts skins" role="group" aria-label="${tr(['Look','ظاهر'])}">${LOOKS.map(s=>`<button class="opt" data-act="ui" data-k="look" data-v="${s[0]}" aria-pressed="${lookOf(u)===s[0]}"><span class="swatch" style="background:linear-gradient(135deg,${s[2]} 55%,${s[3]} 55%)"></span><b>${tr(s[1])}</b></button>`).join('')}</div>
+  return `<div class="opts skins" role="group" aria-label="${tr(['Look','ظاهر'])}">${LOOKS.map(s=>`<button class="opt" data-act="ui" data-k="look" data-v="${s[0]}" aria-pressed="${lookOf(u)===s[0]}"><span class="swatch" style="background:linear-gradient(135deg,${s[2]} 55%,${s[3]} 55%)"></span><b>${tr(s[1])}</b></button>`).join('')}</div>${lookOf(u)==='fabric'?accentUI(u):''}
   <div class="spread"><b>${tr(['Text size','اندازه متن'])}</b><div class="seg">${[['m',['Normal','معمولی']],['l',['Large','بزرگ']],['xl',['Extra large','خیلی بزرگ']]].map(o=>`<button data-act="ui" data-k="size" data-v="${o[0]}" aria-pressed="${u.size===o[0]}">${tr(o[1])}</button>`).join('')}</div></div>
   <div class="spread"><b>${tr(['Buttons','دکمه‌ها'])}</b><div class="seg">${[['std',['Normal','معمولی']],['big',['Big and easy','بزرگ و راحت']]].map(o=>`<button data-act="ui" data-k="tap" data-v="${o[0]}" aria-pressed="${u.tap===o[0]}">${tr(o[1])}</button>`).join('')}</div></div>
   <div class="stack" style="gap:8px">${[['gym',['Giant gym timer, readable from across the room','تایمر غول‌پیکر، خوانا از آن سر باشگاه']],['sound',['Sounds','صدا']],['vibe',['Vibration','لرزش']],['rtimer',['Rest timer between sets (you still start the next set yourself)','زمان‌سنج استراحت بین ست‌ها (ست بعدی را خودتان شروع می‌کنید)']],['arest',['Suggest something to do while resting','پیشنهاد حرکت برای زمان استراحت']],['beeps',['Beeps in the last 3 seconds of rest','بوق در ۳ ثانیه آخر استراحت']],['motion',['Glow, animations and confetti','درخشش، انیمیشن و جشن']],['simple',['Simple view: fewer details','نمای ساده: جزئیات کمتر']]].map(t=>`<button class="tog" data-act="ui" data-k="${t[0]}" aria-pressed="${!!u[t[0]]}"><span>${tr(t[1])}</span><i></i></button>`).join('')}</div>`}
@@ -338,6 +362,10 @@ function news42(){return `<div class="card news" id="news42"><h3>${ic('sparkle')
   <p class="small">${tr(['Each exercise now has a figure that shows the position from two angles, with the muscles it trains in red. Tap an exercise to see it larger.','هر حرکت حالا تصویری دارد که وضعیت بدن را از دو زاویه نشان می‌دهد و عضلاتی را که تمرین می‌بینند قرمز می‌کند. برای دیدن تصویر بزرگ‌تر روی حرکت بزنید.'])}</p>
   <div class="row"><button class="btn primary" data-act="news42ok">${ic('check')} ${tr(['Got it','فهمیدم'])}</button></div></div>`}
 /* The one-time note about 4.3, for people who already use the app. */
+function news44(){const on=lookOf(S.ui)==='fabric';return `<div class="card news" id="news44"><h3>${ic('sparkle')} ${tr(['New: a soft look in your own colours','تازه: ظاهری نرم با رنگ‌های دلخواه شما'])}</h3>
+  <p class="small">${tr(['Soft fabric is calm to look at: rounded cards like soft cloth, with room around each part so you see one thing at a time. Its colours are energetic, and you can choose your own under Me.','ظاهر «پارچه‌ای نرم» آرام و چشم‌نواز است: کارت‌هایی گرد مثل پارچه‌ای نرم، با فضای کافی دور هر بخش تا هر بار به یک چیز توجه کنید. رنگ‌هایش پرانرژی است و می‌توانید در بخش «من» رنگ‌های خودتان را انتخاب کنید.'])}</p>
+  <p class="small muted">${tr(['Your current look stays until you change it. Everything you entered is still here.','ظاهر فعلی شما تا وقتی عوضش نکنید می‌ماند. هر چه وارد کرده بودید سر جایش است.'])}</p>
+  <div class="row">${on?'':`<button class="btn primary" data-act="news44try">${ic('sparkle')} ${tr(['Try the soft look','ظاهر نرم را امتحان کنید'])}</button>`}<button class="btn${on?' primary':''}" data-act="news44ok">${ic('check')} ${tr(['Got it','فهمیدم'])}</button></div></div>`}
 function news43(){return `<div class="card news" id="news43"><h3>${ic('sparkle')} ${tr(['New: rest your way, and a cooldown that fits','تازه: استراحت به روش خودتان، و سرد کردنِ متناسب با تمرین'])}</h3>
   <ul class="newslist small"><li>${tr(['After a set, tap Ready when you are. The rest timer is now a choice: it is still on for you, and you can switch it off on the rest screen.','پس از هر ست، هر وقت آماده بودید «آماده‌ام» را بزنید. زمان‌سنج استراحت حالا اختیاری است: برای شما هنوز روشن است و می‌توانید در صفحه استراحت خاموشش کنید.'])}</li><li>${tr(['Between exercises the app suggests something useful, such as a plank, and counts it.','بین حرکات، برنامه کاری مفید مثل پلانک پیشنهاد می‌کند و آن را حساب می‌کند.'])}</li><li>${tr(['The cooldown stretches what you trained that day.','سرد کردن همان عضلاتی را می‌کشد که آن روز تمرین داده‌اید.'])}</li><li>${tr(['The exercise screen shows one thing; the rest is behind three tabs. Dates show both calendars.','صفحه حرکت فقط یک چیز را نشان می‌دهد؛ بقیه پشت سه زبانه است. تاریخ‌ها در هر دو تقویم دیده می‌شوند.'])}</li></ul>
   <p class="small muted">${tr(['Everything you entered is still here.','هر چه وارد کرده بودید سر جایش است.'])}</p>
@@ -357,6 +385,7 @@ function renderToday(){
   else if(!S.seen.includes('4.1'))h+=news41();
   else if(!S.seen.includes('4.2'))h+=news42();
   else if(!S.seen.includes('4.3'))h+=news43();
+  else if(!S.seen.includes('4.4'))h+=news44();
   /* a workout that is under way makes today a workout day, whatever the calendar says */
   const kind=done||(PL.open&&!PL.end)?'plan':todayKind();
   h+=dayStrip();if(kind!=='plan')h+=winCard();
@@ -817,6 +846,7 @@ document.addEventListener('click',async e=>{
   if(a==='obedit'){if(!S)return;openOB(true,false,t.dataset.step);return}
   /* shared settings (onboarding or Me tab) */
   if(a==='ui'){const T=tgt();const k=t.dataset.k;T.ui[k]=v==null?!T.ui[k]:v;if(obOpen)OB.uiTouched=true;rerender();return}
+  if(a==='acc'){const T=tgt();const k=t.dataset.k;if(k==='reset')T.ui.accent=null;else if(okHex(v)){const cur=accentOf(T.ui);cur[k]=cur[k]===v.toLowerCase()?null:v.toLowerCase();T.ui.accent=cur.a||cur.b?cur:null}if(obOpen)OB.uiTouched=true;rerender();return}
   if(a==='vo'){const T=tgt();const k=t.dataset.k;T.voice[k]=k==='rate'?parseFloat(v):!T.voice[k];rerender();if(k==='on'&&T.voice.on)speak(tr(['Voice coach on.','مربی صوتی روشن شد.']),{vs:T.voice,lang:obOpen?OB.lang:S.lang,force:true});return}
   if(a==='votest'){const T=tgt();ensureAudio();speak(tr(['Hello! I will read your tips and count down your rest.','سلام! نکات را برایتان می‌خوانم و زمان استراحت را می‌شمارم.']),{vs:T.voice,lang:obOpen?OB.lang:S.lang,force:true});return}
   if(a==='days'){const P=tprof();const nd=+v;if(!obOpen&&P.days!==nd){const w=Math.floor(S.n/P.days);S.n=w*nd;S.cur=null}P.days=nd;rerender();return}
@@ -879,6 +909,7 @@ document.addEventListener('click',async e=>{
   if(a==='news41ok'||a==='news41goals'){['4.1','4.2'].forEach(v=>{if(!S.seen.includes(v))S.seen.push(v)});save();if(a==='news41goals'){openOB(true,false,'goal');return}render();return}
   if(a==='news42ok'){if(!S.seen.includes('4.2'))S.seen.push('4.2');save();render();return}
   if(a==='news43ok'){if(!S.seen.includes('4.3'))S.seen.push('4.3');save();render();return}
+  if(a==='news44ok'||a==='news44try'){if(!S.seen.includes('4.4'))S.seen.push('4.4');if(a==='news44try'){S.ui.look='fabric';applyUI()}save();render();return}
   /* workout player */
   if(a==='play'){openPlayer();return}
   if(a==='playkey'){openPlayer(t.dataset.k);return}
@@ -910,7 +941,8 @@ document.addEventListener('click',async e=>{
   if(a==='kg'){const st=setEntry(t.dataset.k);st.kg=+v;S.load[t.dataset.id]=st.kg;save();renderPlayer();return}
 });
 document.addEventListener('input',e=>{if(!OB)return;if(e.target.id==='obname')OB.profile.name=e.target.value.slice(0,24);if(e.target.id==='obother')OB.profile.health.other=e.target.value.slice(0,80)});
-document.addEventListener('change',e=>{if(e.target.id==='vosel'){const T=tgt();T.voice.uri=e.target.value;if(!obOpen)save();speak(tr(['This is my voice.','این صدای من است.']),{vs:T.voice,lang:obOpen?OB.lang:S.lang,force:true})}});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.acc;if(!k||!okHex(e.target.value))return;const T=tgt();if(!T)return;const cur=accentOf(T.ui);cur[k]=e.target.value.toLowerCase();T.ui.accent=cur;applyUI()});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.acc){if(obOpen)OB.uiTouched=true;rerender();return}if(e.target.id==='vosel'){const T=tgt();T.voice.uri=e.target.value;if(!obOpen)save();speak(tr(['This is my voice.','این صدای من است.']),{vs:T.voice,lang:obOpen?OB.lang:S.lang,force:true})}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CO.open)closeCoach();else if(e.key==='Escape'&&PV.open)closePreview();else if(e.key==='Escape'&&!$('sheetbg').hidden)closeSheet();if(e.key==='Enter'&&e.target.id==='obname'&&OB)obGo(OB.step+1)});
 $('sheetbg').addEventListener('click',e=>{if(e.target.id==='sheetbg')closeSheet()});
 function endTest(){if(!SHEET_TEST)return;clearInterval(SHEET_TEST.t);chime();const k=SHEET_TEST.k;const n=SHEET_TEST.n;SHEET_TEST=null;const r=$('testres');if(r)r.hidden=false;const stop=document.querySelector('[data-act=teststop]');if(stop)stop.remove();if(k==='oneleg'){const v=$('testval');if(v)v.value=n}}

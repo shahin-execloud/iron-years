@@ -47,7 +47,7 @@ t('FR-324 every file the page loads is in the offline list',()=>{const sw=read('
 t('the version history has a section for 4.1.0',()=>{const c=read('CHANGELOG.md');assert(/^## 4\.1\.0 · \d{4}-\d{2}-\d{2} · /m.test(c));assert(/\| 4\.1\.0 \|/.test(c))});
 /* The 60 KB budget was for 4.1. The files of later releases are counted by their own suites (figures: v42.js; dates and recovery: v43.js);
    what 4.3 added to the shared files (about 14 KB) is allowed for here. */
-t('NFR-40 the 4.1 release added less than 60 KB to the app; with the 4.3 changes to the same files it stays under 75 KB',()=>{const size=['index.html','poster.html','sw.js'].concat(fs.readdirSync(path.join(ROOT,'js')).filter(f=>!/^(figure|dates\.js|recover\.js)/.test(f)).map(f=>'js/'+f),fs.readdirSync(path.join(ROOT,'css')).map(f=>'css/'+f)).reduce((a,f)=>a+fs.statSync(path.join(ROOT,f)).size,0);assert(size-418331<75000,'added '+(size-418331)+' bytes')});
+t('NFR-40 the 4.1 release added less than 60 KB to the app; with the 4.3 and 4.4 changes to the same files it stays under 90 KB',()=>{const size=['index.html','poster.html','sw.js'].concat(fs.readdirSync(path.join(ROOT,'js')).filter(f=>!/^(figure|dates\.js|recover\.js)/.test(f)).map(f=>'js/'+f),fs.readdirSync(path.join(ROOT,'css')).map(f=>'css/'+f)).reduce((a,f)=>a+fs.statSync(path.join(ROOT,f)).size,0);assert(size-418331<90000,'added '+(size-418331)+' bytes')});
 data.close();
 
 /* ================= 2. one health question at a time ================= */
@@ -431,7 +431,7 @@ t('US-313 a backup code made in 4.0 restores and is upgraded the same way',()=>{
   t(`US-313 a backup code made in ${v.slice(1)} still restores`,()=>{const R0=loadApp({voices:[EN],now:WED});assert.strictEqual(R0.ev(`restoreFrom(${JSON.stringify(fx.backup)})`),true);assert.strictEqual(R0.ev('S.dv'),5);assert(R0.ev('S.profile.goals.length')===1);R0.close()});
   V.close()});
 {const N=loadApp({lang:'en',now:WED});onboard(N,{goals:['lean','power']});
- t('FR-323 a person who starts with the current version sees no "what is new" card',()=>{assert(!N.$('#news41'));assert(!N.$('#news'));assert(!N.$('#news42'));assert(!N.$('#news43'));eq(N.ev('S.seen'),['4.0','4.1','4.2','4.3'])});
+ t('FR-323 a person who starts with the current version sees no "what is new" card',()=>{assert(!N.$('#news41'));assert(!N.$('#news'));assert(!N.$('#news42'));assert(!N.$('#news43'));eq(N.ev('S.seen'),['4.0','4.1','4.2','4.3','4.4'])});
  t('FR-303 if an earlier version changed the single goal, that goal leads the list again',()=>{N.ev("S.profile.goal='health'");eq(N.ev('goalsOf()'),['health','lean','power']);N.ev("S.profile.goal='power'");eq(N.ev('goalsOf()'),['power','lean']);N.ev("S.profile.goals=['lean','nonsense','lean','power','muscle','health'];S.profile.goal='lean'");eq(N.ev('goalsOf()'),['lean','power','muscle'])});
  N.close()}
 /* Rollback: version 4.0 must be able to read what 4.1 stores. Needs the 4.0 code in a folder:
