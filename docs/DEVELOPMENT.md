@@ -7,7 +7,7 @@ Plain HTML, CSS and JavaScript. No build step, no server. `main` is the live app
 | File | Holds |
 | --- | --- |
 | `index.html` | The app shell: one layer per screen type (`#app`, `#player`, `#preview`, `#coach`, sheets) and the view switcher (`#vsw`) |
-| `css/tokens.css` | Design values: every colour, size, spacing, corner, shading and glow, for the three looks (navy, light, contrast) |
+| `css/tokens.css` | Design values: every colour, size, spacing, corner, shading and glow, for the four looks (soft fabric, navy, light, contrast) |
 | `css/app.css` | The screens. Uses only the names from `tokens.css`; the tests fail if a colour is written here |
 | `js/app.js` | Logic. `VERSION` and the data version `DATA` are at the top |
 | `js/views.js` | Programme views: Now, Today, Week, Month, the Next strip, the exercise preview, swipe and addresses |
@@ -44,6 +44,7 @@ a form, the app asks first. A rollback must be published under a new, higher ver
 ## Stored data never gets lost
 
 - Storage keys: `iy.device` (people, language, last look), `iy.p.<id>` (one person), `iy.bak` (copy kept before an upgrade).
+- 4.4 stores nothing new on upgrade: `ui.accent` appears only when a person picks a colour, so DATA stays 5 and there is no upgrade step.
 - `DATA` in `js/app.js` counts changes to the stored format (1 = 3.0.x, 2 = 3.1, 3 = 4.0, 4 = 4.1 and 4.2, 5 = 4.3). To change the format, raise
   `DATA` and add one entry to `UPGRADES`. A step may only add settings with default values. It never changes a stored value:
   4.0 keeps the old theme in `ui.skin` and stores the new look next to it as `ui.look`. 4.1 keeps the single goal in
@@ -60,7 +61,7 @@ a form, the app asks first. A rollback must be published under a new, higher ver
   then add an upgrade section for that fixture in the newest test file. The older fixtures stay, so every
   release proves it can upgrade from every earlier one.
 - Rollback check: the checks open data saved by the new version in the code of earlier versions. `IRON_YEARS_PREV` is a folder with
-  the 4.0.0 code, `IRON_YEARS_PREV41` one with the 4.1.0 code and `IRON_YEARS_PREV42` one with the 4.2.0 code (GitHub fetches the tags on
+  the 4.0.0 code, `IRON_YEARS_PREV41` one with the 4.1.0 code and `IRON_YEARS_PREV42` one with the 4.2.0 code and `IRON_YEARS_PREV43` one with the 4.3.0 code (GitHub fetches the tags on
   every push). `tests/v42.py` and `tests/v43.py` also use the 4.1.0 and 4.2.0 folders to rehearse a real update: they install the old
   version in Chrome, then publish the new version at the same address.
 - When the plan engine changes, `node tests/make-plan-fixture.js /tmp/old tests/fixtures/plans-v4.2.0.json` saves a fingerprint of the
@@ -86,6 +87,17 @@ a form, the app asks first. A rollback must be published under a new, higher ver
 - To redraw the figure, edit the point lists in `tools/make-anatomy.js` and run it. See `docs/ARTWORK.md`.
 - Red (`--hot`, `--warm`) is only for muscles. Warnings use `--bad` (amber) with an icon and words.
 - A new look is one more block in `css/tokens.css` with the same names, plus one line in `LOOKS` in `js/data.js`.
+- **Soft fabric (4.4)** is the default for new people and the first entry of `LOOKS`. Its block, `html[data-look=fabric]`, also sets the shape
+  values that make it soft: rounder corners (`--r-s`, `--r-m`, `--r-l`), `--r-dock` (the tab bar's top corners) and `--gsec` (the space between
+  sections), and the active tab as a tinted pill (`--tab-line`, `--tab-tint`, `--tab-m`). The shared block gives `--gsec:var(--g7)`, `--r-dock:0px`,
+  `--tab-line:3px`, `--tab-tint:0%` and `--tab-m:0px`, so the other looks keep their spacing, square tab bar and line under the active tab.
+  `--shade` carries the woven texture. `--soft` (the raised shadow of cards, sections, the hero and the tab bar) and `--well` (the pressed-in shadow
+  of fields) are in every look; in navy, light and contrast they are transparent, so those looks are unchanged.
+- **Own colours (4.4).** In soft fabric a person may pick a main and a second colour, stored as `ui.accent = {a, b}` (each `#rrggbb` or null) only once
+  one is chosen. `applyAccent()` in `js/app.js` sets `--accent`, `--on`, `--glow`, `--hero-accent`, `--hero-on` (main colour) and `--accent2`,
+  `--hero-tint` (second colour) on the page, after `readable()` has lightened each just enough to reach 4.5 to 1 on the look's surfaces and on
+  the hero. In any other look the page's own values are removed. The swatches are `ACCENTS` in `js/data.js`; a swatch shows its colour through `--sw`.
+  Red may be chosen; the picker then notes that the muscles stand out less. Red in the design values themselves is still for muscles only.
 - A figure is drawn when it comes on or near the screen, one per turn of the event loop, and the picture is remembered, so a screen that is
   drawn again (a tick of the timer, a changed number) shows it at once. `data-drawn` on the canvas names the look it was drawn in.
 

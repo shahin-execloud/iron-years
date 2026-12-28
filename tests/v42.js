@@ -33,7 +33,7 @@ const pick=(a,fx,who)=>{a.click(`#picker [data-act=pick][data-id="${fx.people[wh
 /* ================= 1. version and files ================= */
 section('Version and files');
 const A=loadApp({lang:'en',now:WED});
-t('the app is version 4.3.0 and the offline cache carries the same number',()=>{assert.strictEqual(A.ev('VERSION'),'4.3.0');assert(read('sw.js').includes("const CACHE='iron-years-v4.3.0'"))});
+t('the app is version 4.4.0 and the offline cache carries the same number',()=>{assert.strictEqual(A.ev('VERSION'),'4.4.0');assert(read('sw.js').includes("const CACHE='iron-years-v4.4.0'"))});
 t('NFR-01 the figures store nothing: 4.2 added no upgrade step (format 5 and its step came with 4.3)',()=>{assert.strictEqual(A.ev('DATA'),5);eq(A.ev('UPGRADES.map(u=>u.to)'),[2,3,4,5])});
 const swFiles=JSON.parse(/const FILES=(\[[^\]]*\])/.exec(read('sw.js'))[1].replace(/'/g,'"'));
 const scripts=[...read('index.html').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
@@ -95,7 +95,7 @@ t('the fixture is real 4.1.0 data: two people, several goals, a small win, a tar
 t('US-210 the current version opens data saved by 4.1.0 with no errors and asks nothing again',()=>{eq(U.errors,[]);assert(U.$('#ob').hidden);assert(!U.$('#picker').hidden)});
 const NEW43=['profile.ui.rtimer','profile.ui.arest','profile.coolLast','profile.xlast','profile.xcount'].map(k=>k.replace(/^profile\./,''));
 t('NFR-01 every value stored by 4.1.0 is unchanged and nothing is removed; only the 4.3 settings are added',()=>{const out=[],added=[];eq(Object.keys(after).filter(k=>k!=='iy.bak').sort(),Object.keys(FX.storage).sort());for(const k of Object.keys(FX.storage)){deepKept(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k,out);addedKeys(JSON.parse(FX.storage[k]),JSON.parse(after[k]),'',added)}eq(out.filter(x=>!/^iy\.(device\.(ver|dv)|p\.[^.]+\.dv):/.test(x)),[]);eq([...new Set(added.map(k=>k.replace(/^\./,'')))].sort(),NEW43.slice().sort())});
-t('the app version and the data format are raised (4.3), and an untouched copy of the 4.1.0 data is kept',()=>{const d=JSON.parse(after['iy.device']);assert.strictEqual(d.ver,'4.3.0');assert.strictEqual(d.dv,5);const b=JSON.parse(after['iy.bak']);assert.strictEqual(b.dv,4);for(const k of Object.keys(FX.storage))assert.strictEqual(b.data[k],FX.storage[k],k)});
+t('the app version and the data format are raised (4.4, data format of 4.3), and an untouched copy of the 4.1.0 data is kept',()=>{const d=JSON.parse(after['iy.device']);assert.strictEqual(d.ver,'4.4.0');assert.strictEqual(d.dv,5);const b=JSON.parse(after['iy.bak']);assert.strictEqual(b.dv,4);for(const k of Object.keys(FX.storage))assert.strictEqual(b.data[k],FX.storage[k],k)});
 pick(U,FX,'first');
 t('US-210 a person coming from 4.1 is told once about the exercise figures, in her language',()=>{const n=U.$('#news42');assert(n);assert(/position from two angles/.test(n.textContent));assert(/Tap an exercise to see it larger/.test(n.textContent));assert(!U.$('#news41'));assert(!U.$('#news'));assertEnglishOnly(U,n,'news42')});
 t('the card has one button, and it is a real button with a word',()=>{const b=U.$$('#news42 button');assert.strictEqual(b.length,1);assert(/Got it/.test(b[0].textContent))});
@@ -126,7 +126,7 @@ U3.close();
  V.click('#news41 [data-act=news41ok]');
  t('coming from 3.1: after two cards only the 4.3 card is left',()=>{assert(!V.$('#news')&&!V.$('#news41')&&!V.$('#news42'));assert(V.$('#news43'));eq(V.ev('S.seen.slice().sort()'),['4.0','4.1','4.2']);eq(V.errors,[])});V.close()}
 {const N=loadApp({lang:'en',now:WED});onboard(N,{});
- t('a person who starts with the current version sees no "what is new" card',()=>{assert(!N.$('#news')&&!N.$('#news41')&&!N.$('#news42')&&!N.$('#news43'));eq(N.ev('S.seen'),['4.0','4.1','4.2','4.3'])});N.close()}
+ t('a person who starts with the current version sees no "what is new" card',()=>{assert(!N.$('#news')&&!N.$('#news41')&&!N.$('#news42')&&!N.$('#news43'));eq(N.ev('S.seen'),['4.0','4.1','4.2','4.3','4.4'])});N.close()}
 
 /* Rollback: version 4.1.0 must be able to read what 4.2 stores. Needs the 4.1.0 code in a folder:
    git worktree add /tmp/iy410 v4.1.0 && IRON_YEARS_PREV41=/tmp/iy410 npm test */

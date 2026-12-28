@@ -265,9 +265,11 @@ const COACHES={
   set:[['Set logged.','Good stimulus.','Effort noted.','Clean repetition quality.'],['ست ثبت شد.','محرک خوبی بود.','تلاش ثبت شد.','کیفیت تکرارها خوب بود.']]}
 };
 /* The three looks of version 4.0, and the look each earlier colour theme maps to. */
-const LOOKS=[['navy',['Deep blue','آبی تیره'],'#050d1c','#6fd0ff'],['light',['Light','روشن'],'#edf2fa','#0a56c2'],['contrast',['High contrast','کنتراست بالا'],'#000000','#ffd60a']];
+const LOOKS=[['fabric',['Soft fabric','پارچه‌ای نرم'],'#33363d','#ff9a4d'],['navy',['Deep blue','آبی تیره'],'#050d1c','#6fd0ff'],['light',['Light','روشن'],'#edf2fa','#0a56c2'],['contrast',['High contrast','کنتراست بالا'],'#000000','#ffd60a']];
 const LOOKMAP={night:'navy',ocean:'navy',forest:'navy',rose:'navy',day:'light',contrast:'contrast'};
-const UIDEF={look:'navy',skin:'night',size:'m',tap:'std',gym:false,sound:true,vibe:true,beeps:true,motion:true,simple:false,rtimer:false,arest:true};
+/* Colours a person can pick in the soft fabric look (4.4): ui.accent = {a: main colour, b: second colour}, each '#rrggbb' or null. */
+const ACCENTS=[['#ff8a3d',['Ember orange','نارنجی آتشین']],['#3db4ff',['Electric blue','آبی برقی']],['#ff4a3d',['Fire red','قرمز آتشین']],['#b6f03a',['Lime','سبز لیمویی']],['#ff4fb0',['Magenta','سرخابی']],['#ffc83d',['Sunshine','زرد آفتابی']]];
+const UIDEF={look:'fabric',skin:'night',size:'m',tap:'std',gym:false,sound:true,vibe:true,beeps:true,motion:true,simple:false,rtimer:false,arest:true};
 const VOICEDEF={on:false,uri:'',rate:0.95,count:true,tips:true,auto:false};
 
 /* Programme */
