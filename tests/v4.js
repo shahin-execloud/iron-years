@@ -297,7 +297,7 @@ t('US-211 sets done in today’s unfinished workout count as well',()=>{G.ev("go
 
 /* ================= 9. icons with words ================= */
 section('Icons I understand straight away (US-208)');
-t('FR-214 every icon is drawn in the new style: a line with a soft shape, or a solid sign',()=>{const I=G.ev('ICONS');const out=[];Object.keys(I).forEach(k=>{const d=I[k];if(!Array.isArray(d)||d.length!==2||typeof d[0]!=='string'||!d[0])out.push(k);else if(!d[1]&&!/fill="currentColor"/.test(d[0])&&!['swap','back','fwd','download','upload','list'].includes(k))out.push(k+' has no shape')});eq(out,[])});
+t('FR-214 every icon is drawn in the new style: a line with a soft shape, or a solid sign',()=>{const I=G.ev('ICONS');const out=[];Object.keys(I).forEach(k=>{const d=I[k];if(!Array.isArray(d)||d.length!==2||typeof d[0]!=='string'||!d[0])out.push(k);else if(!d[1]&&!/fill="currentColor"/.test(d[0])&&!['swap','back','fwd','download','upload','list','shuffle'].includes(k))out.push(k+' has no shape')});eq(out,[])});
 t('FR-214 icons are larger than before',()=>{const m=appcss.match(/\.ic\{width:([\d.]+)em/);assert(parseFloat(m[1])>1.25);assert(/\.tabs a \.ic\{width:1\.8em/.test(appcss))});
 function iconOnly(a,root,where,out){a.$$(root+' [data-act], '+root+' a[href]').forEach(el=>{if(el.closest('[hidden]'))return;if(!el.querySelector('svg.ic'))return;const c=el.cloneNode(true);c.querySelectorAll('svg').forEach(s=>s.remove());if(c.textContent.trim().length<2)out.push(where+': '+el.dataset.act+' '+(el.getAttribute('aria-label')||''))})}
 t('US-208 no action depends on an icon alone: every button with an icon also has a word',()=>{const out=[];
@@ -351,7 +351,7 @@ t('the fixture is real 3.1.0 data with two people',()=>{assert.strictEqual(FX.ve
 t('US-210 the upgraded app starts with no errors',()=>eq(U.errors,[]));
 t('NFR-01 every value stored by 3.1 is unchanged after the upgrade',()=>{const out=[];for(const k of Object.keys(FX.storage)){assert(after[k]!=null,k+' missing');deepKept(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k,out)}eq(out.filter(x=>!MARK.test(x.split(':')[0])),[])});
 t('FR-216 the upgrade only adds the new look, the list of seen notices and the 4.1 settings',()=>{const out=[];for(const k of Object.keys(FX.storage))addedKeys(JSON.parse(FX.storage[k]),JSON.parse(after[k]),k.startsWith('iy.p.')?'profile':'device',out);eq([...new Set(out)].sort(),['profile.seen','profile.ui.look','profile.badges','profile.bestDays','profile.msAt','profile.profile.goals','profile.profile.msT','profile.wins','profile.ui.rtimer','profile.ui.arest','profile.coolLast','profile.xlast','profile.xcount'].sort())});
-t('FR-216 the version markers are raised',()=>{const d=JSON.parse(after['iy.device']);assert.strictEqual(d.dv,5);assert.strictEqual(d.ver,'4.3.0');assert.strictEqual(JSON.parse(after['iy.p.'+FX.people.first]).dv,5)});
+t('FR-216 the version markers are raised',()=>{const d=JSON.parse(after['iy.device']);assert.strictEqual(d.dv,5);assert.strictEqual(d.ver,'4.4.0');assert.strictEqual(JSON.parse(after['iy.p.'+FX.people.first]).dv,5)});
 t('FR-216 an untouched copy of the 3.1 data is kept on the phone',()=>{const b=JSON.parse(after['iy.bak']);eq(b.data,FX.storage);assert.strictEqual(b.dv,2);assert.strictEqual(b.from,'3.1.0')});
 t('US-210 the earlier colour theme is kept in storage and mapped to the closest new look',()=>{const a=JSON.parse(after['iy.p.'+FX.people.first]),b=JSON.parse(after['iy.p.'+FX.people.second]);assert.strictEqual(a.ui.skin,'ocean');assert.strictEqual(a.ui.look,'navy');assert.strictEqual(b.ui.skin,'day');assert.strictEqual(b.ui.look,'light')});
 t('US-210 every earlier theme has a new look',()=>eq(U.ev('LOOKMAP'),{night:'navy',ocean:'navy',forest:'navy',rose:'navy',day:'light',contrast:'contrast'}));
@@ -392,8 +392,8 @@ t('backup codes keep the same prefix, so a 4.0 backup can be read by earlier ver
 /* The upgrade from 4.0.0 is checked in v41.js, the one from 4.1.0 in v42.js. */
 R.close();
 const N=loadApp({voices:[EN],now:WED});onboard(N,{});
-t('a person who starts with the current version sees no "what is new" card',()=>{assert(!N.$('#news'));assert(!N.$('#news41'));assert(!N.$('#news42'));assert(!N.$('#news43'));eq(N.ev('S.seen'),['4.0','4.1','4.2','4.3']);assert.strictEqual(N.ev('S.dv'),5);assert.strictEqual(N.ev('S.ui.rtimer'),false)});
-t('FR-216 the app and the offline cache carry the same new version number',()=>{assert.strictEqual(N.ev('VERSION'),'4.3.0');assert(read('sw.js').includes("const CACHE='iron-years-v4.3.0'"))});
+t('a person who starts with the current version sees no "what is new" card',()=>{assert(!N.$('#news'));assert(!N.$('#news41'));assert(!N.$('#news42'));assert(!N.$('#news43'));assert(!N.$('#news44'));eq(N.ev('S.seen'),['4.0','4.1','4.2','4.3','4.4']);assert.strictEqual(N.ev('S.dv'),5);assert.strictEqual(N.ev('S.ui.rtimer'),false)});
+t('FR-216 the app and the offline cache carry the same new version number',()=>{assert.strictEqual(N.ev('VERSION'),'4.4.0');assert(read('sw.js').includes("const CACHE='iron-years-v4.4.0'"))});
 N.close();
 /* Rollback: the previous version must be able to read what this version stores. Needs the old code in a folder:
    git worktree add /tmp/iy310 v3.1.0 && IRON_YEARS_OLD=/tmp/iy310 npm test */

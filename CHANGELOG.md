@@ -4,6 +4,7 @@ Every released version has a tag on GitHub (for example `v3.1.0`), created autom
 
 | Version | Released | Tag | Built on branch | Stored data format |
 | --- | --- | --- | --- | --- |
+| 4.4.0 | 2026-12-28 | `v4.4.0` | `feature/section-look` | 5 |
 | 4.3.0 | 2026-12-19 | `v4.3.0` | `feature/rest-cooldown-dates` | 5 |
 | 4.2.0 | 2026-12-14 | `v4.2.0` | `feature/exercise-figures` | 4 |
 | 4.1.0 | 2026-12-14 | `v4.1.0` | `feature/goals-targets-habit` | 4 |
@@ -12,6 +13,35 @@ Every released version has a tag on GitHub (for example `v3.1.0`), created autom
 | 3.0.2 | 2026-12-07 | `v3.0.2` | `main` | 1 |
 
 Version numbers: the first number changes for a big change, the second for a new feature, the third for a bug fix. An upgrade never changes or removes what a person entered; it only adds new settings.
+
+## 4.4.0 · 2026-12-28 · A clearer look: four sections, a picture for every button
+
+**Open the app:** https://shahin-execloud.github.io/iron-years/
+
+The requirements this release was built from are in [docs/REQUIREMENTS-4.4.md](docs/REQUIREMENTS-4.4.md) (US-13 to US-16, FR-23 to FR-30). The look was first reviewed as a design prototype.
+
+### New
+- **Four sections you can tell apart.** Today, Progress, Learn and Me each have their own colour: blue, green, violet and gold in the deep blue look. The colour is on the heading of the section, on its tab, on its main buttons and on the pictures in its cards. None of them is red, which stays for muscles.
+- **A heading for every section.** The top of the screen shows the picture of the section on a tile, its name, and one line under it: the date in both calendars on Today, your level and points on Progress. Week and Month show their own name in the colour of Today.
+- **Artwork.** Each heading has a drawing behind it in the style of the figures: a rising sun, a climbing ridge, a dumbbell on a drawing grid, rings around one point. The level card on Progress carries the ridge too. The drawings are part of the app, so they add no download and work offline. The high-contrast look leaves them out.
+- **Buttons that stand out.** The main button of a screen is raised on a darker edge and sinks when you press it. On the large buttons (Start workout, Done, Ready) the picture sits in a round disc.
+- **Done is green.** It finishes a set, and it no longer looks like the blue button that starts or continues.
+- **18 new pictures**, so that different buttons no longer share one: Finish (a flag), Save, Skip this exercise, Another idea, Back to the planned exercise, Go further, Make main, Install, Remove my PIN, the delete key of the PIN pad, the three tabs How, Adjust and History, and the headings Quick fitness checks, Muscles trained this week and Weekly targets.
+- People who already use the app are told once what is new.
+
+### Changed
+- The top bar no longer shows the name, the level and the points next to the avatar. The avatar is still there and still switches person; the level and the points are on Progress and on Me; the day streak stays in the heading.
+- The pictures of the four sections (calendar, bars, book, person) are now used for the sections only. The setup pages for the name and for experience, the "my numbers" group of targets, the science coach and the coach's note have pictures of their own.
+- The bottom tabs show each picture on a tile in the colour of its section; the tile is filled for the section you are in.
+
+### Unchanged
+- Nothing a person stored is changed, and nothing new is stored except that the card about 4.4 was closed. The stored-data format stays 5, so there is no upgrade step.
+- The plans, the coach, the figures, the rest screen and every text other than the new card are as in 4.3.
+- The workout screens keep a plain background with no artwork, so the current move stays the focus.
+
+### Checked
+- 55 new checks in a simulated browser (`tests/v44.js`) and 147 in Chrome (`tests/v44.py`): the colours as drawn in the three looks, contrast of every section colour, one picture per action, the artwork inside its frame, sizes, a 320 px screen with extra-large text, Farsi, offline use, the update from saved 4.3.0 data, a rehearsal of a real update from an installed 4.3.0, and the rollback to 4.3.0.
+- All earlier checks pass. Not tested on a real iPhone or Android phone.
 
 ## 4.3.0 · 2026-12-19 · Rest your way, a cooldown that fits, both calendars
 

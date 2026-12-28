@@ -21,11 +21,12 @@ Plain HTML, CSS and JavaScript. No build step, no server. `main` is the live app
 | `figures.html` | Shows every exercise figure, and lets you try a new one. Not part of the installed app |
 | `js/coach.js`, `js/coach-steps.js` | Coach wording, advice, health cautions and the steps for every exercise |
 | `js/icons.js` | Icons |
+| `js/art.js` | The artwork behind the section headings (4.4): one line drawing per section, in the colour of the section |
 | `sw.js` | Offline cache: `CACHE` name and the `FILES` list |
 | `tools/make-anatomy.js` | Authoring aid for the figure's shapes. Not needed to run the app |
 | `tests/` | Automated checks, and saved data from older versions in `tests/fixtures/` |
 | `CHANGELOG.md` | Every version with its tag, branch and data format |
-| `docs/REQUIREMENTS-4.1.md`, `docs/REQUIREMENTS-4.3.md` | The user stories and requirements 4.1 and 4.3 were built from; the checks are named after their IDs |
+| `docs/REQUIREMENTS-4.1.md`, `docs/REQUIREMENTS-4.3.md`, `docs/REQUIREMENTS-4.4.md` | The user stories and requirements 4.1, 4.3 and 4.4 were built from; the checks are named after their IDs |
 | `docs/FARSI.md` | The Farsi glossary, the phrases replaced in 4.1, and what a native speaker still has to read |
 
 ## Releasing
@@ -52,16 +53,16 @@ a form, the app asks first. A rollback must be published under a new, higher ver
   4.3 adds `ui.rtimer` (the rest timer: `true` for a person who upgrades, `false` for a new person), `ui.arest` (suggestions while resting),
   `coolLast` (the stretches of the last two cooldowns), `xlast` and `xcount` (the last amount and the count of each extra).
   A session in `log` may carry `x` (its extras), a set in `cur.sets` may carry `rest` (seconds really rested), and an entry in `hist` may carry `rest` (the average).
-- `seen` lists the "what is new" cards a person has closed (`'4.0'`, `'4.1'`, `'4.2'`, `'4.3'`). An upgrade leaves it empty so the card shows once; a new person starts with it filled.
+- `seen` lists the "what is new" cards a person has closed (`'4.0'`, `'4.1'`, `'4.2'`, `'4.3'`, `'4.4'`). An upgrade leaves it empty so the card shows once; a new person starts with it filled.
   One card is shown at a time, oldest first. A card that already mentions a later feature closes the later card with it, so nobody is told twice:
   the 4.0 and the 4.1 card both mention the exercise figures and add `'4.2'` when they are closed. A release that stores nothing new, such as 4.2, adds no upgrade step.
-- Before a new release, save what the current version stores (here for 4.3.0, the version on `main`):
-  `git worktree add /tmp/old v4.3.0 && node tests/make-fixture.js /tmp/old tests/fixtures/v4.3.0.json`,
+- Before a new release, save what the current version stores (here for 4.4.0, once it is on `main`):
+  `git worktree add /tmp/old v4.4.0 && node tests/make-fixture.js /tmp/old tests/fixtures/v4.4.0.json`,
   then add an upgrade section for that fixture in the newest test file. The older fixtures stay, so every
   release proves it can upgrade from every earlier one.
 - Rollback check: the checks open data saved by the new version in the code of earlier versions. `IRON_YEARS_PREV` is a folder with
-  the 4.0.0 code, `IRON_YEARS_PREV41` one with the 4.1.0 code and `IRON_YEARS_PREV42` one with the 4.2.0 code (GitHub fetches the tags on
-  every push). `tests/v42.py` and `tests/v43.py` also use the 4.1.0 and 4.2.0 folders to rehearse a real update: they install the old
+  the 4.0.0 code, `IRON_YEARS_PREV41` one with the 4.1.0 code, `IRON_YEARS_PREV42` one with the 4.2.0 code and `IRON_YEARS_PREV43` one with
+  the 4.3.0 code (GitHub fetches the tags on every push). `tests/v44.py` rehearses the update from an installed 4.3.0. `tests/v42.py` and `tests/v43.py` also use the 4.1.0 and 4.2.0 folders to rehearse a real update: they install the old
   version in Chrome, then publish the new version at the same address.
 - When the plan engine changes, `node tests/make-plan-fixture.js /tmp/old tests/fixtures/plans-v4.2.0.json` saves a fingerprint of the
   plans the old version builds, so the checks can prove which plans changed and which did not.
@@ -114,6 +115,23 @@ a form, the app asks first. A rollback must be published under a new, higher ver
 - **Dates.** Show a date with `dualDate(d)` (text) or `dualHtml(d)` (the second calendar quieter); never format a date by hand.
   `toJalali()` is plain arithmetic and is checked against the system's Persian calendar for 2000 to 2060.
 - **Figures.** A new or changed pose is shown only once its id is in `approved` in `js/figure-data.js`. See `docs/FIGURES.md`.
+
+## Sections, pictures, artwork and buttons (4.4)
+
+- **Sections.** `render()` writes the open section to `data-sec` on the heading (`#top`), the view switcher and the page. `css/app.css` turns
+  that into `--sec`, `--sec-bg` and `--sec-b`, and sets `--accent` to `--sec` inside the section, so every rule that already used the accent
+  follows the section without knowing about it. The four colours per look are `--s-today`, `--s-progress`, `--s-library` and `--s-plan` in
+  `css/tokens.css`, each with a heading tint (`-bg`) and a bright form for dark surfaces (`-b`). Layers (the workout, setup, the coach, sheets)
+  carry no `data-sec` and keep the accent of the look.
+- **The heading.** `topbar()` draws it from `SECS` (the picture and the name of each section), `secTitle()` and `secSub()`. It keeps the height
+  of the old top bar, so the view switcher is at the same height on Now as on the other views (`tests/views.py` measures it).
+- **Pictures.** One picture per action. `tests/v44.js` holds the table of which button uses which picture (`PICTURES`); a new button with a
+  picture fails that check until it is added on purpose. The pictures of the four sections are used for nothing else.
+- **Artwork.** `SECART` in `js/art.js` holds one drawing per section on a 240 by 72 frame; `secArt(k)` returns it as an SVG that takes the
+  colour of the text around it. Keep every shape inside the frame: the checks fail if a circle or box reaches past it. The high-contrast look
+  hides `.secart`. To add artwork to a card, give the card `hasart` and put a `<span class="secart">` first in it, as the level card does.
+- **Raised buttons.** `.btn.primary`, `.btn.good` and `.btn.white` sit on an edge that is their own colour mixed with `--deep`. The edge is a
+  shadow, so it changes no size. Done (`.donebtn`) is green whatever the section.
 
 ## Goals, targets and the daily habit (4.1)
 

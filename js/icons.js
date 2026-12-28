@@ -82,6 +82,25 @@ const ICONS={
  /* equipment */
  band:['<ellipse cx="12" cy="12" rx="9" ry="4.6" transform="rotate(-28 12 12)"/><path d="M8.2 10.6c2.6 1.9 5.6 2.5 8.6 1.5"/>','<ellipse cx="12" cy="12" rx="9" ry="4.6" transform="rotate(-28 12 12)"/>'],
  straps:['<path d="M8 3h8"/><path d="M11 3L7.5 14M13 3l3.5 11"/><rect x="5" y="14" width="5" height="6" rx="2"/><rect x="14" y="14" width="5" height="6" rx="2"/>','<rect x="5" y="14" width="5" height="6" rx="2"/><rect x="14" y="14" width="5" height="6" rx="2"/>'],
- bar:['<path d="M2.5 7h19"/><path d="M5 4v6M19 4v6"/><path d="M9 7v6.5a3 3 0 0 0 6 0V7"/>','<path d="M9 7v6.5a3 3 0 0 0 6 0V7z"/>']
+ bar:['<path d="M2.5 7h19"/><path d="M5 4v6M19 4v6"/><path d="M9 7v6.5a3 3 0 0 0 6 0V7"/>','<path d="M9 7v6.5a3 3 0 0 0 6 0V7z"/>'],
+ /* 4.4: one picture per action, so that no two different buttons look alike */
+ flag:['<path d="M5 21V4"/><path d="M5 4h12l-2.5 4 2.5 4H5"/>','<path d="M5 4h12l-2.5 4 2.5 4H5z"/>'],
+ save:['<path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="8" y="13" width="8" height="5" rx="1"/>','<path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>'],
+ unlock:['<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>','<rect x="5" y="11" width="14" height="10" rx="2"/>'],
+ skip:['<path d="M4 5l7 7-7 7z" fill="currentColor"/><path d="M12 5l7 7-7 7z" fill="currentColor"/>',''],
+ shuffle:['<path d="M3 7h3c5 0 7 10 12 10h3"/><path d="M3 17h3c1.6 0 2.9-1 4-2.4M14 9.4C15.1 8 16.4 7 18 7h3"/><path d="M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5"/>',''],
+ undo:['<path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11H9"/>','<path d="M8 5L4 9l4 4z"/>'],
+ further:['<path d="M6 12l6-6 6 6"/><path d="M6 19l6-6 6 6"/>','<path d="M6 12l6-6 6 6z"/>'],
+ crown:['<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>','<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>'],
+ howto:['<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>','<path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>'],
+ adjust:['<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>','<circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'],
+ history:['<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>','<circle cx="12" cy="12" r="8"/>'],
+ flask:['<path d="M9 3h6"/><path d="M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3"/><path d="M7.5 15h9"/>','<path d="M7.5 15h9l3 4a1.5 1.5 0 0 1-1.3 2.2H5.8A1.5 1.5 0 0 1 4.5 19z"/>'],
+ gauge:['<path d="M4 17a8.5 8.5 0 1 1 16 0"/><path d="M12 15l4-5"/><circle cx="12" cy="15" r="1.5" fill="currentColor"/>','<path d="M4 17a8.5 8.5 0 1 1 16 0z"/>'],
+ muscle:['<path d="M4 19c0-4 1-7 3-9l2-5 3 1-1 4c3-1 7 0 8 4 .6 2.5-1 5-4 5z"/><path d="M11 10c1 .5 1.5 1.5 1.5 2.5"/>','<path d="M4 19c0-4 1-7 3-9l2-5 3 1-1 4c3-1 7 0 8 4 .6 2.5-1 5-4 5z"/>'],
+ rings:['<path d="M12 3a9 9 0 1 1-8.5 6"/><path d="M12 7.5a4.5 4.5 0 1 1-4.3 3.2"/><circle cx="12" cy="12" r="1" fill="currentColor"/>','<circle cx="12" cy="12" r="9"/>'],
+ idcard:['<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16a3 3 0 0 1 6 0"/><path d="M14 10h4M14 14h3"/>','<rect x="3" y="5" width="18" height="14" rx="2.5"/>'],
+ numbers:['<path d="M9 4L7 20M17 4l-2 16M4 9h17M3 15h17"/>','<rect x="7.5" y="9" width="8.5" height="6"/>'],
+ erase:['<path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/>','<path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/>']
 };
 function ic(n,c){const d=ICONS[n]||ICONS.star;return `<svg class="ic${c?' '+c:''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d[1]?`<g class="f">${d[1]}</g>`:''}${d[0]}</svg>`}

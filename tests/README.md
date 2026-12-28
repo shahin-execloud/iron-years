@@ -10,14 +10,16 @@ Automated checks. Run them before merging any change into `main`. GitHub also ru
 | `figures.js` | 26 checks for the exercise figures (4.2, with five added in 4.3: every figure is on the reviewed list, no two exercises share a picture, the band push-down): every exercise has a figure and takes its muscles from the one muscle map, every pose can be built, every main muscle can be seen, the equipment is drawn, the looks draw, and the files are small, fast and offline. Needs only Node, no install. |
 | `v42.js` | 49 checks for version 4.2: the figures on the 4.1 screens (rest screen, Today with the day strip, the small win, setup), the one-time cards for people coming from 4.1, 4.0 and 3.x, the offline file list, and the upgrade from saved 4.1.0 data. One check needs `IRON_YEARS_PREV41`. |
 | `v43.js` | 121 checks for version 4.3 (US-01 to US-12): the cooldown for 72 sessions of six people (every trained muscle has a stretch, none for an untrained one, variety, sore areas), the exercise screen and its three tabs, the rest screen with and without the timer, the rules for active rest on every change of exercise for six people, logging extras, both calendars on every screen and the Persian date on every day from 2000 to 2060, Farsi on the new screens, and the upgrade from saved 4.2.0, 4.1.0, 4.0.0, 3.1.0 and 3.0.2 data. Two of the checks need `IRON_YEARS_PREV42`. |
+| `v44.js` | 55 checks for version 4.4 (US-13 to US-16): the four section headings and their colours in the three looks (all different, none red, contrast of every pairing that carries text), the table of which button uses which picture, the artwork inside its frame, the raised buttons, Farsi, the update from saved 4.3.0 data with no stored value changed, and the rollback to 4.3.0. |
 | `suite.py` | 87 browser checks: three full user journeys (Farsi older beginner, English veteran with PIN and backup, a person needing medical clearance), offline use, desktop layout and the three looks, language mixing in both languages, and the voice coach. |
 | `views.py` | 86 browser checks for 4.0, with the figure checks as they are since 4.2: the switcher at the same height on all four views, the real back action and real swipes, painted muscle colours, button sizes, extra-large text, the giant gym timer width, reduced motion, speed, and offline use with the new files. |
 | `v41.py` | 234 browser checks for 4.1: the whole setup by hand in English and Farsi, touch sizes, what fits on the first screen, a 320 px screen with extra-large text, the press and burst effects, reduced motion, the real update from 4.0 data, and offline use with the new file. |
-| `v42.py` | 102 browser checks for 4.2: the figures really drawn on the 4.1 screens in both languages and the three looks, a 320 px screen with extra-large text, small phones (the figure, the name and Done on the first screen of 360 × 640, 375 × 667 and 360 × 740), a real update from an installed 4.1.0, the gallery page next to the installed app, and offline use. 12 of the checks need `IRON_YEARS_PREV41`. |
+| `v42.py` | 104 browser checks for 4.2: the figures really drawn on the 4.1 screens in both languages and the three looks, a 320 px screen with extra-large text, small phones (the figure, the name and Done on the first screen of 360 × 640, 375 × 667 and 360 × 740), a real update from an installed 4.1.0, the gallery page next to the installed app, and offline use. 12 of the checks need `IRON_YEARS_PREV41`. |
 | `v43.py` | 188 browser checks for 4.3: what fits on the first screen of the exercise screen and of the rest screen (390 × 844, 360 × 640, 375 × 667, 360 × 740), button sizes, the tabs, the rest counting up and waiting, the suggestions and a logged extra, the cooldown figures, both day numbers in every cell of the month, a 320 px screen with extra-large text in both languages, contrast in the three looks, offline use with the two new files, and a real update from an installed 4.2.0 with a workout under way. 14 of the checks need `IRON_YEARS_PREV42`. |
+| `v44.py` | 147 browser checks for 4.4: the section colours as they are really drawn in the three looks (heading, tab, cards, main button), the artwork shown or left out, the raised buttons and their press effect, reduced motion, Finish and Done told apart, sizes, Farsi laid out right to left, a 320 px screen with extra-large text, offline use with the artwork file, and a rehearsal of a real update from an installed 4.3.0. |
 | `devices.py` | The welcome screen on an emulated iPhone and Android phone: install tip, language mixing, JavaScript errors. |
 
-`run.js`, `v4.js`, `v41.js`, `v42.js` and `v43.js` run in a simulated browser, so they need only Node. `figures.js` runs in Node alone.
+`run.js`, `v4.js`, `v41.js`, `v42.js`, `v43.js` and `v44.js` run in a simulated browser, so they need only Node. `figures.js` runs in Node alone.
 
 `node tests/figure-sheet.js out.png pushup goblet` saves figures as a picture without a browser, and `--all folder` saves every exercise. See `docs/FIGURES.md`.
 
@@ -45,6 +47,7 @@ python3 tests/views.py
 python3 tests/v41.py
 python3 tests/v42.py
 python3 tests/v43.py
+python3 tests/v44.py
 ```
 
 Each script prints its results and exits with code 0 when everything passes.
@@ -58,6 +61,7 @@ Each script prints its results and exits with code 0 when everything passes.
 | `IRON_YEARS_PREV` | not set | Folder with the 4.0.0 code (`git worktree add /tmp/iy400 v4.0.0`). When set, `v41.js` also checks that 4.0.0 can open data saved by 4.1 (rollback). GitHub sets it on every push. |
 | `IRON_YEARS_PREV41` | not set | Folder with the 4.1.0 code (`git worktree add /tmp/iy410 v4.1.0`). When set, `v42.js` checks that 4.1.0 can open data saved by 4.2, and `v42.py` installs 4.1.0 in Chrome and then publishes the new version at the same address, to rehearse a real update. GitHub sets it on every push. |
 | `IRON_YEARS_PREV42` | not set | Folder with the 4.2.0 code (`git worktree add /tmp/iy420 v4.2.0`). When set, `v43.js` checks that 4.2.0 can open data saved by 4.3, and `v43.py` installs 4.2.0 in Chrome and then publishes the new version at the same address, to rehearse a real update. GitHub sets it on every push. |
+| `IRON_YEARS_PREV43` | not set | Folder with the 4.3.0 code (`git worktree add /tmp/iy430 v4.3.0`). When set, `v44.js` checks the size added since 4.3.0 and that 4.3.0 can open data saved by 4.4, and `v44.py` installs 4.3.0 in Chrome and then publishes the new version at the same address, to rehearse a real update. GitHub sets it on every push. |
 | `IRON_YEARS_OLD` | not set | Folder with the 3.1.0 code. When set, `v4.js` runs the same rollback check for 3.1.0. |
 
 Screenshots taken during a run are saved to `tests/screenshots/`, which is not committed.

@@ -51,6 +51,13 @@ Or scan the QR code above with your phone camera.
 - **Your whole programme.** Now, Today, Week and Month, one tap apart, with every date in both the Persian and the Gregorian calendar.
 - **Easy to see and tap.** Large text and buttons for older users, three looks (deep blue, light, high contrast), and the whole app in English or Farsi.
 
+#### New in version 4.4
+
+- **Four sections you can tell apart.** Today, Progress, Learn and Me each have their own colour, heading and artwork.
+- **A picture for every button.** Different buttons no longer share a picture, and every picture still stands next to its word.
+- **Buttons that stand out.** The main button of each screen is raised and sinks when you press it. Done is green.
+- The update arrives by itself and keeps everything you entered.
+
 #### New in version 4.3
 
 - **Ready when you are.** The rest screen waits for you. The rest timer is now a choice, with a switch on the rest screen; at zero it gives a sound and waits.
@@ -177,6 +184,13 @@ Everything stays on the phone: no accounts, no adverts, no tracking. After the f
 - **هر حرکت را ببینید.** یک تصویر سه‌بعدی، وضعیت بدن را از دو زاویه همراه با وسایل نشان می‌دهد و عضلاتی را که در آن حرکت تمرین می‌بینند روشن می‌کند. نام عضلات زیر آن نوشته می‌شود.
 - **همه برنامه شما.** «الان»، «امروز»، «هفته» و «ماه»، تنها با یک لمس، و هر تاریخ در هر دو تقویم شمسی و میلادی.
 - **راحت برای دیدن و لمس کردن.** نوشته و دکمه‌های بزرگ برای افراد مسن‌تر، سه ظاهر (آبی تیره، روشن، کنتراست بالا)، و کل برنامه به فارسی یا انگلیسی.
+
+#### تازه‌های نسخه ۴٫۴
+
+- **چهار بخش که از هم تشخیص داده می‌شوند.** «امروز»، «پیشرفت»، «آموزش» و «من» هر کدام رنگ، سرتیتر و طرح خودشان را دارند.
+- **برای هر دکمه یک تصویر.** دکمه‌های متفاوت دیگر تصویر مشترک ندارند و هر تصویر همچنان کنار نوشته‌اش می‌آید.
+- **دکمه‌های برجسته.** دکمه اصلی هر صفحه برجسته است و با فشار دادن پایین می‌رود. «انجام شد» سبز است.
+- به‌روزرسانی خودش می‌رسد و هر چه وارد کرده‌اید سر جایش می‌ماند.
 
 #### تازه‌های نسخه ۴٫۳
 

@@ -569,3 +569,51 @@ h2 .dual .d2{display:inline;font-size:.75em}
  .exscreen .ptabs button{min-height:max(44px,calc(var(--tap) - 4px));padding-block:var(--g1)}
  .exscreen .target{font-size:1.8rem}
 }
+
+/* ===== 4.4: four sections you can tell apart, a picture of its own for every button, artwork, and buttons that stand out ===== */
+/* each section carries its colour: the heading, the selected view, the main buttons and the card pictures all follow it */
+[data-sec=today]{--sec:var(--s-today);--sec-bg:var(--s-today-bg);--sec-b:var(--s-today-b)}
+[data-sec=progress]{--sec:var(--s-progress);--sec-bg:var(--s-progress-bg);--sec-b:var(--s-progress-b)}
+[data-sec=library]{--sec:var(--s-library);--sec-bg:var(--s-library-bg);--sec-b:var(--s-library-b)}
+[data-sec=plan]{--sec:var(--s-plan);--sec-bg:var(--s-plan-bg);--sec-b:var(--s-plan-b)}
+[data-sec]{--accent:var(--sec);--accent2:var(--sec);--hero-accent:var(--sec-b)}
+:root:not([data-look=contrast]) [data-sec]{--glow:0 0 18px color-mix(in srgb,var(--sec) 34%,transparent)}
+/* the heading of the section: its picture on a tile, its name, one line under it, and its artwork behind */
+#top{position:relative;overflow:hidden;background:var(--sec-bg);border-bottom:3px solid var(--sec)}
+#top>*{position:relative}
+.sectile{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-m);background:var(--sec);color:var(--on);box-shadow:0 4px 0 color-mix(in srgb,var(--sec) 60%,var(--deep));flex:none;margin-bottom:4px}
+.sectile .ic{width:26px;height:26px;stroke-width:2.2}
+.sectitle{flex:1;display:grid;line-height:1.25;min-width:0}
+.sectitle strong{font-size:min(1.45rem,6.2vw);font-weight:800;overflow-wrap:anywhere}
+.sectitle #secsub{color:var(--text);opacity:.86;overflow-wrap:anywhere}
+#top .who{padding:0;min-width:44px;min-height:44px;justify-content:center}
+#top>.secart{position:absolute;inset-block:0;inset-inline-end:0;width:min(66%,270px)}
+.secart{display:block;color:var(--sec);pointer-events:none}
+.secart svg{display:block;width:100%;height:100%}
+html[dir=rtl] .secart svg{transform:scaleX(-1)}
+[data-look=contrast] .secart{display:none}
+.hero.hasart{position:relative;overflow:hidden}
+.hero.hasart>*{position:relative}
+.hero.hasart>.secart{position:absolute;inset-block-end:0;inset-inline-end:0;width:min(70%,280px);height:84px;color:var(--sec-b)}
+/* the four tabs: each picture sits on a tile in the colour of its own section, and the tile fills in for the section you are in */
+.tabs a[data-tab=today]{--sec:var(--s-today)}.tabs a[data-tab=progress]{--sec:var(--s-progress)}.tabs a[data-tab=library]{--sec:var(--s-library)}.tabs a[data-tab=plan]{--sec:var(--s-plan)}
+.tabic{display:grid;place-items:center;width:56px;height:34px;border-radius:var(--r-s);background:color-mix(in srgb,var(--sec) 16%,transparent);color:var(--sec);transition:background-color .2s ease,color .2s ease}
+.tabs a[aria-current=page]{color:var(--sec);box-shadow:none;font-weight:800}
+.tabs a[aria-current=page] .tabic{background:var(--sec);color:var(--on)}
+[data-look=contrast] .tabic{box-shadow:inset 0 0 0 2px var(--sec)}
+/* the picture in front of a card heading sits on a small tile in the colour of the section */
+#app .card>h2>.ic:first-child,#app .card>.spread>h2>.ic:first-child{box-sizing:content-box;padding:var(--g3);border-radius:var(--r-s);background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);vertical-align:middle;margin-inline-end:var(--g2)}
+#app .stat .ic,#app .picbox{color:var(--accent)}
+/* buttons that stand out: the main button is raised on a darker edge and sinks when pressed */
+.btn.primary{box-shadow:0 4px 0 color-mix(in srgb,var(--accent) 60%,var(--deep)),var(--glow)}
+.btn.good{box-shadow:0 4px 0 color-mix(in srgb,var(--good) 60%,var(--deep))}
+.btn.white{box-shadow:0 5px 0 color-mix(in srgb,var(--hero-accent) 60%,var(--deep)),var(--glow)}
+.btn.primary:active:not(:disabled),.btn.good:active:not(:disabled),.btn.white:active:not(:disabled){transform:translateY(3px) scale(var(--press));box-shadow:0 1px 0 var(--deep)}
+.vsw button[aria-pressed=true]{box-shadow:0 3px 0 color-mix(in srgb,var(--accent) 60%,var(--deep))}
+/* the picture of a large main button sits in a dark circle, so it reads from arm's length */
+.btn.white>.ic:first-child,.btn.huge.primary>.ic:first-child,.btn.huge.good>.ic:first-child{box-sizing:content-box;width:1.05em;height:1.05em;padding:.4em;border-radius:50%;background:var(--on);color:var(--accent);stroke-width:2.4}
+.btn.white>.ic:first-child{color:var(--hero-accent);background:var(--hero-on)}
+/* Done is green: it finishes a set, and it is told apart from the blue button that starts or continues */
+.btn.donebtn.primary,.btn.donebtn.good{background-color:var(--good);border-color:var(--good);color:var(--on);box-shadow:0 5px 0 color-mix(in srgb,var(--good) 60%,var(--deep))}
+.btn.donebtn.primary>.ic:first-child,.btn.huge.good>.ic:first-child{color:var(--good)}
+.btn.donebtn .ic circle{display:none}

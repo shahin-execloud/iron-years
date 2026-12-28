@@ -375,7 +375,7 @@ const MILESTONES=[
  ['days',['A {n}-day streak','{n} روز پیاپی'],{kind:'days',target:14},ALLGOALS,{th:'habit',lv:[0,3],num:{min:7,max:98,step:7,def:[7,14,21,28]}}]
 ];
 const MS_TH={life:['Everyday life','زندگی روزمره'],skill:['Strength skills','مهارت‌های قدرتی'],num:['My numbers','رکوردهای من'],habit:['Habit','عادت']};
-const MS_ICON={life:'home',skill:'medal',num:'chart',habit:'flame'};
+const MS_ICON={life:'home',skill:'medal',num:'numbers',habit:'flame'};
 const MS_LV=[['Starter','مبتدی'],['Intermediate','متوسط'],['Advanced','پیشرفته'],['Expert','حرفه‌ای']];
 const TESTS=[['chair30',['Sit-to-stands in 30 seconds','نشست و برخاست در ۳۰ ثانیه'],['reps','تکرار']],['oneleg',['One-leg stand','ایستادن روی یک پا'],['seconds','ثانیه']],['pushups',['Push-ups in a row','شنا سوئدی پشت سر هم'],['reps','تکرار']],['pullups',['Pull-ups or chin-ups','بارفیکس'],['reps','تکرار']],['plank',['Plank hold','نگه داشتن پلانک'],['seconds','ثانیه']],['squats',['Squats in a row','اسکوات پشت سر هم'],['reps','تکرار']],['hang',['Hang from a bar','آویزان ماندن از میله'],['seconds','ثانیه']],['bw',['Body weight','وزن بدن'],['kg','کیلو']],['waist',['Waist at the belly button','دور کمر در سطح ناف'],['cm','سانتی‌متر']]];
 /* CDC STEADI chair-stand: below these is below average (men, women) */

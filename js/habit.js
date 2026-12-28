@@ -47,7 +47,7 @@ const winDone=()=>(S.wins||[]).some(w=>w&&w.d===today());
 function winCard(){if(!S||!S.profile||todayCounts())return '';const w=winToday();if(!w)return '';
   return `<section class="card win" id="wincard"><div class="eyebrow">${ic('sparkle')} ${tr(["Today's small win",'قدم کوچک امروز'])} · ${tr([`about ${w[3]} min`,`حدود ${w[3]} دقیقه`])}</div>
    <div class="winrow"><span class="picbox">${ic(w[1])}</span><h3>${esc(tr(w[2]))}</h3></div>
-   <div class="row"><button class="btn good" data-act="windone" data-k="${w[0]}">${ic('check')} ${tr(['I did it','انجام دادم'])}</button><button class="btn" data-act="winnext">${ic('swap')} ${tr(['Another idea','پیشنهاد دیگر'])}</button></div></section>`}
+   <div class="row"><button class="btn good" data-act="windone" data-k="${w[0]}">${ic('check')} ${tr(['I did it','انجام دادم'])}</button><button class="btn" data-act="winnext">${ic('shuffle')} ${tr(['Another idea','پیشنهاد دیگر'])}</button></div></section>`}
 /* One small win a day. A walking or balance task is also written to the activity log, so it shows in the weekly rings. */
 function doWin(k){if(!S||winDone())return false;const w=WINS.find(x=>x[0]===k);if(!w)return false;if(!Array.isArray(S.wins))S.wins=[];
   S.wins.push({d:today(),k});const r=w[4]||{};if(r.act)S.acts.push({d:today(),type:r.act[0],min:r.act[1],win:1});return true}

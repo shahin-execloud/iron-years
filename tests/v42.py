@@ -66,6 +66,8 @@ with sync_playwright() as p:
         ok(T + 'US-210 "Got it" closes the card', not pg.is_visible('#news42') and pg.evaluate("()=>S.seen.join()") == '4.0,4.1,4.2')
         # since 4.3 one more one-time card follows; it is closed too before the first screen is measured
         ok(T + 'the 4.3 card follows, one card at a time', pg.is_visible('#news43')); pg.tap('#news43 [data-act=news43ok]'); pg.wait_for_timeout(250)
+        # and since 4.4 the card about the new look
+        ok(T + 'the 4.4 card follows, one card at a time', pg.is_visible('#news44')); pg.tap('#news44 [data-act=news44ok]'); pg.wait_for_timeout(250)
         ok(T + 'NFR-07 with the day strip and the figures, Start is still on the first screen', pg.evaluate("()=>document.querySelector('.hero [data-act=play]').getBoundingClientRect().bottom<=innerHeight"))
         pg.evaluate("()=>document.getElementById('daylist').scrollIntoView()"); drawn(pg, '#daylist .exrow canvas.posecv')
         pg.wait_for_function("()=>[...document.querySelectorAll('#daylist canvas.posecv')].filter(c=>{const r=c.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0}).every(c=>c.dataset.drawn)", timeout=8000)
