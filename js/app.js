@@ -1,6 +1,6 @@
 /* Iron Years app logic. Everything runs on the device; each person has their own profile. */
 'use strict';
-const VERSION='4.4.0';
+const VERSION='4.5.0';
 /* ============ storage: device list of people + one state per person ============ */
 const DKEY='iy.device';
 function readLS(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
@@ -335,6 +335,8 @@ function ringSvg(v,max,col){const r=26,c=2*Math.PI*r,p=Math.min(1,max?v/max:0);r
 function avatar(name,color,cls){const ch=(String(name||'').trim()[0]||'?').toUpperCase();return `<span class="av ${cls||''}" style="background:${esc(color||AVCOL[0])}" aria-hidden="true">${esc(ch)}</span>`}
 function link(n,u){return `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`}
 function demo(e){return 'https://www.youtube.com/results?search_query='+encodeURIComponent(isFa()?'آموزش حرکت '+e.fa:e.en+' exercise how to')}
+/* 4.5: the video of an exercise as a button with a picture and a word. It opens YouTube in a new tab, so the set, the rest and the timer carry on. */
+function vidBtn(e,cls,lab){return `<a class="${cls}" data-vid="${e.id}" href="${esc(demo(e))}" target="_blank" rel="noopener">${ic('play')}<span>${tr(lab||['Watch a video','دیدن ویدیو'])}</span></a>`}
 function toast(msg,btn,fn){const t=$('toast');t.innerHTML=`<span>${esc(msg)}</span>${btn?`<button id="toastbtn">${esc(btn)}</button>`:''}`;t.hidden=false;digitize(t);if(btn)$('toastbtn').onclick=()=>{t.hidden=true;fn&&fn()};clearTimeout(t._h);if(!btn)t._h=setTimeout(()=>{t.hidden=true},2600)}
 function confetti(){if(!S||!S.ui.motion||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=document.createElement('div');c.className='confetti';c.innerHTML=Array.from({length:50},(_,i)=>`<i style="left:${(Math.random()*100).toFixed(1)}%;background:${['var(--accent)','var(--gold)','var(--good)','var(--accent2)'][i%4]};animation-delay:${(Math.random()*.6).toFixed(2)}s;animation-duration:${(1.8+Math.random()*1.6).toFixed(2)}s"></i>`).join('');document.body.appendChild(c);setTimeout(()=>c.remove(),4000)}
 function greetWord(){const h=new Date().getHours();return tr(h<12?['Good morning','صبح بخیر']:h<17?['Good afternoon','روز بخیر']:h<21?['Good evening','عصر بخیر']:['Good evening','شب بخیر'])}
@@ -568,7 +570,7 @@ function renderPlayer(){const el=$('player');if(!PL.open){el.hidden=true;return}
      ${PL.rest>0?`<div class="row restadj" style="justify-content:center"><button class="btn sm" data-act="restadj" data-v="-15">−15</button><button class="btn sm" data-act="restadj" data-v="15">+15</button></div>`:''}
      ${ek?`<div class="stack" style="width:100%;gap:6px"><b>${tr(['How did that exercise feel?','آن حرکت چطور بود؟'])}</b><div class="effort">${['easy','solid','hard','limit'].map(o=>`<button data-act="eff" data-k="${PL.effKey}" data-v="${o}" aria-pressed="${est===o}">${tr(EFF[o])}</button>`).join('')}</div></div>`:''}
      ${restExtras(st,nx,c)}
-     ${nextStrip(st,PL.idx,c,true)}${toSet?`<button class="btn coachbtn" data-act="coach" data-id="${nx.x.e.id}" data-k="${nx.x.key}">${ic('coach')} ${tr(['Coach for the next exercise','مربی برای حرکت بعدی'])}</button>`:''}
+     ${nextStrip(st,PL.idx,c,true)}${toSet?`<div class="nxhelp" id="nxhelp"><button class="btn coachbtn" data-act="coach" data-id="${nx.x.e.id}" data-k="${nx.x.key}">${ic('coach')} ${tr(['Coach for the next exercise','مربی برای حرکت بعدی'])}</button>${vidBtn(nx.x.e,'btn vidbtn',['Video of the next exercise','ویدیوی حرکت بعدی'])}</div>`:''}
      ${PL.resting?`<button class="tog resttog" data-act="rtimer" aria-pressed="${!!S.ui.rtimer}"><span>${tr(['Rest timer','زمان‌سنج استراحت'])}</span><i></i></button>`:''}</div>`}
   else if(s.t==='list'){const ch=c.checks[s.sec.id]||[];const items=s.sec.items;
     /* 4.3: the cooldown is chosen for the muscles trained today; from the moment it is shown it stays the same */
@@ -591,7 +593,7 @@ function renderPlayer(){const el=$('player');if(!PL.open){el.hidden=true;return}
     const tabBtn=(k,icn,lab)=>`<button role="tab" id="pt-${k}" data-act="ptab" data-v="${k}" aria-selected="${tab===k}" aria-controls="pp-${k}">${ic(icn)}<span>${tr(lab)}</span></button>`;
     const pane=(k,inner)=>`<div class="ppanel" id="pp-${k}" role="tabpanel" aria-labelledby="pt-${k}"${tab===k?'':' hidden'}>${inner}</div>`;
     body=`<div class="pmain exscreen" aria-live="polite">${figPair(e.id,LI())}<div class="pname">${esc(e.n)}</div>
-     <div class="row" style="justify-content:center"><span class="tag gold">${tr(['Set','ست'])} ${s.i+1} ${tr(['of','از'])} ${p.s}</span></div>
+     <div class="row setrow" style="justify-content:center"><span class="tag gold">${tr(['Set','ست'])} ${s.i+1} ${tr(['of','از'])} ${p.s}</span>${vidBtn(e,'vidchip',['Video','ویدیو'])}</div>
      ${pips(p.s,i=>se.reps[i]!=null||!!se.skip[i],s.i)}
      <div class="target">${lo}–${hi}</div><div class="muted" style="font-weight:800">${unitLabel(e)}${p.rir==='crisp'?' · '+tr(['fast and crisp','سریع و دقیق']):'<span class="adv"> · '+tr([`stop with ${p.rir} reps in the tank`,`وقتی هنوز ${p.rir} تکرار دیگر می‌توانید، دست نگه دارید`])+'</span>'}</div>
      ${breathe}

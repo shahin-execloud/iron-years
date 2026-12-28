@@ -11,14 +11,16 @@ Automated checks. Run them before merging any change into `main`. GitHub also ru
 | `v42.js` | 49 checks for version 4.2: the figures on the 4.1 screens (rest screen, Today with the day strip, the small win, setup), the one-time cards for people coming from 4.1, 4.0 and 3.x, the offline file list, and the upgrade from saved 4.1.0 data. One check needs `IRON_YEARS_PREV41`. |
 | `v43.js` | 121 checks for version 4.3 (US-01 to US-12): the cooldown for 72 sessions of six people (every trained muscle has a stretch, none for an untrained one, variety, sore areas), the exercise screen and its three tabs, the rest screen with and without the timer, the rules for active rest on every change of exercise for six people, logging extras, both calendars on every screen and the Persian date on every day from 2000 to 2060, Farsi on the new screens, and the upgrade from saved 4.2.0, 4.1.0, 4.0.0, 3.1.0 and 3.0.2 data. Two of the checks need `IRON_YEARS_PREV42`. |
 | `v44.js` | 48 checks for version 4.4 (US-41 to US-43): the soft fabric look (every value defined, contrast, the woven texture, raised cards and pressed-in fields, rounder corners, more space between sections, red for muscles only), a person's own main and second colour (the picker in English and Farsi, the setup step, any chosen colour kept readable, the look's own colours one tap away, no colours in other looks), and the update from saved 4.3.0, 4.2.0 and 4.1.0 data with the one-time card. One check needs `IRON_YEARS_PREV43`. |
+| `v45.js` | 27 checks for version 4.5 (US-51 to US-54): the video button on the exercise screen, on the rest screen (for the next exercise) and in the preview, each a link for the right exercise in English and Farsi, a link for every exercise, and the update from saved 4.4.0 and 4.3.0 data. |
 | `suite.py` | 87 browser checks: three full user journeys (Farsi older beginner, English veteran with PIN and backup, a person needing medical clearance), offline use, desktop layout and the three looks, language mixing in both languages, and the voice coach. |
 | `views.py` | 86 browser checks for 4.0, with the figure checks as they are since 4.2: the switcher at the same height on all four views, the real back action and real swipes, painted muscle colours, button sizes, extra-large text, the giant gym timer width, reduced motion, speed, and offline use with the new files. |
 | `v41.py` | 234 browser checks for 4.1: the whole setup by hand in English and Farsi, touch sizes, what fits on the first screen, a 320 px screen with extra-large text, the press and burst effects, reduced motion, the real update from 4.0 data, and offline use with the new file. |
 | `v42.py` | 102 browser checks for 4.2: the figures really drawn on the 4.1 screens in both languages and the three looks, a 320 px screen with extra-large text, small phones (the figure, the name and Done on the first screen of 360 × 640, 375 × 667 and 360 × 740), a real update from an installed 4.1.0, the gallery page next to the installed app, and offline use. 12 of the checks need `IRON_YEARS_PREV41`. |
 | `v43.py` | 188 browser checks for 4.3: what fits on the first screen of the exercise screen and of the rest screen (390 × 844, 360 × 640, 375 × 667, 360 × 740), button sizes, the tabs, the rest counting up and waiting, the suggestions and a logged extra, the cooldown figures, both day numbers in every cell of the month, a 320 px screen with extra-large text in both languages, contrast in the three looks, offline use with the two new files, and a real update from an installed 4.2.0 with a workout under way. 14 of the checks need `IRON_YEARS_PREV42`. |
+| `v45.py` | Browser checks for 4.5: the video buttons on the first screen of the exercise screen, the rest screen and the preview (390 × 844, 360 × 640, 375 × 667, 320 × 568), their touch size, nothing cut off, in English and Farsi, and that the exercise screen still does not scroll. |
 | `devices.py` | The welcome screen on an emulated iPhone and Android phone: install tip, language mixing, JavaScript errors. |
 
-`run.js`, `v4.js`, `v41.js`, `v42.js`, `v43.js` and `v44.js` run in a simulated browser, so they need only Node. `figures.js` runs in Node alone.
+`run.js`, `v4.js`, `v41.js`, `v42.js`, `v43.js`, `v44.js` and `v45.js` run in a simulated browser, so they need only Node. `figures.js` runs in Node alone.
 
 `node tests/figure-sheet.js out.png pushup goblet` saves figures as a picture without a browser, and `--all folder` saves every exercise. See `docs/FIGURES.md`.
 
@@ -46,6 +48,7 @@ python3 tests/views.py
 python3 tests/v41.py
 python3 tests/v42.py
 python3 tests/v43.py
+python3 tests/v45.py
 ```
 
 Each script prints its results and exits with code 0 when everything passes.

@@ -4,6 +4,7 @@ Every released version has a tag on GitHub (for example `v3.1.0`), created autom
 
 | Version | Released | Tag | Built on branch | Stored data format |
 | --- | --- | --- | --- | --- |
+| 4.5.0 | 2026-12-28 | `v4.5.0` | `feature/video-links` | 5 |
 | 4.4.0 | 2026-12-28 | `v4.4.0` | `feature/soft-fabric` | 5 |
 | 4.3.0 | 2026-12-19 | `v4.3.0` | `feature/rest-cooldown-dates` | 5 |
 | 4.2.0 | 2026-12-14 | `v4.2.0` | `feature/exercise-figures` | 4 |
@@ -13,6 +14,26 @@ Every released version has a tag on GitHub (for example `v3.1.0`), created autom
 | 3.0.2 | 2026-12-07 | `v3.0.2` | `main` | 1 |
 
 Version numbers: the first number changes for a big change, the second for a new feature, the third for a bug fix. An upgrade never changes or removes what a person entered; it only adds new settings.
+
+## 4.5.0 · 2026-12-28 · A video of every exercise, where you need it
+
+**Open the app:** https://shahin-execloud.github.io/iron-years/
+
+Since 4.3 the video link was only inside the How tab, where it was easy to miss.
+
+### New
+- **While you do the exercise.** A **Video** button sits beside the set number, under the name of the exercise. One tap, with no tab to open first. The screen is no taller than before, so everything still fits the first screen of a small phone.
+- **While you rest.** Under the Next strip, **Video of the next exercise** stands beside *Coach for the next exercise*.
+- **In the preview.** Every preview (from the Next strip, from Today, a day's sheet or the library) has **Watch a video** right under the name of the exercise.
+- The video opens YouTube in a new tab with a search for that exercise, in English or Farsi, so the set, the rest and the timer carry on in the app. It needs an internet connection; everything else still works offline.
+- The link in the How tab stays.
+
+### Stored data
+- Format 5, unchanged. The update adds and changes nothing that is stored.
+
+### Checks
+- `tests/v45.js` (27 checks): the button on the exercise screen, on the rest screen and in the preview, each for the right exercise, in English and Farsi; a link for every exercise; one main button per screen as before; and the update from saved 4.4.0 and 4.3.0 data. `tests/fixtures/v4.4.0.json` is new.
+- `tests/v45.py`: browser checks that the buttons are on the first screen of four phone sizes, are large enough to tap and are not cut off.
 
 ## 4.4.0 · 2026-12-28 · A soft look in your own colours
 
