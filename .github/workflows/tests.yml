@@ -55,3 +55,4 @@ jobs:
           python3 tests/v41.py
           python3 tests/v42.py
           python3 tests/v43.py
+          python3 tests/v45.py

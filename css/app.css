@@ -577,3 +577,15 @@ h2 .dual .d2{display:inline;font-size:.75em}
 .swb.own{background:var(--shade),var(--panel2);color:var(--text);font-weight:900;font-size:1.3rem;overflow:hidden}
 .swb.own input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 .cpick .muted{margin:0}
+
+/* ---------- 4.5: the video of an exercise, on the exercise screen, on the rest screen and in the preview ---------- */
+.vidchip{position:relative;display:inline-flex;align-items:center;gap:var(--g2);font-size:.76rem;font-weight:800;padding:var(--g1) 11px;border-radius:var(--r-pill);border:1px solid var(--accent);color:var(--accent);text-decoration:none;background:var(--shade),var(--panel)}
+.vidchip::after{content:"";position:absolute;inset:-13px -8px}
+.vidchip .ic{width:1em;height:1em}
+.vidbtn{border-color:var(--accent);color:var(--accent)}
+.vidbtn .ic{width:1.3em;height:1.3em;flex:none}
+.nxhelp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--g4);width:100%}
+.nxhelp .btn{font-size:.92rem;line-height:1.25;padding-inline:var(--g4)}
+.vidchip,.vidbtn{transition:transform .12s ease,filter .12s ease}
+.vidchip:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){.vidchip,.vidbtn{transition:none}.vidchip:active{transform:none}}

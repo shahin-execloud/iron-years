@@ -43,7 +43,7 @@ const accVars=a=>['--accent','--accent2','--on','--glow','--hero-accent','--hero
 /* ================= 1. version and files ================= */
 section('Version and files');
 const A=loadApp({lang:'en',voices:[EN],now:WED});
-t('the app is version 4.4.0 with stored-data format 5 and the same upgrade steps; the offline cache carries the same number',()=>{assert.strictEqual(A.ev('VERSION'),'4.4.0');assert.strictEqual(A.ev('DATA'),5);eq(A.ev('UPGRADES.map(u=>u.to)'),[2,3,4,5]);assert(read('sw.js').includes("const CACHE='iron-years-v4.4.0'"))});
+t('the app is version 4.5.0 with stored-data format 5 and the same upgrade steps; the offline cache carries the same number',()=>{assert.strictEqual(A.ev('VERSION'),'4.5.0');assert.strictEqual(A.ev('DATA'),5);eq(A.ev('UPGRADES.map(u=>u.to)'),[2,3,4,5]);assert(read('sw.js').includes("const CACHE='iron-years-v4.5.0'"))});
 t('the changelog has a 4.4.0 section and the guide for developers describes the new values',()=>{assert(/^## 4\.4\.0 · /m.test(read('CHANGELOG.md')));const d=read('docs/DEVELOPMENT.md');['--soft','--well','--gsec','--r-dock','ui.accent'].forEach(k=>assert(d.includes(k),k))});
 t('the page opens in the soft fabric look before the app has started, so nothing flashes',()=>{assert(/<html[^>]*data-look="fabric"/.test(read('index.html')));assert(read('index.html').includes('<meta name="theme-color" content="'+TK.fabric['--bg']+'">'))});
 

@@ -51,6 +51,10 @@ Or scan the QR code above with your phone camera.
 - **Your whole programme.** Now, Today, Week and Month, one tap apart, with every date in both the Persian and the Gregorian calendar.
 - **Easy to see and tap.** Large text and buttons for older users, four looks (soft fabric in your own colours, deep blue, light, high contrast), and the whole app in English or Farsi.
 
+#### New in version 4.5
+
+- **A video of every exercise, where you need it.** A Video button beside the set number while you train, a video of the next exercise while you rest, and one in every preview. It opens YouTube in a new tab, so your workout carries on. Videos need an internet connection; the rest of the app does not.
+
 #### New in version 4.4
 
 - **A soft look.** Rounded cards like soft cloth, fields pressed gently into it, and room around every section, so you focus on one thing at a time.

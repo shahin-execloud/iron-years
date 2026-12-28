@@ -127,6 +127,14 @@ a form, the app asks first. A rollback must be published under a new, higher ver
   `toJalali()` is plain arithmetic and is checked against the system's Persian calendar for 2000 to 2060.
 - **Figures.** A new or changed pose is shown only once its id is in `approved` in `js/figure-data.js`. See `docs/FIGURES.md`.
 
+## The exercise video (4.5)
+
+- `demo(e)` in `js/app.js` builds the address: a YouTube search for the exercise, in the person's language. There is no list of videos to keep up to date, and a removed video cannot break a link.
+- `vidBtn(e, cls, label)` in `js/app.js` is the only place that writes the link. It is an `<a target="_blank" rel="noopener">` with no `data-act`, so the app does not catch the tap and the workout carries on.
+- Three places use it: the exercise screen (`.vidchip` in `.setrow`, beside the set number), the rest screen (`#nxhelp`, beside the coach for the next exercise) and the preview (under the name). The How tab keeps its text link.
+- `.vidchip` is exactly as tall as the set tag, so the exercise screen did not grow; its touch area is enlarged with `::after`. Do not give it more padding without running `tests/v43.py` and `tests/v45.py` for the small phones.
+- A new exercise needs nothing: the link comes from its English and Farsi names.
+
 ## Goals, targets and the daily habit (4.1)
 
 - **Goals.** `goalsOf(profile)` returns the ordered list of one to three goals; the first is the main goal. Always read goals through it,
